@@ -1,0 +1,43 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { GAME_IDS } from '../core/game';
+import { LANGUAGES, setLanguage, t } from './i18n';
+import { RULE_BOOKS, rulesText } from './rules';
+
+describe('how to play', () => {
+  // setLanguage also sets the page's language and title; these tests run without a page.
+  beforeAll(() => {
+    vi.stubGlobal('document', { documentElement: { lang: '' }, title: '' });
+  });
+  afterAll(() => {
+    vi.unstubAllGlobals();
+  });
+
+  for (const language of LANGUAGES) {
+    describe(language, () => {
+      const book = RULE_BOOKS[language];
+
+      it('has the same number of lines as English for every game', () => {
+        for (const game of GAME_IDS) {
+          expect(book[game].length, game).toBe(RULE_BOOKS.en[game].length);
+          for (const line of book[game]) {
+            expect(line.trim().length, game).toBeGreaterThan(10);
+          }
+        }
+      });
+
+      it('names the buttons and settings exactly as the app shows them', () => {
+        setLanguage(language);
+        const words = t();
+        const mahjong = book.mahjong.join(' ');
+        expect(mahjong).toContain(words.shuffle);
+        expect(mahjong).toContain(words.undo);
+        for (const game of ['klondike', 'yukon'] as const) {
+          const text = book[game].join(' ');
+          expect(text, game).toContain(words.anyCard);
+          expect(text, game).toContain(words.settings);
+        }
+        expect(rulesText('golf')).toBe(book.golf);
+      });
+    });
+  }
+});

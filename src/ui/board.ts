@@ -1,10 +1,12 @@
 // Draws the cards and turns touches into taps and drags. Card elements are keyed by card id and
 // moved with CSS transforms, so every change of position animates.
 
-import { rankLabel, sameRef, type Card, type PileRef } from '../core/cards';
+import { DEFAULT_PLAY, rankLabel, sameRef, type Card, type PileRef, type PlayOptions } from '../core/cards';
 import { rulesFor, type GameState } from '../core/game';
+import { cardLabel, currentLanguage, t } from './i18n';
 import { layoutGame, overlap, type Box, type Layout } from './layout';
-import { SUIT_NAMES, suitIcon } from './suits';
+import { suitIcon } from './suits';
+import { tileIcon } from './tiles';
 
 export interface BoardHost {
   /** True while an animation that must not be interrupted is running. */
@@ -60,6 +62,9 @@ export class Board {
   private layout: Layout | null = null;
   private state: GameState | null = null;
   private gesture: Gesture | null = null;
+  private selectedId: number | null = null;
+  /** Choices that change the table, such as the empty-column label in Klondike. */
+  playOptions: PlayOptions = DEFAULT_PLAY;
 
   constructor(
     private readonly root: HTMLElement,
@@ -86,7 +91,7 @@ export class Board {
   show(state: GameState, options: ShowOptions = {}): void {
     const width = this.root.clientWidth;
     const height = this.root.clientHeight;
-    const layout = layoutGame(state, width, height);
+    const layout = layoutGame(state, width, height, this.playOptions);
     this.state = state;
     this.layout = layout;
     this.root.style.setProperty('--cw', `${layout.cardW}px`);
@@ -134,6 +139,11 @@ export class Board {
       }
     }
 
+    // Mahjong: tiles that can't be picked up yet are shaded a little.
+    for (const card of all) {
+      this.cardEls.get(card.id)?.classList.toggle('blocked', !!layout.cards.get(card.id)?.blocked);
+    }
+
     if (options.instant) {
       // Let the browser apply the jump before transitions come back on.
       void this.root.offsetWidth;
@@ -151,6 +161,17 @@ export class Board {
   /** Sets the picture used on the back of every face-down card. */
   setBackImage(url: string): void {
     this.root.style.setProperty('--back-image', `url("${url}")`);
+  }
+
+  /** Lifts and outlines one card (Pyramid's "picked up, now tap its partner"), or none. */
+  setSelected(id: number | null): void {
+    if (this.selectedId !== null) {
+      this.cardEls.get(this.selectedId)?.classList.remove('selected');
+    }
+    this.selectedId = id;
+    if (id !== null) {
+      this.cardEls.get(id)?.classList.add('selected');
+    }
   }
 
   /** A small side-to-side shake: "that card can't go anywhere". */
@@ -181,8 +202,22 @@ export class Board {
       this.root.appendChild(el);
       this.cardEls.set(card.id, el);
     }
-    // Spider decks change suits between games, so refresh the face when the card changes.
-    const faceKey = `${card.suit}${card.rank}`;
+    const isTile = this.state?.game === 'mahjong';
+    el.classList.toggle('tile', isTile);
+    if (isTile) {
+      const kind = card.rank - 1;
+      const tileKey = `tile${kind}${currentLanguage()}`;
+      if (el.dataset.face !== tileKey) {
+        el.dataset.face = tileKey;
+        const face = el.querySelector('.face') as HTMLElement;
+        face.className = 'face';
+        face.innerHTML = tileIcon(kind);
+        el.dataset.label = t().tiles[kind];
+      }
+      return el;
+    }
+    // Spider decks change suits between games, so refresh the face when the card (or language) changes.
+    const faceKey = `${card.suit}${card.rank}${currentLanguage()}`;
     if (el.dataset.face !== faceKey) {
       el.dataset.face = faceKey;
       const face = el.querySelector('.face') as HTMLElement;
@@ -195,7 +230,7 @@ export class Board {
         `<span class="rank">${rankLabel(card.rank)}</span>` +
         suitIcon(card.suit, 'pip-small') +
         suitIcon(card.suit, 'pip-big');
-      el.dataset.label = `${rankLabel(card.rank)} of ${SUIT_NAMES[card.suit]}`;
+      el.dataset.label = cardLabel(card.rank, card.suit);
     }
     return el;
   }
@@ -211,7 +246,7 @@ export class Board {
 
     el.style.transitionDelay = delay ? `${delay}ms` : '';
     el.style.transform = `translate(${x}px, ${y}px)`;
-    let label = 'Face-down card';
+    let label = t().faceDown;
     if (up) {
       label = el.dataset.label ?? label;
     }
@@ -248,27 +283,35 @@ export class Board {
     }
   }
 
-  /** New game: every card starts on the stock and is dealt out in turn. */
+  /** New game: every card starts on the stock (or in the corner) and is dealt out in turn. */
   private dealIn(layout: Layout, cards: Card[]): void {
-    const stock = layout.piles.find((p) => p.ref.kind === 'stock')?.slot ?? { x: 0, y: 0, w: 0, h: 0 };
+    const stock = layout.dealFrom;
+    // Mahjong tiles have no back, so they fly in picture side up.
+    const tiles = this.state?.game === 'mahjong';
     this.root.classList.add('instant');
     for (const card of cards) {
       const el = this.cardEls.get(card.id) as HTMLElement;
       this.clearTimers(card.id);
-      el.classList.remove('up');
+      el.classList.toggle('up', tiles);
       el.style.transitionDelay = '';
       el.style.transform = `translate(${stock.x}px, ${stock.y}px)`;
       el.style.zIndex = '1';
-      this.placed.set(card.id, { x: stock.x, y: stock.y, up: false });
+      this.placed.set(card.id, { x: stock.x, y: stock.y, up: tiles });
     }
     void this.root.offsetWidth;
     this.root.classList.remove('instant');
 
-    // Deal in the order a person would: row by row across the columns.
+    // Deal in the order a person would: row by row across the columns (or down a pyramid).
+    // Mahjong tiles go down a layer at a time, which is the order of their stacking.
     const dealt = cards
       .map((card) => ({ card, spot: layout.cards.get(card.id) }))
       .filter((item) => item.spot && item.spot.ref.kind !== 'stock')
-      .sort((a, b) => a.spot!.index - b.spot!.index || a.spot!.x - b.spot!.x);
+      .sort((a, b) => {
+        if (tiles) {
+          return a.spot!.z - b.spot!.z;
+        }
+        return a.spot!.index - b.spot!.index || a.spot!.y - b.spot!.y || a.spot!.x - b.spot!.x;
+      });
     const stockCards = cards.filter((card) => layout.cards.get(card.id)?.ref.kind === 'stock');
     for (const card of stockCards) {
       const spot = layout.cards.get(card.id)!;

@@ -1,8 +1,12 @@
 # Farmhouse Solitaire
 
-Klondike and Spider patience for one particular player: no adverts, no pop-ups she can get stuck in,
+Eight patience games for one particular player: no adverts, no pop-ups she can get stuck in,
 no network calls, and nothing an accidental press can lose. It is an installable web app (PWA): it
 installs from Chrome on the tablet, opens full screen, works offline and updates itself.
+It speaks English, Brazilian Portuguese, Italian and Romanian.
+
+Live at <https://chrisderham.github.io/solitaire/>. Every push to `main` is tested, built and published
+by `.github/workflows/deploy.yml`.
 
 | Klondike | Spider |
 | --- | --- |
@@ -15,16 +19,34 @@ and a Klondike game using a photo as the card back.
 
 ## What's in it
 
+The **game button** at the top left opens a picker with a one-line description of each game. The **Rules**
+button beside it explains the current game in four to six short lines (`src/ui/rules.ts`).
+
 - **Klondike**: turn 1 (default) or turn 3, unlimited passes through the deck, any card back down from
   a foundation, and an automatic, animated finish once every card is face up.
 - **Spider**: 8 columns (default) or 10, with 1 (default), 2 or 4 suits. Completed King-to-Ace runs fly off by
   themselves. Dealing is allowed even with an empty column.
+- **FreeCell**: four free cells; moves of several cards are allowed when there's room to make them one at a time.
+- **Pyramid**: tap a card to pick it up (it lifts and glows), then tap a card that adds up to 13 with it.
+  Kings go on their own. Unlimited passes through the stock.
+- **TriPeaks** and **Golf**: play cards one higher or lower than the waste card, with King and Ace counting as
+  next to each other. One pass through the stock.
+- **Yukon**: like Klondike with no stock, and any face-up card can be moved along with the cards on top of it.
+- **Mahjong**: 72 farm tiles (18 pictures) stacked four layers high. Tap a free tile, then another free tile with the
+  same picture. Free means nothing on top and an open left or right side; tiles that aren't free are shaded.
+  Every deal can be cleared, and if she gets stuck a **Shuffle** button rearranges what's left so it can still be
+  cleared (Undo takes it back). The tiles are biggest with the tablet held sideways.
+- **Empty columns** (Klondike and Yukon): Kings only (the usual rule), or any card, in Settings.
+- **Language**: chosen from the tablet's language the first time (Portuguese → Brazilian Portuguese, anything else
+  → English), and changeable in Settings. Card faces keep A, J, Q, K in every language.
+- **Phones**: on a phone held sideways, the stock and foundations move to strips at the sides so the cards are
+  bigger.
 - **Harmless presses**: tapping a card moves it to the best place, and a short shake means it has nowhere to go.
   Drags need 14 px of movement, so a tap is never mistaken for one. Taps on the empty table do nothing.
   A double tap can't move two cards. Undo (the big yellow button) is unlimited. Every move is saved at once, so
   Home, Back or a flat battery loses nothing. The Back button closes a sheet rather than leaving the app.
   **New game** is the only way to lose a game, and it asks first: tapping outside the question means "keep playing".
-- **Each game has its own save**, so switching between Klondike and Spider never loses either.
+- **Each game has its own save**, so switching between games never loses any of them.
 - **Card backs**: a red barn, a tractor, a sheep, a Friesian cow, a hen and a gingham cloth, or a photo
   ("Choose a photo…" in Settings; it is cropped to the card's shape and kept on the tablet).
 
@@ -40,11 +62,12 @@ npm run icons      # regenerate the PNG icons from public/barn-icon.svg
 ```
 
 The rules are pure functions in `src/core` (state in, new state out) with seeded deals for tests.
-Everything on screen lives in `src/ui`.
+`src/core/game.ts` gives every game the same `Rules` shape, so the app treats them all alike.
+Everything on screen lives in `src/ui`: translations in `i18n.ts`, Mahjong tile pictures in `tiles.ts`.
 
 ## Hosting
 
-The build is a folder of static files (`dist/`, about 65 KB), so any free static host works. It
+The build is a folder of static files (`dist/`, about 110 KB), so any free static host works. It
 uses relative paths, so it works at a site's root or under a sub-path. A service worker needs HTTPS,
 and both options below provide it.
 

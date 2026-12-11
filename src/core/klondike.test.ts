@@ -246,6 +246,60 @@ describe('tableau moves', () => {
   });
 });
 
+describe('any card into an empty column', () => {
+  const ANY = { anyCardToEmpty: true };
+
+  it('refuses a Queen by default but takes it with the option, via move', () => {
+    const state = build({ tableau: { 1: [c(12, 'S')] } });
+    expect(move(state, T(1), 0, T(0))).toBeNull();
+    expect(move(state, T(1), 0, T(0), { anyCardToEmpty: false })).toBeNull();
+    const next = move(state, T(1), 0, T(0), ANY)!;
+    expect(ids(next.tableau[0])).toEqual([c(12, 'S').id]);
+    expect(next.tableau[1]).toEqual([]);
+  });
+
+  it('takes a run headed by a Queen with the option', () => {
+    const state = build({ tableau: { 1: [c(12, 'S'), c(11, 'H')] } });
+    expect(move(state, T(1), 0, T(0))).toBeNull();
+    const next = move(state, T(1), 0, T(0), ANY)!;
+    expect(ids(next.tableau[0])).toEqual([c(12, 'S').id, c(11, 'H').id]);
+  });
+
+  it('takes a waste card with the option', () => {
+    const state = build({ waste: [c(5, 'D')] });
+    expect(move(state, WASTE, 0, T(0))).toBeNull();
+    expect(move(state, WASTE, 0, T(0), ANY)).not.toBeNull();
+  });
+
+  it('refuses a Queen by default but takes it with the option, via tap', () => {
+    const state = build({ tableau: { 1: [c(9, 'C', false), c(12, 'S')] } });
+    expect(tap(state, T(1), 1)).toBeNull();
+    const next = tap(state, T(1), 1, ANY)!;
+    expect(ids(next.tableau[2])).toEqual([c(12, 'S').id]);
+    expect(next.tableau[1][0].up).toBe(true);
+  });
+
+  it('still does not move a card that is already at the bottom of its column', () => {
+    const state = build({ tableau: { 0: [c(12, 'S')] } });
+    expect(tap(state, T(0), 0, ANY)).toBeNull();
+  });
+
+  it('fitsTableau follows the option for an empty pile only', () => {
+    expect(fitsTableau(c(12, 'S'), [])).toBe(false);
+    expect(fitsTableau(c(12, 'S'), [], true)).toBe(true);
+    expect(fitsTableau(c(6, 'H'), [c(8, 'S')], true)).toBe(false);
+  });
+
+  it('a King goes into an empty column either way', () => {
+    const state = build({ tableau: { 1: [c(13, 'H')] } });
+    expect(move(state, T(1), 0, T(0))).not.toBeNull();
+    expect(move(state, T(1), 0, T(0), ANY)).not.toBeNull();
+    const withTwo = build({ tableau: { 1: [c(9, 'C', false), c(13, 'H')] } });
+    expect(tap(withTwo, T(1), 1)).not.toBeNull();
+    expect(tap(withTwo, T(1), 1, ANY)).not.toBeNull();
+  });
+});
+
 describe('foundation moves', () => {
   it('accepts an Ace on an empty foundation and then the same suit +1 only', () => {
     let state = build({ tableau: { 0: [c(1, 'S')], 1: [c(2, 'S')], 2: [c(2, 'H')], 3: [c(3, 'S')] } });

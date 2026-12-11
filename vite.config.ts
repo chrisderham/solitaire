@@ -21,7 +21,7 @@ export default defineConfig({
         id: './',
         name: 'Farmhouse Solitaire',
         short_name: 'Solitaire',
-        description: 'Klondike and Spider patience. No adverts, no pop-ups.',
+        description: 'Klondike, Spider, FreeCell, Pyramid, TriPeaks, Golf, Yukon and Mahjong patience. No adverts, no pop-ups.',
         start_url: './',
         scope: './',
         display: 'standalone',

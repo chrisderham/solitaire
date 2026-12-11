@@ -2,15 +2,14 @@
 
 import {
   ACE,
+  DEFAULT_PLAY,
   KING,
-  SUITS,
   isRed,
-  makeCard,
-  mulberry32,
   replaceAt,
   rotatedOrder,
   sameRef,
-  shuffle,
+  shuffledDeck,
+  standardCard,
   top,
   turnDown,
   turnUp,
@@ -18,6 +17,7 @@ import {
   type Card,
   type Pile,
   type PileRef,
+  type PlayOptions,
 } from './cards';
 
 export type DrawCount = 1 | 3;
@@ -38,19 +38,14 @@ export interface KlondikeState {
 
 export const TABLEAU_COLUMNS = 7;
 export const FOUNDATIONS = 4;
-const CARDS_IN_DECK = 52;
 
 /** The card with this id in a single 52-card deck: ids 0–12 are spades, 13–25 hearts, and so on. */
 export function klondikeCard(id: number, up = false): Card {
-  return makeCard(id, SUITS[Math.floor(id / 13)], (id % 13) + 1, up);
+  return standardCard(id, up);
 }
 
 export function newKlondike(seed: number, drawCount: DrawCount = 1): KlondikeState {
-  const deck: Card[] = [];
-  for (let id = 0; id < CARDS_IN_DECK; id++) {
-    deck.push(klondikeCard(id));
-  }
-  const cards = shuffle(deck, mulberry32(seed));
+  const cards = shuffledDeck(seed);
 
   // Deal row by row as at a real table: column n ends up with n + 1 cards.
   const columns: Card[][] = Array.from({ length: TABLEAU_COLUMNS }, () => []);
@@ -136,10 +131,10 @@ export function fitsFoundation(card: Card, pile: Pile): boolean {
 }
 
 /** Can a run starting with this card go on top of this tableau column? */
-export function fitsTableau(card: Card, pile: Pile): boolean {
+export function fitsTableau(card: Card, pile: Pile, anyCardToEmpty = false): boolean {
   const last = top(pile);
   if (!last) {
-    return card.rank === KING;
+    return anyCardToEmpty || card.rank === KING;
   }
   return last.up && last.rank === card.rank + 1 && isRed(last.suit) !== isRed(card.suit);
 }
@@ -179,7 +174,13 @@ function setPile(state: KlondikeState, ref: PileRef, pile: Pile): KlondikeState 
  * Moves the card at `index` of `from` (and every card on top of it) onto `to`.
  * Returns null if the move breaks the rules. A tableau card left uncovered turns face up.
  */
-export function move(state: KlondikeState, from: PileRef, index: number, to: PileRef): KlondikeState | null {
+export function move(
+  state: KlondikeState,
+  from: PileRef,
+  index: number,
+  to: PileRef,
+  options: PlayOptions = DEFAULT_PLAY,
+): KlondikeState | null {
   if (sameRef(from, to) || !canPickUp(state, from, index)) {
     return null;
   }
@@ -192,7 +193,7 @@ export function move(state: KlondikeState, from: PileRef, index: number, to: Pil
       return null;
     }
   } else if (to.kind === 'tableau') {
-    if (to.index < 0 || to.index >= TABLEAU_COLUMNS || !fitsTableau(moving[0], target)) {
+    if (to.index < 0 || to.index >= TABLEAU_COLUMNS || !fitsTableau(moving[0], target, options.anyCardToEmpty)) {
       return null;
     }
   } else {
@@ -226,7 +227,12 @@ export function foundationFor(state: KlondikeState, card: Card): number {
  * best legal place: a foundation first for a single card, then a column with cards in it, then
  * an empty column. Returns null when there is nowhere to go, so the screen can shake the card.
  */
-export function tap(state: KlondikeState, ref: PileRef, index: number): KlondikeState | null {
+export function tap(
+  state: KlondikeState,
+  ref: PileRef,
+  index: number,
+  options: PlayOptions = DEFAULT_PLAY,
+): KlondikeState | null {
   if (ref.kind === 'stock') {
     return draw(state);
   }
@@ -253,7 +259,7 @@ export function tap(state: KlondikeState, ref: PileRef, index: number): Klondike
   const order = rotatedOrder(TABLEAU_COLUMNS, fromColumn);
   for (const col of order) {
     if (col !== fromColumn && state.tableau[col].length > 0) {
-      const result = move(state, ref, at, { kind: 'tableau', index: col });
+      const result = move(state, ref, at, { kind: 'tableau', index: col }, options);
       if (result) {
         return result;
       }
@@ -264,7 +270,7 @@ export function tap(state: KlondikeState, ref: PileRef, index: number): Klondike
   if (!alreadyAtBottom) {
     for (const col of order) {
       if (col !== fromColumn && state.tableau[col].length === 0) {
-        const result = move(state, ref, at, { kind: 'tableau', index: col });
+        const result = move(state, ref, at, { kind: 'tableau', index: col }, options);
         if (result) {
           return result;
         }

@@ -3,6 +3,12 @@ import { decodeState, encodeState } from './codec';
 import type { GameState } from './game';
 import { draw, newKlondike, tap as tapKlondike, type KlondikeState } from './klondike';
 import { deal, newSpider, spiderCard, type ColumnCount, type SpiderState, type SuitCount } from './spider';
+import { newFreeCell, tap as tapFreeCell } from './freecell';
+import { newGolf, tap as tapGolf } from './golf';
+import { dealWithSolution, move as moveMahjong } from './mahjong';
+import { newPyramid, tap as tapPyramid } from './pyramid';
+import { newTriPeaks, tap as tapTriPeaks } from './tripeaks';
+import { newYukon } from './yukon';
 
 /** A mid-game Klondike: a few draws and every tap that happens to be legal. */
 function midGameKlondike(): KlondikeState {
@@ -186,6 +192,55 @@ describe('decodeState rejects damaged data', () => {
   it('throws when done holds more than eight runs', () => {
     const data = encoded(newSpider(1, 1, 8));
     data.x = Array.from({ length: 9 }, () => []);
+    expect(() => decodeState(data)).toThrow();
+  });
+});
+
+describe('the newer games', () => {
+  /** A few moves into each game, so stock, waste and removed piles all hold cards. */
+  function played(): GameState[] {
+    let freecell = newFreeCell(11);
+    freecell = tapFreeCell(freecell, { kind: 'tableau', index: 0 }, freecell.tableau[0].length - 1) ?? freecell;
+    let pyramid = newPyramid(12);
+    for (let i = 0; i < 5; i++) {
+      pyramid = tapPyramid(pyramid, { kind: 'stock', index: 0 }, 0) ?? pyramid;
+    }
+    let tripeaks = newTriPeaks(13);
+    tripeaks = tapTriPeaks(tripeaks, { kind: 'stock', index: 0 }, 0) ?? tripeaks;
+    let golf = newGolf(14);
+    golf = tapGolf(golf, { kind: 'stock', index: 0 }, 0) ?? golf;
+    const { state: dealt, solution } = dealWithSolution(16);
+    let mahjong = dealt;
+    for (const [a, b] of solution.slice(0, 3)) {
+      mahjong = moveMahjong(mahjong, { kind: 'tableau', index: a }, 0, { kind: 'tableau', index: b })!;
+    }
+    return [freecell, newYukon(15), pyramid, tripeaks, golf, mahjong];
+  }
+
+  for (const state of played()) {
+    it(`round-trips ${state.game}`, () => {
+      expect(decodeState(JSON.parse(JSON.stringify(encodeState(state))))).toEqual(state);
+    });
+
+    it(`rejects a ${state.game} save with a card repeated`, () => {
+      const data = JSON.parse(JSON.stringify(encodeState(state))) as Record<string, unknown>;
+      const t = data.t as number[][];
+      const firstFull = t.findIndex((pile) => pile.length > 0);
+      const lastFull = t.length - 1 - [...t].reverse().findIndex((pile) => pile.length > 0);
+      t[lastFull] = [t[firstFull][0]];
+      expect(() => decodeState(data)).toThrow();
+    });
+  }
+
+  it('rejects a Mahjong save with a tile missing', () => {
+    const data = JSON.parse(JSON.stringify(encodeState(dealWithSolution(4).state))) as { t: number[][] };
+    data.t[0] = [];
+    expect(() => decodeState(data)).toThrow();
+  });
+
+  it('rejects a Pyramid position holding two cards', () => {
+    const data = JSON.parse(JSON.stringify(encodeState(newPyramid(3)))) as { t: number[][]; s: number[] };
+    data.t[0] = [...data.t[0], data.s.pop() as number];
     expect(() => decodeState(data)).toThrow();
   });
 });

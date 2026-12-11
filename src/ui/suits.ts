@@ -22,10 +22,3 @@ export function suitSymbolsSvg(): string {
 export function suitIcon(suit: Suit, className: string): string {
   return `<svg class="${className}" viewBox="0 0 100 100" aria-hidden="true"><use href="#suit-${suit}"/></svg>`;
 }
-
-export const SUIT_NAMES: Record<Suit, string> = {
-  S: 'spades',
-  H: 'hearts',
-  D: 'diamonds',
-  C: 'clubs',
-};

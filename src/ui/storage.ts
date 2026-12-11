@@ -1,10 +1,11 @@
 // Everything is kept in localStorage on the tablet. Nothing is ever sent anywhere.
 
 import { decodeState, encodeState, type EncodedState } from '../core/codec';
-import type { GameId, GameState } from '../core/game';
+import { GAME_IDS, type GameId, type GameState } from '../core/game';
 import type { DrawCount } from '../core/klondike';
 import type { ColumnCount, SuitCount } from '../core/spider';
 import type { BackId } from './backs';
+import { LANGUAGES, guessLanguage, type Language } from './i18n';
 
 const PREFIX = 'farmhouse-solitaire:';
 const SETTINGS_KEY = `${PREFIX}settings`;
@@ -18,16 +19,23 @@ export interface Settings {
   klondikeDraw: DrawCount;
   spiderSuits: SuitCount;
   spiderColumns: ColumnCount;
+  /** Klondike and Yukon: any card (not only a King) can go into an empty column. */
+  anyCardToEmpty: boolean;
+  language: Language;
   lastGame: GameId;
 }
 
-export const DEFAULT_SETTINGS: Settings = {
-  back: 'barn',
-  klondikeDraw: 1,
-  spiderSuits: 1,
-  spiderColumns: 8,
-  lastGame: 'klondike',
-};
+export function defaultSettings(): Settings {
+  return {
+    back: 'barn',
+    klondikeDraw: 1,
+    spiderSuits: 1,
+    spiderColumns: 8,
+    anyCardToEmpty: false,
+    language: guessLanguage(),
+    lastGame: 'klondike',
+  };
+}
 
 export interface SavedGame {
   state: GameState;
@@ -65,21 +73,24 @@ function pick<T>(value: unknown, allowed: readonly T[], fallback: T): T {
 }
 
 export function loadSettings(): Settings {
+  const defaults = defaultSettings();
   const raw = read(SETTINGS_KEY);
   if (!raw) {
-    return { ...DEFAULT_SETTINGS };
+    return defaults;
   }
   try {
     const data = JSON.parse(raw) as Partial<Settings>;
     return {
-      back: pick<BackId>(data.back, ['barn', 'tractor', 'sheep', 'cow', 'hen', 'gingham', 'photo'], DEFAULT_SETTINGS.back),
-      klondikeDraw: pick<DrawCount>(data.klondikeDraw, [1, 3], DEFAULT_SETTINGS.klondikeDraw),
-      spiderSuits: pick<SuitCount>(data.spiderSuits, [1, 2, 4], DEFAULT_SETTINGS.spiderSuits),
-      spiderColumns: pick<ColumnCount>(data.spiderColumns, [8, 10], DEFAULT_SETTINGS.spiderColumns),
-      lastGame: pick<GameId>(data.lastGame, ['klondike', 'spider'], DEFAULT_SETTINGS.lastGame),
+      back: pick<BackId>(data.back, ['barn', 'tractor', 'sheep', 'cow', 'hen', 'gingham', 'photo'], defaults.back),
+      klondikeDraw: pick<DrawCount>(data.klondikeDraw, [1, 3], defaults.klondikeDraw),
+      spiderSuits: pick<SuitCount>(data.spiderSuits, [1, 2, 4], defaults.spiderSuits),
+      spiderColumns: pick<ColumnCount>(data.spiderColumns, [8, 10], defaults.spiderColumns),
+      anyCardToEmpty: pick<boolean>(data.anyCardToEmpty, [true, false], defaults.anyCardToEmpty),
+      language: pick<Language>(data.language, LANGUAGES, defaults.language),
+      lastGame: pick<GameId>(data.lastGame, GAME_IDS, defaults.lastGame),
     };
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    return defaults;
   }
 }
 
