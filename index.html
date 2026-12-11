@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#1d5c37" />
+    <meta name="description" content="Klondike and Spider patience. No adverts, no pop-ups." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Solitaire" />
+    <link rel="icon" href="./favicon.ico" sizes="48x48" />
+    <link rel="icon" href="./barn-icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon-180x180.png" />
+    <title>Farmhouse Solitaire</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="toolbar">
+        <nav class="tabs" aria-label="Choose a game">
+          <button type="button" class="tab" data-game="klondike">Klondike</button>
+          <button type="button" class="tab" data-game="spider">Spider</button>
+        </nav>
+        <div class="actions">
+          <button type="button" id="undo-btn" class="tool undo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15 3.5 9.5 9 4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9.5h10a5.5 5.5 0 0 1 0 11h-3" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
+            <span>Undo</span>
+          </button>
+          <button type="button" id="new-btn" class="tool">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="11" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="10" y="3" width="11" height="15" rx="2" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="2.2"/></svg>
+            <span>New game</span>
+          </button>
+          <button type="button" id="settings-btn" class="tool">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7zm7.4-2.5a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1l-.4-2.6h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L4.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5z"/></svg>
+            <span>Settings</span>
+          </button>
+        </div>
+      </header>
+      <main id="board" class="board" aria-label="Card table"></main>
+    </div>
+
+    <div id="new-sheet" class="sheet" hidden>
+      <div class="panel" role="dialog" aria-modal="true" aria-labelledby="new-title">
+        <h2 id="new-title">Start a new game?</h2>
+        <p>The game on the table will be put away and fresh cards dealt.</p>
+        <div class="sheet-buttons">
+          <button type="button" class="big secondary" data-action="new">Start a new game</button>
+          <button type="button" class="big primary" data-action="keep">Keep playing</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="settings-sheet" class="sheet" hidden>
+      <div class="panel settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <h2 id="settings-title">Settings</h2>
+        <section>
+          <h3>Back of the cards</h3>
+          <div class="backs" id="back-choices"></div>
+          <input type="file" accept="image/*" id="photo-input" hidden />
+          <button type="button" class="photo-btn" data-action="photo">Choose a photo…</button>
+          <p class="note" id="photo-note" hidden></p>
+        </section>
+        <section>
+          <h3>Klondike</h3>
+          <div class="choice" data-setting="klondikeDraw">
+            <button type="button" data-value="1">Turn 1 card</button>
+            <button type="button" data-value="3">Turn 3 cards</button>
+          </div>
+        </section>
+        <section>
+          <h3>Spider</h3>
+          <div class="choice" data-setting="spiderSuits">
+            <button type="button" data-value="1">1 suit</button>
+            <button type="button" data-value="2">2 suits</button>
+            <button type="button" data-value="4">4 suits</button>
+          </div>
+          <div class="choice" data-setting="spiderColumns">
+            <button type="button" data-value="8">8 columns</button>
+            <button type="button" data-value="10">10 columns</button>
+          </div>
+        </section>
+        <p class="note">Changes to Klondike and Spider start with your next new game. The games you are playing are kept.</p>
+        <button type="button" class="big primary done" data-action="close">Done</button>
+      </div>
+    </div>
+
+    <div id="win" class="win" hidden>
+      <div class="win-panel">
+        <div class="win-scene" id="win-scene"></div>
+        <h2>Well done!</h2>
+        <p>Tap anywhere for a new game</p>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

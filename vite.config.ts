@@ -1,0 +1,51 @@
+/// <reference types="vitest/config" />
+import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
+
+export default defineConfig({
+  // Relative base so the built app works from any sub-path, e.g. GitHub Pages /solitaire/.
+  base: './',
+  build: {
+    // Chrome supports modulepreload natively; the polyfill is the only fetch() in the bundle.
+    modulePreload: { polyfill: false },
+  },
+  plugins: [
+    VitePWA({
+      // New versions install in the background and take over the next time the app is opened
+      // (src/ui/updates.ts also reloads quietly while the app is hidden). Nothing ever prompts her.
+      registerType: 'autoUpdate',
+      injectRegister: 'script-defer',
+      // Everything in dist is precached by globPatterns below, icons included.
+      includeManifestIcons: false,
+      manifest: {
+        id: './',
+        name: 'Farmhouse Solitaire',
+        short_name: 'Solitaire',
+        description: 'Klondike and Spider patience. No adverts, no pop-ups.',
+        start_url: './',
+        scope: './',
+        display: 'standalone',
+        orientation: 'any',
+        theme_color: '#1d5c37',
+        background_color: '#1d5c37',
+        categories: ['games'],
+        icons: [
+          { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
+          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
+      },
+    }),
+  ],
+  test: {
+    include: ['src/**/*.test.ts'],
+    environment: 'node',
+  },
+});

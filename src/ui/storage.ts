@@ -1,0 +1,158 @@
+// Everything is kept in localStorage on the tablet. Nothing is ever sent anywhere.
+
+import { decodeState, encodeState, type EncodedState } from '../core/codec';
+import type { GameId, GameState } from '../core/game';
+import type { DrawCount } from '../core/klondike';
+import type { ColumnCount, SuitCount } from '../core/spider';
+import type { BackId } from './backs';
+
+const PREFIX = 'farmhouse-solitaire:';
+const SETTINGS_KEY = `${PREFIX}settings`;
+const PHOTO_KEY = `${PREFIX}photo`;
+
+/** Undo steps kept across restarts, per game. Undo is unlimited while the app stays open. */
+export const SAVED_HISTORY = 400;
+
+export interface Settings {
+  back: BackId;
+  klondikeDraw: DrawCount;
+  spiderSuits: SuitCount;
+  spiderColumns: ColumnCount;
+  lastGame: GameId;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  back: 'barn',
+  klondikeDraw: 1,
+  spiderSuits: 1,
+  spiderColumns: 8,
+  lastGame: 'klondike',
+};
+
+export interface SavedGame {
+  state: GameState;
+  history: GameState[];
+}
+
+interface StoredGame {
+  v: 1;
+  state: EncodedState;
+  history: EncodedState[];
+}
+
+function read(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function write(key: string, value: string): boolean {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function pick<T>(value: unknown, allowed: readonly T[], fallback: T): T {
+  if (allowed.includes(value as T)) {
+    return value as T;
+  }
+  return fallback;
+}
+
+export function loadSettings(): Settings {
+  const raw = read(SETTINGS_KEY);
+  if (!raw) {
+    return { ...DEFAULT_SETTINGS };
+  }
+  try {
+    const data = JSON.parse(raw) as Partial<Settings>;
+    return {
+      back: pick<BackId>(data.back, ['barn', 'tractor', 'sheep', 'cow', 'hen', 'gingham', 'photo'], DEFAULT_SETTINGS.back),
+      klondikeDraw: pick<DrawCount>(data.klondikeDraw, [1, 3], DEFAULT_SETTINGS.klondikeDraw),
+      spiderSuits: pick<SuitCount>(data.spiderSuits, [1, 2, 4], DEFAULT_SETTINGS.spiderSuits),
+      spiderColumns: pick<ColumnCount>(data.spiderColumns, [8, 10], DEFAULT_SETTINGS.spiderColumns),
+      lastGame: pick<GameId>(data.lastGame, ['klondike', 'spider'], DEFAULT_SETTINGS.lastGame),
+    };
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+
+export function saveSettings(settings: Settings): void {
+  write(SETTINGS_KEY, JSON.stringify(settings));
+}
+
+function gameKey(id: GameId): string {
+  return `${PREFIX}game:${id}`;
+}
+
+/** The saved game for `id`, or null if there is none or it is damaged. */
+export function loadGame(id: GameId): SavedGame | null {
+  const raw = read(gameKey(id));
+  if (!raw) {
+    return null;
+  }
+  let stored: StoredGame;
+  let state: GameState;
+  try {
+    stored = JSON.parse(raw) as StoredGame;
+    state = decodeState(stored.state);
+  } catch {
+    return null;
+  }
+  if (state.game !== id) {
+    return null;
+  }
+  // A damaged undo step only costs the steps before it, never the game itself.
+  const history: GameState[] = [];
+  if (Array.isArray(stored.history)) {
+    for (const item of stored.history) {
+      try {
+        const step = decodeState(item);
+        if (step.game === id) {
+          history.push(step);
+        }
+      } catch {
+        history.length = 0;
+      }
+    }
+  }
+  return { state, history };
+}
+
+/**
+ * Saves the game with as much recent undo history as fits. If storage is full, it keeps
+ * halving the history until the save succeeds, so the game itself is always kept.
+ */
+export function saveGame(id: GameId, game: SavedGame): boolean {
+  const state = encodeState(game.state);
+  let keep = Math.min(SAVED_HISTORY, game.history.length);
+  for (;;) {
+    const history = game.history.slice(game.history.length - keep).map(encodeState);
+    const stored: StoredGame = { v: 1, state, history };
+    if (write(gameKey(id), JSON.stringify(stored))) {
+      return true;
+    }
+    if (keep === 0) {
+      return false;
+    }
+    keep = Math.floor(keep / 2);
+  }
+}
+
+export function loadPhoto(): string | null {
+  const photo = read(PHOTO_KEY);
+  if (photo && photo.startsWith('data:image/')) {
+    return photo;
+  }
+  return null;
+}
+
+export function savePhoto(dataUrl: string): boolean {
+  return write(PHOTO_KEY, dataUrl);
+}

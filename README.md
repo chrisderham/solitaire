@@ -1,0 +1,94 @@
+# Farmhouse Solitaire
+
+Klondike and Spider patience for one particular player: no adverts, no pop-ups she can get stuck in,
+no network calls, and nothing an accidental press can lose. It is an installable web app (PWA): it
+installs from Chrome on the tablet, opens full screen, works offline and updates itself.
+
+| Klondike | Spider |
+| --- | --- |
+| ![Klondike, landscape](docs/screenshots/klondike-landscape.jpg) | ![Spider, landscape](docs/screenshots/spider-landscape.jpg) |
+
+![The six farm card backs at real card size](docs/screenshots/card-backs.png)
+
+More in [docs/screenshots](docs/screenshots): portrait, settings, the new-game sheet, the win screen,
+and a Klondike game using a photo as the card back.
+
+## What's in it
+
+- **Klondike**: turn 1 (default) or turn 3, unlimited passes through the deck, any card back down from
+  a foundation, and an automatic, animated finish once every card is face up.
+- **Spider**: 8 columns (default) or 10, with 1 (default), 2 or 4 suits. Completed King-to-Ace runs fly off by
+  themselves. Dealing is allowed even with an empty column.
+- **Harmless presses**: tapping a card moves it to the best place, and a short shake means it has nowhere to go.
+  Drags need 14 px of movement, so a tap is never mistaken for one. Taps on the empty table do nothing.
+  A double tap can't move two cards. Undo (the big yellow button) is unlimited. Every move is saved at once, so
+  Home, Back or a flat battery loses nothing. The Back button closes a sheet rather than leaving the app.
+  **New game** is the only way to lose a game, and it asks first: tapping outside the question means "keep playing".
+- **Each game has its own save**, so switching between Klondike and Spider never loses either.
+- **Card backs**: a red barn, a tractor, a sheep, a Friesian cow, a hen and a gingham cloth, or a photo
+  ("Choose a photo…" in Settings; it is cropped to the card's shape and kept on the tablet).
+
+## Developing
+
+```powershell
+npm install
+npm run dev        # http://localhost:5173
+npm test           # Vitest: rules, save format and layout
+npm run build      # type-check, then build to dist/ with the service worker
+npm run preview    # serve dist/ at http://localhost:4173
+npm run icons      # regenerate the PNG icons from public/barn-icon.svg
+```
+
+The rules are pure functions in `src/core` (state in, new state out) with seeded deals for tests.
+Everything on screen lives in `src/ui`.
+
+## Hosting
+
+The build is a folder of static files (`dist/`, about 65 KB), so any free static host works. It
+uses relative paths, so it works at a site's root or under a sub-path. A service worker needs HTTPS,
+and both options below provide it.
+
+| | GitHub Pages | Cloudflare Pages |
+| --- | --- | --- |
+| Cost | Free | Free |
+| Address | `https://<user>.github.io/solitaire/` | `https://<project>.pages.dev/` |
+| Repository | Must be **public** on a free plan | Can stay private, or no repo at all |
+| Deploying | A GitHub Actions workflow builds and publishes on every push | Connect the repo (builds on push), or upload `dist/` with `npx wrangler pages deploy dist` |
+| Limits | Soft limits of 1 GB per site and 100 GB a month: far beyond this app | Unlimited bandwidth for static files, 500 builds a month |
+| Account | Your GitHub account | A Cloudflare account |
+
+Either is fine for this app. GitHub Pages is simplest if you already use GitHub and don't mind the code
+being public. Cloudflare Pages suits a private repository, a shorter address, or uploading
+straight from this PC without git.
+
+## Installing it on her tablet
+
+1. On the tablet, open the site's address in **Chrome**. The first visit has to be online.
+2. Tap Chrome's **⋮** menu, then **Add to Home screen**, then **Install**. (Samsung Internet: **≡** menu, then
+   **Add page to**, then **Home screen**.)
+3. A barn icon called **Solitaire** appears on the home screen. It opens full screen with no address bar,
+   and works offline from then on.
+4. Put the icon where her old game used to be, and uninstall or hide the old app so she doesn't open
+   it by habit.
+
+**Updates:** deploy a new build and the tablet fetches it in the background the next time the app starts
+with an internet connection. It switches over quietly when she next puts the app away, and her game carries on
+where it was.
+
+## Worth tuning once she's tried it
+
+All of these are one-line constants:
+
+- **Card size against column length:** `KLONDIKE_DEPTH` / `SPIDER_DEPTH` in `src/ui/layout.ts`. Smaller means
+  bigger cards, but long columns squeeze sooner. Fan spacing is in `fanOffsets` in the same file.
+- **Touch feel:** `DRAG_THRESHOLD` (14 px) in `src/ui/board.ts`. The double-tap guard (320 ms), the
+  new-game sheet guard (450 ms) and the win-screen guard (1.5 s) are at the top of `src/ui/app.ts`.
+- **Speed:** move animation `MOVE_MS` (260 ms) in `board.ts`; auto-finish step (110 ms) and Spider run removal
+  (450 ms) in `app.ts`.
+- **Status bar:** `display: 'standalone'` keeps Android's clock and battery bar. `'fullscreen'` in
+  `vite.config.ts` hides it.
+- **Tapping a foundation card brings it back down.** It can be undone, but if it confuses her, make
+  that drag-only.
+- **Large system text:** Android's font-size or Chrome's text-scaling settings can enlarge the toolbar.
+  Check it on her tablet.
+- **Orientation:** both are supported. If she only ever uses one, `orientation` in the manifest can lock it.
