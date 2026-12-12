@@ -1,0 +1,273 @@
+/* Nonograms: a sheet of paper on the card table, with the clues above and beside the squares, and
+   a Fill / Cross bar. nonogram-view.ts sets --n (squares across), --cell, --font, --slot-w,
+   --line-h, --clue-w, --clue-h and --pic (the picture's colour). */
+.nonogram {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px;
+}
+
+.nonogram[hidden] {
+  display: none;
+}
+
+.nonogram.beside {
+  flex-direction: row;
+  gap: 16px;
+}
+
+.ng-board {
+  display: grid;
+  grid-template-columns: var(--clue-w) calc(var(--n) * var(--cell) + 4px);
+  grid-template-rows: var(--clue-h) calc(var(--n) * var(--cell) + 4px);
+  padding: 4px;
+  border-radius: 10px;
+  background: #fffaf0;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  color: #1d2a20;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.ng-cols {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--n), var(--cell));
+  margin: 0 2px;
+  transition: opacity 400ms;
+}
+
+.ng-rows {
+  grid-column: 1;
+  grid-row: 2;
+  display: grid;
+  grid-template-rows: repeat(var(--n), var(--cell));
+  margin: 2px 0;
+  transition: opacity 400ms;
+}
+
+.ng-clue {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  font-size: var(--font);
+  font-weight: 800;
+  line-height: var(--line-h);
+  font-variant-numeric: tabular-nums;
+}
+
+.ng-cols .ng-clue {
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: 2px;
+}
+
+.ng-rows .ng-clue {
+  flex-direction: row;
+  padding-right: 6px;
+}
+
+.ng-clue span {
+  display: block;
+  text-align: center;
+}
+
+.ng-cols .ng-clue span {
+  height: var(--line-h);
+}
+
+.ng-rows .ng-clue span {
+  min-width: var(--slot-w);
+}
+
+/* A line that already matches its numbers goes faint: nothing more to do there. */
+.ng-clue.done {
+  color: #9a9a8c;
+  font-weight: 600;
+}
+
+.ng-cols .ng-clue.sep {
+  border-right: 2px solid #d8cfb8;
+}
+
+.ng-rows .ng-clue.sep {
+  border-bottom: 2px solid #d8cfb8;
+}
+
+.ng-cells {
+  position: relative;
+  grid-column: 2;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: repeat(var(--n), var(--cell));
+  grid-auto-rows: var(--cell);
+  border: 2px solid #5c4a2e;
+  background: #fffdf6;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.ng-c {
+  box-sizing: border-box;
+  border-right: 1px solid #d8cfb8;
+  border-bottom: 1px solid #d8cfb8;
+  transition:
+    background-color 300ms,
+    border-color 400ms;
+}
+
+.ng-c.tr {
+  border-right: 2px solid #5c4a2e;
+}
+
+.ng-c.tb {
+  border-bottom: 2px solid #5c4a2e;
+}
+
+.ng-c.f {
+  background-color: #2f4a36;
+}
+
+.ng-c.x {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6 18 18M18 6 6 18' stroke='%23b23b3b' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") center / 70% no-repeat;
+}
+
+/* A stroke still in progress: a little lighter, until the finger lifts and it becomes a move. */
+.ng-c.pv {
+  opacity: 0.7;
+}
+
+.ng-c.nope {
+  animation: shake 300ms ease-out;
+}
+
+/* The row and column of the square under the finger. */
+.ng-hl {
+  position: absolute;
+  display: none;
+  pointer-events: none;
+  background: rgba(255, 210, 63, 0.3);
+}
+
+.ng-hl-row {
+  left: 0;
+  right: 0;
+  height: var(--cell);
+}
+
+.ng-hl-col {
+  top: 0;
+  bottom: 0;
+  width: var(--cell);
+}
+
+/* Won: the picture shows in its own colour, the crosses vanish and the grid fades. */
+.nonogram.won .ng-c {
+  border-color: transparent;
+}
+
+.nonogram.won .ng-c.f {
+  background-color: var(--pic);
+}
+
+.nonogram.won .ng-c.x {
+  background-image: none;
+}
+
+.nonogram.won .ng-cols,
+.nonogram.won .ng-rows {
+  opacity: 0.25;
+}
+
+.nonogram.won .ng-cells {
+  border-color: transparent;
+}
+
+.nonogram.won .ng-hl {
+  display: none !important;
+}
+
+.ng-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nonogram.beside .ng-bar {
+  flex-direction: column;
+  width: 150px;
+}
+
+.ng-mode {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.nonogram.beside .ng-mode {
+  flex-direction: column;
+  width: 100%;
+}
+
+.ng-mode button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 118px;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: #fffaf0;
+  color: #1d2a20;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.ng-mode button svg {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+}
+
+.nonogram.beside .ng-mode button {
+  min-width: 0;
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 17px;
+}
+
+.nonogram.beside .ng-mode button svg {
+  width: 22px;
+  height: 22px;
+}
+
+.ng-mode button.selected {
+  background: #2e7d32;
+  color: #fff;
+}
+
+/* Once the picture is done there is nothing left to mark. */
+.nonogram.won .ng-mode {
+  visibility: hidden;
+}
+
+@media (max-width: 560px) {
+  .ng-mode button {
+    min-width: 0;
+    min-height: 48px;
+    padding: 0 12px;
+    font-size: 18px;
+  }
+}

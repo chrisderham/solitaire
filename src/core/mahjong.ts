@@ -216,8 +216,25 @@ export function newMahjong(seed: number, shape: MahjongShape = 'wide'): MahjongS
 }
 
 /**
- * Re-places the tiles still on the table over the same occupied positions so the rest of the game
- * can be cleared; also returns the removal order. `done` and the tile ids are unchanged.
+ * Places that `count` tiles can sit on and still all be cleared, and the order that clears them: the
+ * last `count / 2` pairs taken in a full clearing of the stack. While those are the only tiles left,
+ * each pair is free at its turn exactly as it was in the full clearing.
+ */
+function clearablePlaces(shape: MahjongShape, count: number, random: () => number): [number, number][] {
+  const everywhere = Array.from({ length: TILES }, (_, i) => i);
+  const anyPairs = Array.from({ length: TILES / 2 }, (): [number, number] => [0, 0]);
+  for (;;) {
+    const { solution } = generate(shape, everywhere, anyPairs, random);
+    if (solution.length === TILES / 2) {
+      return solution.slice(solution.length - count / 2);
+    }
+  }
+}
+
+/**
+ * Re-places the tiles still on the table so the rest of the game can be cleared; also returns the
+ * removal order. `done` and the tile ids are unchanged. The tiles keep their places when those can be
+ * cleared; otherwise (say the last two sit one on top of the other) they move to places that can.
  */
 export function reshuffleWithSolution(
   state: MahjongState,
@@ -238,8 +255,19 @@ export function reshuffleWithSolution(
       pairs.push([ids[k], ids[k + 1]]);
     }
   }
-  const { tiles, solution } = generate(state.shape, positions, pairs, mulberry32(seed));
-  return { state: stateFrom(state.seed, state.shape, tiles, state.done), solution };
+  const random = mulberry32(seed);
+  const inPlace = generate(state.shape, positions, pairs, random);
+  if (inPlace.solution.length === pairs.length) {
+    return { state: stateFrom(state.seed, state.shape, inPlace.tiles, state.done), solution: inPlace.solution };
+  }
+  const places = clearablePlaces(state.shape, positions.length, random);
+  const tiles: number[] = new Array<number>(TILES).fill(-1);
+  shuffle(pairs, random).forEach((pair, k) => {
+    const [a, b] = places[k];
+    tiles[a] = pair[0];
+    tiles[b] = pair[1];
+  });
+  return { state: stateFrom(state.seed, state.shape, tiles, state.done), solution: places };
 }
 
 export function shuffleRemaining(state: MahjongState, seed: number): MahjongState {

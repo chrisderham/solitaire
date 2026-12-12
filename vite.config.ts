@@ -27,7 +27,7 @@ export default defineConfig({
         id: './',
         name: 'Farmhouse Solitaire',
         short_name: 'Solitaire',
-        description: 'Klondike, Spider, FreeCell, Pyramid, TriPeaks, Golf, Yukon and Mahjong patience, and Mole Hunt. No adverts, no pop-ups.',
+        description: 'Card patience games, Mahjong patience, Tile Paths, Pairs, Sudoku, Nonograms, Mole Hunt and Peg Solitaire. No adverts, no pop-ups.',
         start_url: './',
         scope: './',
         display: 'standalone',

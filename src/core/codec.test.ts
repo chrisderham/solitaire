@@ -6,6 +6,7 @@ import { deal, newSpider, spiderCard, type ColumnCount, type SpiderState, type S
 import { newFreeCell, tap as tapFreeCell } from './freecell';
 import { newGolf, tap as tapGolf } from './golf';
 import { dealWithSolution, move as moveMahjong } from './mahjong';
+import { CELLS, newMaze, tap as tapMaze, type MazeState } from './maze';
 import { newPyramid, tap as tapPyramid } from './pyramid';
 import { newTriPeaks, tap as tapTriPeaks } from './tripeaks';
 import { newYukon } from './yukon';
@@ -261,6 +262,73 @@ describe('the newer games', () => {
     const data = JSON.parse(JSON.stringify(encodeState(newPyramid(3)))) as { t: number[][]; s: number[] };
     data.t[0] = [...data.t[0], data.s.pop() as number];
     expect(() => decodeState(data)).toThrow();
+  });
+});
+
+describe('Maze saves', () => {
+  /** A deal with a few legal taps made on its spaces. */
+  function midPlay(): MazeState {
+    let state = newMaze(31);
+    for (let i = 0; i < CELLS; i++) {
+      if (state.cells[i] !== null) {
+        state = tapMaze(state, { kind: 'tableau', index: i }, 0) ?? state;
+      }
+    }
+    return state;
+  }
+
+  function saved(state: MazeState): { g: string; seed: number; c: number[] } {
+    return JSON.parse(JSON.stringify(encodeState(state))) as { g: string; seed: number; c: number[] };
+  }
+
+  it('round-trips a Maze after some moves', () => {
+    const state = midPlay();
+    expect(state.cells).not.toEqual(newMaze(31).cells);
+    const data = saved(state);
+    expect(data.g).toBe('z');
+    expect(decodeState(data)).toEqual(state);
+  });
+
+  it('round-trips a fresh Maze', () => {
+    const state = newMaze(32);
+    expect(decodeState(saved(state))).toEqual(state);
+  });
+
+  it('rejects the wrong number of cells', () => {
+    const data = saved(newMaze(33));
+    data.c.pop();
+    expect(() => decodeState(data)).toThrow();
+    const longer = saved(newMaze(33));
+    longer.c.push(-1);
+    expect(() => decodeState(longer)).toThrow();
+  });
+
+  it('rejects the wrong number of spaces', () => {
+    const data = saved(newMaze(34));
+    const at = data.c.findIndex((code) => code === -1);
+    data.c[at] = 0;
+    expect(() => decodeState(data)).toThrow();
+  });
+
+  it('rejects a card that is repeated', () => {
+    const data = saved(newMaze(35));
+    const first = data.c.findIndex((code) => code !== -1);
+    const second = data.c.findIndex((code, i) => i > first && code !== -1);
+    data.c[second] = data.c[first];
+    expect(() => decodeState(data)).toThrow();
+  });
+
+  it('rejects a King and an unknown card', () => {
+    const king = saved(newMaze(36));
+    const at = king.c.findIndex((code) => code !== -1);
+    king.c[at] = 12 * 2 + 1;
+    expect(() => decodeState(king)).toThrow();
+    const unknown = saved(newMaze(36));
+    unknown.c[at] = 99 * 2 + 1;
+    expect(() => decodeState(unknown)).toThrow();
+    const junk = saved(newMaze(36));
+    junk.c[at] = -5;
+    expect(() => decodeState(junk)).toThrow();
   });
 });
 

@@ -3,22 +3,25 @@
 
 import { randomSeed, type PileRef, type PlayOptions } from '../core/cards';
 import { newFreeCell } from '../core/freecell';
-import { GAME_IDS, rulesFor, type GameId, type GameState, type Rules } from '../core/game';
+import { GAME_GROUPS, GAME_IDS, rulesFor, type GameGroup, type GameId, type GameState, type Rules } from '../core/game';
 import { newGolf } from '../core/golf';
 import { newKlondike } from '../core/klondike';
 import { newMahjong } from '../core/mahjong';
-import { LEVELS, LEVEL_SIZE, isLost, newMines, tapSquare, toggleFlag, turned, type MinesLevel, type MinesState } from '../core/mines';
+import { newMaze } from '../core/maze';
 import { newPyramid } from '../core/pyramid';
 import { newSpider } from '../core/spider';
 import { newTriPeaks } from '../core/tripeaks';
 import { newYukon } from '../core/yukon';
 import { BACK_DESIGNS, backUrl, photoToBack, svgUrl, type BackId } from './backs';
 import { Board, MOVE_MS, type ShowOptions } from './board';
-import { bestMahjongShape, bestMinesUpright } from './layout';
-import { MinesView } from './mines-view';
+import { gameIcon } from './game-icons';
+import { bestMahjongShape } from './layout';
+import { OWN_GAMES, deadEndText, isOwnGame, levelLabel, type OwnGameId } from './own-games';
+import { isUpright, type GameView } from './views';
 import { LANGUAGES, currentLanguage, setLanguage, t, translatePage, type Language } from './i18n';
 import { rulesText } from './rules';
-import { loadGame, loadPhoto, loadSettings, saveGame, savePhoto, saveSettings, type SavedGame, type Settings } from './storage';
+import { playSound, setSoundOn, type SoundName } from './sound';
+import { loadGame, loadPhoto, loadSettings, peekGame, saveGame, savePhoto, saveSettings, type SavedGame, type Settings } from './storage';
 import { WIN_SCENE } from './win';
 
 /** A second tap on a card this soon after a tap-move is treated as part of a double tap and ignored. */
@@ -30,6 +33,8 @@ const SHEET_GUARD_MS = 450;
 const WIN_GUARD_MS = 1500;
 /** Default pace of automatic steps (Klondike, FreeCell and Yukon finishing by themselves). */
 const SETTLE_PACE = { first: MOVE_MS, between: 110 };
+/** Below this width the game picker shows its list and a game's details one at a time. */
+const NARROW_PICKER = '(max-width: 720px)';
 
 function byId<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -58,6 +63,8 @@ export class App {
   private openSheet: HTMLElement | null = null;
   private sheetOpenedAt = 0;
   private winShownAt = 0;
+  /** The game whose details the game picker is showing. */
+  private pickerChoice: GameId = this.settings.lastGame;
 
   private readonly undoBtn = byId<HTMLButtonElement>('undo-btn');
   private readonly gamesSheet = byId<HTMLElement>('games-sheet');
@@ -67,8 +74,8 @@ export class App {
   private readonly winEl = byId<HTMLElement>('win');
   private readonly stuckEl = byId<HTMLElement>('stuck');
   private readonly lostEl = byId<HTMLElement>('lost');
-  /** Mole Hunt's field, drawn on the same table in place of the cards. */
-  private readonly mines: MinesView;
+  /** The games without cards draw themselves on the same table, in place of the cards. */
+  private readonly views = new Map<OwnGameId, GameView<GameState>>();
 
   constructor() {
     const busy = () => this.animating || this.openSheet !== null || !this.winEl.hidden;
@@ -78,15 +85,16 @@ export class App {
       tapSlot: (ref) => this.onTapSlot(ref),
       drop: (from, index, targets) => this.onDrop(from, index, targets),
     });
-    this.mines = new MinesView(byId('board'), {
-      busy,
-      tap: (cell, flagging) => this.onSquare((state) => tapSquare(state, cell, flagging)),
-      flag: (cell) => this.onSquare((state) => toggleFlag(state, cell)),
-    });
+    const host = { busy, play: <S extends GameState>(game: S['game'], action: (state: S) => S | null) => this.play(game, action) };
+    for (const id of Object.keys(OWN_GAMES) as OwnGameId[]) {
+      const own = OWN_GAMES[id] as unknown as { view(table: HTMLElement, host: unknown): GameView<GameState> };
+      this.views.set(id, own.view(byId('board'), host));
+    }
   }
 
   start(): void {
     byId('win-scene').innerHTML = WIN_SCENE;
+    setSoundOn(this.settings.sound);
     this.applyLanguage();
     this.board.playOptions = this.playOptions();
     this.wireToolbar();
@@ -108,6 +116,12 @@ export class App {
       }
     });
     window.addEventListener('pagehide', () => this.saveAll());
+    // Every game shakes a piece that can't move with the same animation, so one listener hears them all.
+    document.addEventListener('animationstart', (e) => {
+      if (e.animationName === 'shake') {
+        playSound('nope');
+      }
+    });
   }
 
   /** True when nothing is moving and no sheet is open: a safe moment to reload for an update. */
@@ -144,6 +158,8 @@ export class App {
         return newTriPeaks(seed);
       case 'golf':
         return newGolf(seed);
+      case 'maze':
+        return newMaze(seed);
       case 'yukon':
         return newYukon(seed);
       case 'mahjong': {
@@ -152,39 +168,51 @@ export class App {
         return newMahjong(seed, bestMahjongShape(table.clientWidth, table.clientHeight));
       }
       case 'mines':
-        return newMines(seed, this.settings.minesLevel, this.minesUpright(this.settings.minesLevel));
+      case 'paths':
+      case 'pairs':
+      case 'sudoku':
+      case 'nonogram':
+      case 'peg':
+        return OWN_GAMES[id].fresh(seed, this.levelOf(id), isUpright(byId('board')));
     }
   }
 
-  /** Mole Hunt: whether the long side of a field this size should run down the screen. */
-  private minesUpright(level: MinesLevel): boolean {
-    const table = byId('board');
-    const size = LEVEL_SIZE[level];
-    return bestMinesUpright(size.long, size.short, table.clientWidth, table.clientHeight);
+  /** The level chosen in Settings for a game that has levels, or its first (easiest). */
+  private levelOf(id: OwnGameId): string {
+    const levels = OWN_GAMES[id].levels;
+    const chosen = this.settings.levels[id];
+    if (chosen && levels.includes(chosen)) {
+      return chosen;
+    }
+    return levels[0];
   }
 
-  /** Draws a game: cards on the card table, or Mole Hunt's field. */
+  /** Draws a game: cards on the card table, or a game that draws itself. */
   private draw(state: GameState, options: ShowOptions = {}): void {
     this.board.show(state, options);
-    if (state.game === 'mines') {
-      this.mines.show(state);
-    } else {
-      this.mines.hide();
+    for (const [id, view] of this.views) {
+      if (id === state.game) {
+        view.show(state);
+      } else {
+        view.hide();
+      }
     }
   }
 
   private relayout(): void {
     this.board.relayout();
-    this.mines.relayout();
+    if (isOwnGame(this.game)) {
+      this.views.get(this.game)?.relayout();
+    }
   }
 
-  /** Mole Hunt: a tap or hold on a square. False when it did nothing (the square shakes). */
-  private onSquare(action: (state: MinesState) => MinesState | null): boolean {
+  /** A move from a game that draws itself. False when it did nothing (the view gives a shake). */
+  private play<S extends GameState>(game: S['game'], action: (state: S) => S | null): boolean {
     const state = this.current.state;
-    if (this.animating || state.game !== 'mines') {
+    if (this.animating || state.game !== game) {
       return false;
     }
-    const next = action(state);
+    const next = action(state as S);
     if (!next) {
       return false;
     }
@@ -206,7 +234,7 @@ export class App {
 
     let saved = this.games.get(id) ?? loadGame(id);
     let fresh = false;
-    if (!saved) {
+    if (!saved || this.atOldLevel(id, saved)) {
       saved = { state: this.freshState(id), history: [] };
       fresh = true;
     }
@@ -218,12 +246,22 @@ export class App {
 
     if (fresh) {
       this.draw(saved.state, { deal: true });
+      playSound('deal');
     } else {
       this.draw(saved.state, { instant: true });
     }
     this.save();
     this.updateUndo();
     void this.settle();
+  }
+
+  /** An untouched game at a level other than the one chosen since: it is dealt again at the new level. */
+  private atOldLevel(id: GameId, saved: SavedGame): boolean {
+    if (!isOwnGame(id) || saved.history.length > 0) {
+      return false;
+    }
+    const level = (saved.state as { level?: string }).level;
+    return level !== undefined && level !== this.levelOf(id);
   }
 
   private newGame(): void {
@@ -235,20 +273,24 @@ export class App {
     game.history = [];
     this.select(null);
     this.hideWin();
-    this.mines.resetMode();
+    for (const view of this.views.values()) {
+      view.reset();
+    }
     this.draw(game.state, { deal: true });
+    playSound('deal');
     this.save();
     this.updateUndo();
     this.updateStuck();
   }
 
   /** Applies a move the player made, then any automatic steps that follow from it. */
-  private commit(next: GameState, options: ShowOptions = {}): void {
+  private commit(next: GameState, options: ShowOptions = {}, sound: SoundName = 'place'): void {
     const game = this.current;
     game.history.push(game.state);
     game.state = next;
     this.select(null);
     this.draw(next, options);
+    playSound(sound);
     this.save();
     this.updateUndo();
     void this.settle();
@@ -270,6 +312,7 @@ export class App {
       while (next) {
         game.state = next;
         this.draw(next);
+        playSound(rules.settleSound ?? 'place');
         this.save();
         next = rules.settle(next);
         if (next) {
@@ -289,7 +332,7 @@ export class App {
   }
 
   /**
-   * Mahjong and Mole Hunt: when the screen is turned before the first move, the game switches to
+   * Mahjong, Mole Hunt and Tile Paths: when the screen is turned before the first move, the game switches to
    * the shape that suits it (tall held upright, wide held sideways). Once play has started it stays.
    */
   private reshapeUntouched(): void {
@@ -304,8 +347,9 @@ export class App {
       if (shape !== game.state.shape) {
         next = newMahjong(game.state.seed, shape);
       }
-    } else if (game.state.game === 'mines') {
-      next = turned(game.state, this.minesUpright(game.state.level));
+    } else if (isOwnGame(game.state.game)) {
+      const own = OWN_GAMES[game.state.game] as { turned?(state: GameState, upright: boolean): GameState | null };
+      next = own.turned?.(game.state, isUpright(table)) ?? null;
     }
     if (!next) {
       return;
@@ -324,7 +368,11 @@ export class App {
     const state = this.current.state;
     const stuck = this.rules(state).stuck?.(state) ?? false;
     this.stuckEl.hidden = !stuck;
-    this.lostEl.hidden = !(state.game === 'mines' && isLost(state));
+    const deadEnd = this.rules(state).deadEnd?.(state) ?? false;
+    if (deadEnd) {
+      byId('lost-text').textContent = deadEndText(state.game);
+    }
+    this.lostEl.hidden = !deadEnd;
   }
 
   private shuffle(): void {
@@ -333,7 +381,7 @@ export class App {
     if (this.animating || !rules.shuffle) {
       return;
     }
-    this.commit(rules.shuffle(state, randomSeed()));
+    this.commit(rules.shuffle(state, randomSeed()), {}, 'deal');
   }
 
   private undo(): void {
@@ -349,6 +397,7 @@ export class App {
     this.select(null);
     this.hideWin();
     this.draw(previous);
+    playSound('flip');
     this.save();
     this.updateUndo();
     this.updateStuck();
@@ -369,10 +418,12 @@ export class App {
     if (next) {
       this.lastTapMoveAt = now;
       let stagger: number | undefined;
+      let sound: SoundName = 'place';
       if (ref.kind === 'stock') {
         stagger = 45;
+        sound = 'flip';
       }
-      this.commit(next, { stagger });
+      this.commit(next, { stagger }, sound);
       return true;
     }
     if (rules.selectToPair) {
@@ -467,8 +518,7 @@ export class App {
   private wireToolbar(): void {
     byId('game-btn').addEventListener('click', () => {
       if (!this.animating) {
-        this.refreshGames();
-        this.showSheet(this.gamesSheet);
+        this.openPicker();
       }
     });
     byId('rules-btn').addEventListener('click', () => {
@@ -492,14 +542,112 @@ export class App {
     });
   }
 
+  /** Opens the game picker on the game being played, with the list showing. */
+  private openPicker(): void {
+    this.pickerChoice = this.game;
+    this.gamesSheet.classList.remove('show-details');
+    this.refreshGames();
+    this.showSheet(this.gamesSheet);
+    byId('game-list').querySelector('.chosen')?.scrollIntoView({ block: 'nearest' });
+  }
+
+  /** Games that have been started and not finished. */
+  private gamesInProgress(): Set<GameId> {
+    const started = new Set<GameId>();
+    for (const id of GAME_IDS) {
+      const inMemory = this.games.get(id);
+      let state: GameState | null = null;
+      let moved = false;
+      if (inMemory) {
+        state = inMemory.state;
+        moved = inMemory.history.length > 0;
+      } else {
+        const peek = peekGame(id);
+        if (peek) {
+          state = peek.state;
+          moved = peek.moved;
+        }
+      }
+      if (state && moved && !this.rules(state).isWon(state)) {
+        started.add(id);
+      }
+    }
+    return started;
+  }
+
+  /** Fills the game picker: the list, by section, and the chosen game's details. */
   private refreshGames(): void {
     const words = t();
-    byId('game-list').innerHTML = GAME_IDS.map((id) => {
-      const current = id === this.game;
-      const info = words.games[id];
-      return `<button type="button" class="game-choice${current ? ' selected' : ''}" data-game="${id}" aria-pressed="${current}">
-        <span class="game-choice-name">${info.name}</span><span class="game-choice-about">${info.about}</span></button>`;
-    }).join('');
+    const started = this.gamesInProgress();
+    byId('game-list').innerHTML = (Object.keys(GAME_GROUPS) as GameGroup[])
+      .map((group) => {
+        const rows = GAME_GROUPS[group]
+          .map((id) => {
+            const chosen = id === this.pickerChoice;
+            let mark = '';
+            if (started.has(id)) {
+              mark = `<span class="game-row-mark">${words.inProgress}</span>`;
+            }
+            return `<button type="button" class="game-row${chosen ? ' chosen' : ''}" data-game="${id}" aria-pressed="${chosen}">${gameIcon(id)}<span class="game-row-text"><span class="game-row-name">${words.games[id].name}</span>${mark}</span></button>`;
+          })
+          .join('');
+        return `<h3 class="game-group">${words.groups[group]}</h3><div class="game-group-rows">${rows}</div>`;
+      })
+      .join('');
+    this.refreshDetails(started.has(this.pickerChoice));
+  }
+
+  /** The chosen game's picture, Play button, levels and rules. */
+  private refreshDetails(started: boolean): void {
+    const words = t();
+    const id = this.pickerChoice;
+    const info = words.games[id];
+    let play = words.play;
+    if (started) {
+      play = words.continueGame;
+    }
+    let levels = '';
+    if (isOwnGame(id) && OWN_GAMES[id].levels.length > 1) {
+      const chosen = this.levelOf(id);
+      const buttons = OWN_GAMES[id].levels
+        .map((level) => `<button type="button" data-level="${level}" aria-pressed="${level === chosen}">${levelLabel(id, level)}</button>`)
+        .join('');
+      levels = `<h4>${words.level}</h4><div class="choice">${buttons}</div><p class="note">${words.nextGameNote}</p>`;
+    }
+    const rules = rulesText(id)
+      .map((line) => `<li>${line}</li>`)
+      .join('');
+    const details = byId('game-details');
+    details.innerHTML = `<div class="details-head">${gameIcon(id)}<div><h3>${info.name}</h3><p>${info.about}</p></div></div>
+      <button type="button" class="big primary details-play" data-action="play">${play}</button>
+      ${levels}
+      <h4>${words.howToPlay(info.name)}</h4><ul class="rules-list">${rules}</ul>`;
+    details.scrollTo(0, 0);
+  }
+
+  /** A tap on a game in the picker's list: shows its details (on a phone, in place of the list). */
+  private choosePickerGame(id: GameId): void {
+    this.pickerChoice = id;
+    for (const row of byId('game-list').querySelectorAll<HTMLElement>('[data-game]')) {
+      const chosen = row.dataset.game === id;
+      row.classList.toggle('chosen', chosen);
+      row.setAttribute('aria-pressed', String(chosen));
+    }
+    this.refreshDetails(this.gamesInProgress().has(id));
+    if (window.matchMedia(NARROW_PICKER).matches && !this.gamesSheet.classList.contains('show-details')) {
+      this.gamesSheet.classList.add('show-details');
+      // So that the Android Back button goes back to the list rather than closing the picker.
+      history.pushState({ sheet: this.gamesSheet.id, details: true }, '');
+    }
+  }
+
+  /** Play (or Continue) in the picker: closes it and puts the chosen game on the table. */
+  private playPickerGame(): void {
+    const id = this.pickerChoice;
+    this.hideSheet();
+    if (id !== this.game) {
+      this.switchTo(id);
+    }
   }
 
   /** Fills the rules sheet with the current game's rules, in the current language, and opens it. */
@@ -519,7 +667,7 @@ export class App {
   }
 
   private wireSheets(): void {
-    for (const sheet of [this.gamesSheet, this.rulesSheet, this.newSheet, this.settingsSheet]) {
+    for (const sheet of [this.rulesSheet, this.newSheet, this.settingsSheet]) {
       // Tapping outside the panel means "keep playing".
       sheet.addEventListener('click', (e) => {
         if (e.target === sheet && this.sheetReady()) {
@@ -528,14 +676,30 @@ export class App {
       });
     }
     this.gamesSheet.addEventListener('click', (e) => {
-      const choice = (e.target as Element).closest<HTMLElement>('[data-game]');
-      if (!choice || !this.sheetReady()) {
+      if (!this.sheetReady()) {
         return;
       }
-      this.hideSheet();
-      const id = choice.dataset.game as GameId;
-      if (id !== this.game) {
-        this.switchTo(id);
+      const target = e.target as Element;
+      // Only the list's rows: <body> carries data-game too, for the game on the table.
+      const choice = target.closest<HTMLElement>('.game-row[data-game]');
+      if (choice) {
+        this.choosePickerGame(choice.dataset.game as GameId);
+        return;
+      }
+      const level = target.closest<HTMLElement>('[data-level]')?.dataset.level;
+      if (level && isOwnGame(this.pickerChoice)) {
+        this.settings.levels = { ...this.settings.levels, [this.pickerChoice]: level };
+        saveSettings(this.settings);
+        this.refreshDetails(this.gamesInProgress().has(this.pickerChoice));
+        return;
+      }
+      const action = target.closest<HTMLElement>('[data-action]')?.dataset.action;
+      if (action === 'play') {
+        this.playPickerGame();
+      } else if (action === 'close') {
+        this.hideSheet();
+      } else if (action === 'list') {
+        this.showPickerList();
       }
     });
     this.rulesSheet.addEventListener('click', (e) => {
@@ -556,11 +720,26 @@ export class App {
     });
     // The Android Back button closes an open sheet instead of leaving the app.
     window.addEventListener('popstate', () => {
+      // In the picker on a phone, Back goes from a game's details to the list first.
+      if (this.openSheet === this.gamesSheet && this.gamesSheet.classList.contains('show-details') && history.state?.sheet) {
+        this.gamesSheet.classList.remove('show-details');
+        return;
+      }
       if (this.openSheet) {
         this.openSheet.hidden = true;
         this.openSheet = null;
       }
     });
+  }
+
+  /** The picker's "All games" button, on a phone: back from a game's details to the list. */
+  private showPickerList(): void {
+    if (history.state?.details) {
+      // The popstate handler above takes the details away.
+      history.back();
+    } else {
+      this.gamesSheet.classList.remove('show-details');
+    }
   }
 
   private sheetReady(): boolean {
@@ -583,7 +762,10 @@ export class App {
     }
     this.openSheet.hidden = true;
     this.openSheet = null;
-    if (history.state && history.state.sheet) {
+    this.gamesSheet.classList.remove('show-details');
+    if (history.state?.details) {
+      history.go(-2);
+    } else if (history.state?.sheet) {
       history.back();
     }
   }
@@ -671,10 +853,16 @@ export class App {
           this.settings.spiderColumns = Number(value) as 8 | 10;
         }
         break;
-      case 'minesLevel':
-        if ((LEVELS as readonly string[]).includes(value)) {
-          this.settings.minesLevel = value as MinesLevel;
+      case 'level':
+        if (isOwnGame(this.game) && OWN_GAMES[this.game].levels.includes(value)) {
+          this.settings.levels = { ...this.settings.levels, [this.game]: value };
         }
+        break;
+      case 'sound':
+        this.settings.sound = value === '1';
+        setSoundOn(this.settings.sound);
+        // Switching sounds on plays one, so it's clear what they sound like.
+        playSound('place');
         break;
       case 'anyCardToEmpty':
         this.settings.anyCardToEmpty = value === '1';
@@ -707,10 +895,18 @@ export class App {
         return String(this.settings.spiderSuits);
       case 'spiderColumns':
         return String(this.settings.spiderColumns);
-      case 'minesLevel':
-        return this.settings.minesLevel;
+      case 'level':
+        if (isOwnGame(this.game)) {
+          return this.levelOf(this.game);
+        }
+        return '';
       case 'anyCardToEmpty':
         if (this.settings.anyCardToEmpty) {
+          return '1';
+        }
+        return '0';
+      case 'sound':
+        if (this.settings.sound) {
           return '1';
         }
         return '0';
@@ -753,6 +949,18 @@ export class App {
       const forGames = (section.dataset.for ?? '').split(' ');
       section.hidden = !forGames.includes(this.game);
     });
+    // Levels, for a game that has more than one.
+    const levelSection = byId('level-section');
+    const levels = isOwnGame(this.game) ? OWN_GAMES[this.game].levels : [];
+    levelSection.hidden = levels.length < 2;
+    if (isOwnGame(this.game) && levels.length >= 2) {
+      byId('level-title').textContent = words.games[this.game].name;
+      const id = this.game;
+      byId('level-choices').innerHTML = levels
+        .map((level) => `<button type="button" data-value="${level}">${levelLabel(id, level)}</button>`)
+        .join('');
+    }
+
     // The card backs don't matter in a game with no cards.
     this.settingsSheet.querySelectorAll<HTMLElement>('section[data-not-for]').forEach((section) => {
       const notFor = (section.dataset.notFor ?? '').split(' ');
@@ -801,6 +1009,7 @@ export class App {
       if (this.rules(this.current.state).isWon(this.current.state)) {
         this.winEl.hidden = false;
         this.winShownAt = performance.now();
+        playSound('win');
       }
     }, 500);
   }

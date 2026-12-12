@@ -22,6 +22,7 @@ body {
   overscroll-behavior: none;
   background: var(--felt);
   color: #fff;
+  visibility: visible;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -129,8 +130,7 @@ button:focus-visible {
 .tool:not(:disabled):active,
 .big:active,
 .choice button:active,
-.back-choice:active,
-.game-choice:active {
+.back-choice:active {
   transform: scale(0.97);
 }
 
@@ -191,6 +191,10 @@ button:focus-visible {
 
 /* Phones held sideways: a slimmer toolbar leaves more height for the cards. */
 @media (max-height: 500px) {
+  /* Only the icons (with Undo and the game name still in words), so the toolbar stays one row. */
+  .tool:not(.undo):not(.game-btn) span {
+    display: none;
+  }
   .toolbar {
     padding-top: max(4px, env(safe-area-inset-top));
     padding-bottom: 4px;
@@ -686,45 +690,301 @@ button:focus-visible {
 
 /* ---- Game picker ------------------------------------------------------------------------ */
 
-.game-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 12px;
-  margin-top: 16px;
-}
-
-.game-choice {
+/* A whole page: the games by section on the left, the chosen game's details on the right. On a
+   phone (narrow) the two take turns: the list first, then a game's details with an All games button. */
+.games-page {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  min-height: 92px;
-  padding: 12px 18px;
-  border: 3px solid #c9c2ad;
+  background: #fffdf6;
+  color: #1d2a20;
+  animation: fade 160ms ease-out;
+}
+
+.games-page[hidden] {
+  display: none;
+}
+
+.games-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left));
+  background: var(--toolbar);
+  color: #fff;
+}
+
+.games-bar h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 28px;
+}
+
+.games-back,
+.games-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 54px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.games-back svg,
+.games-close svg {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+}
+
+.games-back {
+  display: none;
+  white-space: nowrap;
+}
+
+.games-back:active,
+.games-close:active,
+.game-row:active {
+  transform: scale(0.97);
+}
+
+.games-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(300px, 5fr) 6fr;
+}
+
+.game-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 4px 16px 24px max(16px, env(safe-area-inset-left));
+  border-right: 2px solid #e2dac4;
+  background: #f3eedf;
+}
+
+.game-group {
+  margin: 12px 4px 6px;
+  color: #6b6450;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.game-group-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+  gap: 8px;
+}
+
+.game-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 62px;
+  padding: 6px 12px;
+  border: 3px solid transparent;
   border-radius: 16px;
   background: #fff;
   color: #1d2a20;
   text-align: left;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
 }
 
-.game-choice.selected {
+.game-row.chosen {
   border-color: #2e7d32;
   background: #dff0dc;
 }
 
-.game-choice-name {
-  font-size: 25px;
+.game-row .game-icon {
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+}
+
+.game-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.game-row-name {
+  font-size: 21px;
   font-weight: 800;
+  line-height: 1.15;
 }
 
-.game-choice-about {
+.game-row-mark {
+  color: #2e7d32;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.game-row-mark::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 1px;
+}
+
+.game-details {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 24px max(28px, env(safe-area-inset-right)) 32px 28px;
+}
+
+.details-head {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.details-head .game-icon {
+  flex: 0 0 auto;
+  width: 104px;
+  height: 104px;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.22));
+}
+
+.details-head h3 {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.1;
+}
+
+.details-head p {
+  margin: 6px 0 0;
   color: #55534a;
-  font-size: 18px;
-  line-height: 1.3;
+  font-size: 21px;
+  line-height: 1.35;
 }
 
-.panel.games {
-  max-width: 860px;
+.details-play {
+  width: 100%;
+  margin-top: 22px;
+}
+
+.game-details h4 {
+  margin: 26px 0 10px;
+  font-size: 22px;
+}
+
+.game-details .note {
+  margin: 0;
+  color: #55534a;
+  font-size: 17px;
+}
+
+.game-details .choice button[aria-pressed='true'] {
+  border-color: #2e7d32;
+  background: #2e7d32;
+  color: #fff;
+}
+
+.game-details .rules-list {
+  margin-top: 4px;
+}
+
+@media (max-width: 720px) {
+  .games-body {
+    grid-template-columns: 1fr;
+  }
+  .game-list {
+    border-right: 0;
+  }
+  .game-details {
+    display: none;
+    padding: 18px max(18px, env(safe-area-inset-right)) 28px max(18px, env(safe-area-inset-left));
+  }
+  .games-page.show-details .game-list {
+    display: none;
+  }
+  .games-page.show-details .game-details {
+    display: block;
+  }
+  .games-page.show-details .games-back {
+    display: inline-flex;
+  }
+  .games-page.show-details .games-bar h2 {
+    visibility: hidden;
+  }
+  .games-bar h2 {
+    font-size: 24px;
+  }
+  .details-head .game-icon {
+    width: 80px;
+    height: 80px;
+  }
+  .details-head h3 {
+    font-size: 28px;
+  }
+  .details-head p {
+    font-size: 19px;
+  }
+}
+
+/* Small phones: the close button is just its cross. */
+@media (max-width: 560px) {
+  .games-close span {
+    display: none;
+  }
+  .games-close {
+    justify-content: center;
+    min-width: 54px;
+    padding: 0;
+  }
+  .games-back,
+  .games-close {
+    min-height: 48px;
+    font-size: 18px;
+  }
+}
+
+/* Phones held sideways: less height, so everything a little smaller. */
+@media (max-height: 500px) {
+  .games-bar {
+    padding-top: max(4px, env(safe-area-inset-top));
+    padding-bottom: 4px;
+  }
+  .games-bar h2 {
+    font-size: 22px;
+  }
+  .games-back,
+  .games-close {
+    min-height: 44px;
+  }
+  .game-row {
+    min-height: 58px;
+  }
+  .game-row .game-icon {
+    width: 40px;
+    height: 40px;
+  }
+  .details-head .game-icon {
+    width: 64px;
+    height: 64px;
+  }
+  .details-head h3 {
+    font-size: 26px;
+  }
+  .details-play {
+    min-height: 64px;
+  }
 }
 
 /* ---- Win screen ------------------------------------------------------------------------- */

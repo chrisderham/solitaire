@@ -1,0 +1,113 @@
+/* Tile Paths: farm tiles on the table with a one-square margin round them, where the joining line
+   can run. --cw and --ch (square size) are set by paths-view.ts. */
+.paths {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.paths[hidden] {
+  display: none;
+}
+
+.paths-board {
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* The counter sits in the empty margin along the bottom edge. */
+.paths-left {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--ch);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fffaf0;
+  font-size: clamp(15px, calc(var(--ch) * 0.34), 22px);
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+/* A tile: the same ivory face and raised edge as the Mahjong tiles. */
+.ptile {
+  position: absolute;
+  left: calc(var(--c) * var(--cw));
+  top: calc(var(--r) * var(--ch));
+  width: calc(var(--cw) - var(--gap));
+  height: calc(var(--ch) - var(--gap));
+  border-radius: calc(var(--cw) * 0.1);
+  background: linear-gradient(145deg, #fffdf4 0%, #f6edd2 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(120, 90, 40, 0.35),
+    calc(var(--cw) * 0.04) calc(var(--cw) * 0.04) 0 #d8c39a,
+    calc(var(--cw) * 0.08) calc(var(--cw) * 0.08) 0 #b89c66,
+    calc(var(--cw) * 0.08) calc(var(--cw) * 0.08) 0 1px rgba(60, 40, 10, 0.45);
+  cursor: pointer;
+}
+
+.ptile.gone {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.ptile.pressed {
+  filter: brightness(0.9);
+}
+
+.ptile.selected {
+  z-index: 2;
+  box-shadow:
+    0 0 0 calc(var(--cw) * 0.07) #ffd23f,
+    0 10px 22px rgba(0, 0, 0, 0.45);
+}
+
+.ptile .tile-pic {
+  position: absolute;
+  left: 8%;
+  top: 50%;
+  width: 84%;
+  height: auto;
+  aspect-ratio: 1;
+  transform: translateY(-50%);
+}
+
+.ptile.nope {
+  animation: shake 300ms ease-out;
+}
+
+/* The joining line: a dark outline under a bold yellow stroke so it shows on tiles and felt alike. */
+.paths-line {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.paths-line polyline {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.paths-line .outline {
+  stroke: #3b2a08;
+  stroke-width: calc(var(--cw) * 0.2);
+}
+
+.paths-line .stroke {
+  stroke: #ffd23f;
+  stroke-width: calc(var(--cw) * 0.11);
+}

@@ -2,7 +2,16 @@
 // screen (the piles marked A, the face-down pile) rather than the usual card-game words.
 
 import type { GameId } from '../core/game';
-import { currentLanguage, type Language } from './i18n';
+import { WORD_BOOKS, currentLanguage, type BookGame, type Language } from './i18n';
+
+/** The rules of the games that keep their own word lists, in one language. */
+function bookRules(language: Language): Record<BookGame, readonly string[]> {
+  const out = {} as Record<BookGame, readonly string[]>;
+  for (const id of Object.keys(WORD_BOOKS) as BookGame[]) {
+    out[id] = WORD_BOOKS[id][language].rules;
+  }
+  return out;
+}
 
 type RuleBook = Record<GameId, readonly string[]>;
 
@@ -75,6 +84,7 @@ const EN: RuleBook = {
     'Dig up a mole and the game stops, but Undo takes it back.',
     'For a smaller or bigger field, choose Easy, Medium or Hard in Settings.',
   ],
+  ...bookRules('en'),
 };
 
 const PT_BR: RuleBook = {
@@ -146,6 +156,7 @@ const PT_BR: RuleBook = {
     'Se desenterrar uma toupeira, o jogo para, mas Desfazer volta atrás.',
     'Para um campo menor ou maior, escolha Fácil, Médio ou Difícil em Configurações.',
   ],
+  ...bookRules('pt-BR'),
 };
 
 const IT: RuleBook = {
@@ -217,6 +228,7 @@ const IT: RuleBook = {
     'Se scovi una talpa la partita si ferma, ma Annulla torna indietro.',
     'Per un campo più piccolo o più grande, scegli Facile, Medio o Difficile in Impostazioni.',
   ],
+  ...bookRules('it'),
 };
 
 const RO: RuleBook = {
@@ -288,9 +300,82 @@ const RO: RuleBook = {
     'Dacă dezgropi o cârtiță jocul se oprește, dar Anulează te duce înapoi.',
     'Pentru un câmp mai mic sau mai mare, alege Ușor, Mediu sau Greu în Setări.',
   ],
+  ...bookRules('ro'),
 };
 
-const BOOKS: Record<Language, RuleBook> = { en: EN, 'pt-BR': PT_BR, it: IT, ro: RO };
+const FR: RuleBook = {
+  klondike: [
+    'But : amener toutes les cartes sur les quatre piles marquées A, chaque couleur dans l’ordre, de l’As au Roi.',
+    'Dans les colonnes, posez une carte sur une carte de valeur juste supérieure et de l’autre couleur : un 6 rouge sur un 7 noir.',
+    'Les cartes visibles qui se suivent se déplacent ensemble. Une carte face cachée se retourne dès que plus rien ne la recouvre.',
+    'Seul un Roi peut aller dans une colonne vide, sauf si vous choisissez N’importe quelle carte dans les Réglages.',
+    'Touchez la pioche face cachée pour retourner des cartes. Quand elle est vide, touchez son emplacement pour la reprendre.',
+    'Touchez une carte pour l’envoyer au meilleur endroit, ou faites-la glisser.',
+  ],
+  spider: [
+    'But : former des suites du Roi à l’As, d’une seule couleur. Une suite complète quitte la table toute seule.',
+    'Posez une carte sur une carte de valeur juste supérieure, de n’importe quelle couleur.',
+    'Les cartes qui se suivent et sont de la même couleur se déplacent ensemble.',
+    'N’importe quelle carte peut aller dans une colonne vide.',
+    'Touchez la pioche face cachée pour distribuer une carte de plus sur chaque colonne.',
+    'Touchez une carte pour l’envoyer au meilleur endroit, ou faites-la glisser.',
+  ],
+  freecell: [
+    'But : amener toutes les cartes sur les quatre piles marquées A, chaque couleur dans l’ordre, de l’As au Roi.',
+    'Toutes les cartes sont visibles. Posez une carte sur une carte de valeur juste supérieure et de l’autre couleur.',
+    'Les quatre emplacements sans A sont des cases libres : chacune garde une carte pour la mettre de côté.',
+    'N’importe quelle carte peut aller dans une colonne vide.',
+    'Plusieurs cartes ne se déplacent ensemble que s’il y a assez de cases libres et de colonnes vides pour les déplacer une par une.',
+    'Touchez une carte pour l’envoyer au meilleur endroit, ou faites-la glisser.',
+  ],
+  pyramid: [
+    'But : vider la pyramide.',
+    'Retirez deux cartes dont le total fait 13 : touchez-en une, puis l’autre. Un Roi (K) vaut 13, il part donc tout seul.',
+    'L’As vaut 1, le Valet (J) 11 et la Dame (Q) 12.',
+    'Seules les cartes qui n’ont plus rien par-dessus peuvent être utilisées.',
+    'Touchez la pioche face cachée pour retourner une nouvelle carte, qui peut aussi former une paire. Vous pouvez reprendre la pioche autant de fois que vous voulez.',
+  ],
+  tripeaks: [
+    'But : dégager les trois sommets.',
+    'Touchez une carte visible qui a une valeur de plus ou de moins que la carte à côté de la pioche. Elle va se poser là et devient la carte à suivre.',
+    'Les couleurs ne comptent pas, et l’As et le Roi se suivent.',
+    'Les cartes se retournent dès que plus rien ne les recouvre.',
+    'Aucune carte à jouer ? Touchez la pioche face cachée pour une nouvelle carte. Vous ne pouvez la parcourir qu’une seule fois.',
+  ],
+  golf: [
+    'But : vider les sept colonnes.',
+    'Touchez la dernière carte d’une colonne si elle a une valeur de plus ou de moins que la carte à côté de la pioche. Elle va se poser là et devient la carte à suivre.',
+    'Les couleurs ne comptent pas, et l’As et le Roi se suivent.',
+    'Aucune carte à jouer ? Touchez la pioche face cachée pour une nouvelle carte. Vous ne pouvez la parcourir qu’une seule fois.',
+  ],
+  yukon: [
+    'But : amener toutes les cartes sur les quatre piles marquées A, chaque couleur dans l’ordre, de l’As au Roi.',
+    'Posez une carte sur une carte de valeur juste supérieure et de l’autre couleur : un 6 rouge sur un 7 noir.',
+    'Toute carte visible peut être déplacée, avec toutes les cartes qui sont sur elle, même si elles ne se suivent pas.',
+    'Seul un Roi peut aller dans une colonne vide, sauf si vous choisissez N’importe quelle carte dans les Réglages.',
+    'Il n’y a pas de pioche : toutes les cartes sont déjà sur la table.',
+    'Touchez une carte pour l’envoyer au meilleur endroit, ou faites-la glisser.',
+  ],
+  mahjong: [
+    'But : retirer toutes les tuiles.',
+    'Touchez une tuile libre, puis une autre tuile libre qui a la même image, pour retirer les deux.',
+    'Une tuile est libre quand rien n’est posé dessus et que son côté gauche ou droit est dégagé. Les tuiles plus sombres ne sont pas encore libres.',
+    'Bloqué ? Appuyez sur Mélanger pour mélanger les tuiles qui restent. La partie peut toujours être terminée.',
+    'Annuler reprend une paire ou un mélange.',
+  ],
+  mines: [
+    'But : creuser toutes les cases du terrain qui n’ont pas de taupe dessous.',
+    'Touchez une case pour la creuser. Votre premier coup de pelle est toujours sans danger.',
+    'Un chiffre indique combien de taupes se cachent dans les huit cases autour. Une case sans chiffre n’en a aucune, donc les cases autour s’ouvrent toutes seules.',
+    'Sûr qu’il y a une taupe ? Appuyez sur Drapeau sous le terrain, puis touchez la case, ou laissez votre doigt appuyé sur la case. Appuyez sur Creuser pour recommencer à creuser.',
+    'Quand toutes les taupes d’un chiffre ont un drapeau, touchez le chiffre pour creuser les autres cases autour.',
+    'Si vous déterrez une taupe, la partie s’arrête, mais Annuler la reprend.',
+    'Pour un terrain plus petit ou plus grand, choisissez Facile, Moyen ou Difficile dans les Réglages.',
+  ],
+  ...bookRules('fr'),
+};
+
+const BOOKS: Record<Language, RuleBook> = { en: EN, 'pt-BR': PT_BR, it: IT, ro: RO, fr: FR };
 
 /** The short rules for `game` in the current language. */
 export function rulesText(game: GameId): readonly string[] {

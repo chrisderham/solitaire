@@ -6,9 +6,15 @@ import type { FreeCellState } from './freecell';
 import type { GameState } from './game';
 import type { GolfState } from './golf';
 import { klondikeCard, type DrawCount, type KlondikeState } from './klondike';
+import { CELLS, GAPS, type MazeState } from './maze';
 import { TILES, tileCard, type MahjongShape, type MahjongState } from './mahjong';
 import { COVERED, DUG, FLAGGED, LEVEL_SIZE, MOLE, fieldFor, type MinesLevel, type MinesState } from './mines';
+import { decodeNonogram, encodeNonogram } from './nonogram';
+import { decodePairs, encodePairs } from './pairs';
+import { decodePaths, encodePaths } from './paths';
+import { decodePeg, encodePeg } from './peg';
 import type { PyramidState } from './pyramid';
+import { decodeSudoku, encodeSudoku } from './sudoku';
 import { spiderCard, CARDS_IN_SPIDER, type ColumnCount, type SpiderState, type SuitCount } from './spider';
 import type { TriPeaksState } from './tripeaks';
 import type { YukonState } from './yukon';
@@ -77,6 +83,13 @@ interface EncodedGolf {
   t: number[][];
 }
 
+/** Maze: the 54 cells in order, each a card (id * 2 + 1) or -1 for an empty space. */
+interface EncodedMaze {
+  g: 'z';
+  seed: number;
+  c: number[];
+}
+
 /** Mahjong: the shape (saves from before there were two have none: wide), the 72 positions and the matched tiles. */
 interface EncodedMahjong {
   g: 'm';
@@ -98,7 +111,18 @@ interface EncodedMines {
   h: number;
 }
 
+/**
+ * The games that save themselves (each module's encodeX / decodeX): Tile Paths 'h', Pairs 'r',
+ * Sudoku 'u', Nonograms 'g', Peg Solitaire 'e'.
+ */
+interface EncodedOwn {
+  g: 'h' | 'r' | 'u' | 'g' | 'e';
+  seed: number;
+  [key: string]: unknown;
+}
+
 export type EncodedState =
+  | EncodedOwn
   | EncodedMines
   | EncodedMahjong
   | EncodedKlondike
@@ -107,7 +131,8 @@ export type EncodedState =
   | EncodedYukon
   | EncodedPyramid
   | EncodedTriPeaks
-  | EncodedGolf;
+  | EncodedGolf
+  | EncodedMaze;
 
 function packPile(pile: Pile): number[] {
   return pile.map((card) => card.id * 2 + (card.up ? 1 : 0));
@@ -130,6 +155,41 @@ function unpackPiles(list: unknown, count: number, make: (id: number, up: boolea
     throw new Error('Saved piles have the wrong shape');
   }
   return list.map((codes) => unpackPile(codes, make));
+}
+
+function packCell(cell: Card | null): number {
+  if (cell === null) {
+    return -1;
+  }
+  return cell.id * 2 + (cell.up ? 1 : 0);
+}
+
+/** Rebuilds a Maze layout: 54 cells, six of them empty, the other 48 the deck without its Kings. */
+function decodeMaze(raw: Record<string, unknown>, seed: number): MazeState {
+  if (!Array.isArray(raw.c) || raw.c.length !== CELLS) {
+    throw new Error('Saved Maze has the wrong number of cells');
+  }
+  const cells: (Card | null)[] = [];
+  const seen = new Set<number>();
+  for (const code of raw.c) {
+    if (code === -1) {
+      cells.push(null);
+    } else {
+      if (typeof code !== 'number' || !Number.isInteger(code) || code < 0) {
+        throw new Error('Saved Maze card is not valid');
+      }
+      const id = Math.floor(code / 2);
+      if (id >= CARDS_IN_DECK || id % 13 === 12 || seen.has(id)) {
+        throw new Error('Saved Maze has an unknown or repeated card');
+      }
+      seen.add(id);
+      cells.push(standardCard(id, true));
+    }
+  }
+  if (cells.filter((cell) => cell === null).length !== GAPS) {
+    throw new Error('Saved Maze has the wrong number of spaces');
+  }
+  return { game: 'maze', seed, cells };
 }
 
 /** Throws unless every card id from 0 to total - 1 appears exactly once. */
@@ -191,6 +251,8 @@ export function encodeState(state: GameState): EncodedState {
       return { g: 't', seed: state.seed, s: packPile(state.stock), w: packPile(state.waste), t: state.tableau.map(packPile) };
     case 'golf':
       return { g: 'o', seed: state.seed, s: packPile(state.stock), w: packPile(state.waste), t: state.tableau.map(packPile) };
+    case 'maze':
+      return { g: 'z', seed: state.seed, c: state.cells.map(packCell) };
     case 'mahjong': {
       let shape: 'w' | 't' = 'w';
       if (state.shape === 'tall') {
@@ -209,6 +271,16 @@ export function encodeState(state: GameState): EncodedState {
         k: state.marks,
         h: state.hit,
       };
+    case 'paths':
+      return { ...encodePaths(state), g: 'h', seed: state.seed };
+    case 'pairs':
+      return { ...encodePairs(state), g: 'r', seed: state.seed };
+    case 'sudoku':
+      return { ...encodeSudoku(state), g: 'u', seed: state.seed };
+    case 'nonogram':
+      return { ...encodeNonogram(state), g: 'g', seed: state.seed };
+    case 'peg':
+      return { ...encodePeg(state), g: 'e', seed: state.seed };
   }
 }
 
@@ -392,6 +464,10 @@ export function decodeState(data: unknown): GameState {
     return state;
   }
 
+  if (raw.g === 'z') {
+    return decodeMaze(raw, seed);
+  }
+
   if (raw.g === 'm') {
     // Tiles are always face up.
     const makeTile = (id: number) => tileCard(id);
@@ -415,6 +491,21 @@ export function decodeState(data: unknown): GameState {
 
   if (raw.g === 'n') {
     return decodeMines(raw, seed);
+  }
+  if (raw.g === 'h') {
+    return decodePaths(raw, seed);
+  }
+  if (raw.g === 'r') {
+    return decodePairs(raw, seed);
+  }
+  if (raw.g === 'u') {
+    return decodeSudoku(raw, seed);
+  }
+  if (raw.g === 'g') {
+    return decodeNonogram(raw, seed);
+  }
+  if (raw.g === 'e') {
+    return decodePeg(raw, seed);
   }
 
   throw new Error('Saved game is of an unknown kind');

@@ -1,0 +1,135 @@
+/* Pairs: a grid of cards that flip over, and a "Tries" label under (or beside) them.
+   --cw, --ch (card size) and --gap are set by pairs-view.ts; --back-image comes from the table. */
+.pairs {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px;
+}
+
+.pairs[hidden] {
+  display: none;
+}
+
+.pairs.beside {
+  flex-direction: row;
+  gap: 16px;
+}
+
+.pairs-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--cw));
+  grid-auto-rows: var(--ch);
+  gap: var(--gap);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.pcard {
+  position: relative;
+  width: var(--cw);
+  height: var(--ch);
+  perspective: 700px;
+  cursor: pointer;
+}
+
+.pcard.nope {
+  animation: shake 300ms ease-out;
+}
+
+.pcard-in {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 250ms ease-in-out;
+}
+
+.pcard.show .pcard-in {
+  transform: rotateY(180deg);
+}
+
+.pcard-back,
+.pcard-face {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--cw) * 0.1);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.pcard-back {
+  border: max(2px, calc(var(--cw) * 0.045)) solid #fff;
+  background: var(--back-image) center / cover no-repeat, #3f9a3a;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+}
+
+.pcard.pressed:not(.show) .pcard-back {
+  filter: brightness(0.85);
+}
+
+.pcard-face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotateY(180deg);
+  border: 2px solid #e6d9b0;
+  background: #fffbea;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+}
+
+.pcard-face .tile-pic {
+  width: 80%;
+  height: 80%;
+}
+
+/* A found pair keeps its pictures up, with a yellow glow and a green tick. */
+.pcard.matched .pcard-face {
+  border-color: #ffd23f;
+  box-shadow:
+    0 0 0 3px #ffd23f,
+    0 0 16px 4px rgba(255, 210, 63, 0.8);
+}
+
+.pcard.matched .pcard-face::after {
+  content: '';
+  position: absolute;
+  top: 5%;
+  right: 5%;
+  width: calc(var(--cw) * 0.28);
+  height: calc(var(--cw) * 0.28);
+  border-radius: 50%;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5.5 12.5 10 17l8.5-9.5' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat,
+    #2e7d32;
+}
+
+.pairs-tries {
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: #fffaf0;
+  color: #1d2a20;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.pairs.beside .pairs-tries {
+  width: 134px;
+  padding: 8px 10px;
+  border-radius: 16px;
+  font-size: 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pcard-in {
+    transition-duration: 1ms;
+  }
+}

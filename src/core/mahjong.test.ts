@@ -346,6 +346,54 @@ describe('solvability', () => {
     }
   });
 
+  for (const shape of SHAPES) {
+    it(`moves the last two tiles apart when one sits on the other (${shape})`, () => {
+      const layout = LAYOUTS[shape];
+      const top = layout.findIndex((p) => p.layer === 3);
+      const under = layout.findIndex(
+        (p) => p.layer === 2 && Math.abs(p.x - layout[top].x) < 2 && Math.abs(p.y - layout[top].y) < 2,
+      );
+      const stacked: MahjongState = {
+        game: 'mahjong',
+        seed: 1,
+        shape,
+        tableau: layout.map((_, i) => {
+          if (i === top) {
+            return [tileCard(0)];
+          }
+          if (i === under) {
+            return [tileCard(1)];
+          }
+          return [];
+        }),
+        done: [tileCard(2), tileCard(3)],
+      };
+      expect(hasMoves(stacked)).toBe(false);
+
+      for (let seed = 1; seed <= 20; seed++) {
+        const { state: shuffled, solution } = reshuffleWithSolution(stacked, seed);
+        expect(hasMoves(shuffled)).toBe(true);
+        expect(shuffled.done).toEqual(stacked.done);
+        expect(shuffled.shape).toBe(shape);
+        expect(allCards(shuffled).map((t) => t.id).sort((a, b) => a - b)).toEqual([0, 1, 2, 3]);
+        expect(solution.length).toBe(1);
+        expect(isWon(play(shuffled, solution))).toBe(true);
+      }
+    });
+  }
+
+  it('moves four tiles stacked one on another, keeping every tile', () => {
+    // Only the top of a stack is ever free, so two can never be taken together where they are.
+    const state = build({ [at(6, 4, 3)]: 0, [at(6, 3, 2)]: 1, [at(6, 2, 1)]: 4, [at(6, 2, 0)]: 5 });
+    expect(hasMoves(state)).toBe(false);
+    for (let seed = 1; seed <= 20; seed++) {
+      const { state: shuffled, solution } = reshuffleWithSolution(state, seed);
+      expect(allCards(shuffled).map((t) => t.id).sort((a, b) => a - b)).toEqual([0, 1, 4, 5]);
+      expect(solution.length).toBe(2);
+      expect(isWon(play(shuffled, solution))).toBe(true);
+    }
+  });
+
   it('shuffleRemaining handles an empty table', () => {
     const empty = build({});
     expect(isWon(shuffleRemaining(empty, 3))).toBe(true);

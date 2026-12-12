@@ -13,6 +13,7 @@ import {
   type MahjongShape,
   type MahjongState,
 } from '../core/mahjong';
+import { newMaze } from '../core/maze';
 import { newPyramid } from '../core/pyramid';
 import { newTriPeaks } from '../core/tripeaks';
 import { newYukon, type YukonState } from '../core/yukon';
@@ -319,5 +320,87 @@ describe('Mole Hunt field', () => {
 
   it('draws no cards', () => {
     expect(layoutGame(newMines(1), 1280, 736).cards.size).toBe(0);
+  });
+});
+
+describe('Maze', () => {
+  const screens = [
+    { w: 1280, h: 800 },
+    { w: 800, h: 1280 },
+    { w: 390, h: 700 },
+    { w: 844, h: 340 },
+    { w: 1024, h: 700 },
+  ];
+
+  function boxes(layout: ReturnType<typeof layoutGame>): { x: number; y: number }[] {
+    const cells: { x: number; y: number }[] = [];
+    for (const spot of layout.cards.values()) {
+      cells.push({ x: spot.x, y: spot.y });
+    }
+    for (const area of layout.piles) {
+      cells.push({ x: area.slot!.x, y: area.slot!.y });
+    }
+    return cells;
+  }
+
+  for (const screen of screens) {
+    it(`keeps all 48 cards and 6 spaces inside ${screen.w}x${screen.h} without overlap`, () => {
+      const layout = layoutGame(newMaze(5), screen.w, screen.h);
+      expect(layout.cards.size).toBe(48);
+      expect(layout.piles).toHaveLength(6);
+      const cells = boxes(layout);
+      for (const cell of cells) {
+        expect(cell.x).toBeGreaterThanOrEqual(0);
+        expect(cell.y).toBeGreaterThanOrEqual(0);
+        expect(cell.x + layout.cardW).toBeLessThanOrEqual(screen.w);
+        expect(cell.y + layout.cardH).toBeLessThanOrEqual(screen.h);
+      }
+      for (let i = 0; i < cells.length; i++) {
+        for (let j = i + 1; j < cells.length; j++) {
+          const apart = Math.abs(cells[i].x - cells[j].x) >= layout.cardW || Math.abs(cells[i].y - cells[j].y) >= layout.cardH;
+          expect(apart).toBe(true);
+        }
+      }
+    });
+  }
+
+  function columnsOf(w: number, h: number): number {
+    const layout = layoutGame(newMaze(5), w, h);
+    const xs = new Set<number>();
+    for (const spot of layout.cards.values()) {
+      xs.add(spot.x);
+    }
+    for (const area of layout.piles) {
+      xs.add(area.slot!.x);
+    }
+    return xs.size;
+  }
+
+  it('always lays the cards out 9 across, as they are dealt', () => {
+    for (const screen of screens) {
+      expect(columnsOf(screen.w, screen.h), `${screen.w}x${screen.h}`).toBe(9);
+    }
+  });
+
+  it('shows the short first two rows as spaces at the end of those rows', () => {
+    const layout = layoutGame(newMaze(5), 1280, 800);
+    const rowEnds = layout.piles.filter((area) => area.ref.index === 8 || area.ref.index === 17);
+    expect(rowEnds).toHaveLength(2);
+    const rightmost = Math.max(...[...layout.cards.values()].map((spot) => spot.x));
+    for (const area of rowEnds) {
+      expect(area.slot!.x).toBe(rightmost);
+    }
+  });
+
+  it('puts card i in reading order and gives only the spaces an outline', () => {
+    const state = newMaze(5);
+    const layout = layoutGame(state, 1280, 800);
+    state.cells.forEach((card, i) => {
+      if (card) {
+        expect(layout.cards.get(card.id)!.ref).toEqual({ kind: 'tableau', index: i });
+      } else {
+        expect(layout.piles.some((area) => area.ref.index === i)).toBe(true);
+      }
+    });
   });
 });

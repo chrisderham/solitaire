@@ -1,9 +1,10 @@
 // Draws a Mole Hunt field and turns taps into moves. The field sits on the card table in place of
 // the cards; the app owns the game, the undo history and saving, exactly as for the card games.
 
-import { COVERED, DUG, FLAGGED, MOLE, isLost, isWon, molesLeft, type MinesState } from '../core/mines';
+import { COVERED, DUG, FLAGGED, MOLE, isLost, isWon, molesLeft, tapSquare, toggleFlag, type MinesState } from '../core/mines';
 import { t } from './i18n';
 import { MINES_BAR, fitMines } from './layout';
+import type { GameView, ViewHost } from './views';
 
 /** The gap between the field and the bar under it (.mines gap in styles.css). */
 const BAR_GAP = 10;
@@ -11,15 +12,6 @@ const BAR_GAP = 10;
 const HOLD_MS = 420;
 /** A finger that moves further than this is not a tap. */
 const SLOP_PX = 12;
-
-export interface MinesHost {
-  /** True while a sheet or the win screen is up: squares ignore touches. */
-  busy(): boolean;
-  /** A tap on a square, digging or (with `flagging`) flagging. False when nothing happened. */
-  tap(cell: number, flagging: boolean): boolean;
-  /** Press and hold, or a right click: puts down or picks up a flag. False when nothing happened. */
-  flag(cell: number): boolean;
-}
 
 interface Press {
   pointerId: number;
@@ -34,7 +26,7 @@ interface Press {
 const SHOVEL_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 14.5 18 6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M15.5 3.5l5 5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M4.4 12.6 6.2 10.8l7 7-1.8 1.8a3.2 3.2 0 0 1-4.5 0l-2.5-2.5a3.2 3.2 0 0 1 0-4.5z" fill="currentColor"/></svg>`;
 const FLAG_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M7 4h11.5l-3.2 4.2 3.2 4.3H7z" fill="currentColor"/></svg>`;
 
-export class MinesView {
+export class MinesView implements GameView<MinesState> {
   private readonly el: HTMLElement;
   private readonly fieldEl: HTMLElement;
   private readonly leftEl: HTMLElement;
@@ -48,7 +40,7 @@ export class MinesView {
 
   constructor(
     table: HTMLElement,
-    private readonly host: MinesHost,
+    private readonly host: ViewHost,
   ) {
     this.el = document.createElement('div');
     this.el.className = 'mines';
@@ -104,7 +96,7 @@ export class MinesView {
   }
 
   /** Back to digging, for a new game. */
-  resetMode(): void {
+  reset(): void {
     this.flagging = false;
     this.drawBar();
   }
@@ -227,7 +219,7 @@ export class MinesView {
     press.timer = window.setTimeout(() => {
       press.held = true;
       this.squares[cell]?.classList.remove('pressed');
-      if (this.host.flag(cell)) {
+      if (this.flag(cell)) {
         navigator.vibrate?.(15);
       } else {
         this.nope(cell);
@@ -253,7 +245,8 @@ export class MinesView {
     if (press.held || this.host.busy()) {
       return;
     }
-    if (!this.host.tap(press.cell, this.flagging)) {
+    const flagging = this.flagging;
+    if (!this.host.play<MinesState>('mines', (state) => tapSquare(state, press.cell, flagging))) {
       this.nope(press.cell);
     }
   }
@@ -273,9 +266,14 @@ export class MinesView {
       return;
     }
     const cell = this.cellAt(e);
-    if (cell >= 0 && !this.host.flag(cell)) {
+    if (cell >= 0 && !this.flag(cell)) {
       this.nope(cell);
     }
+  }
+
+  /** Press and hold, or a right click: puts down or picks up a flag. */
+  private flag(cell: number): boolean {
+    return this.host.play<MinesState>('mines', (state) => toggleFlag(state, cell));
   }
 
   /** A little shake for a tap that does nothing. */

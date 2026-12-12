@@ -5,23 +5,51 @@ import * as freecell from './freecell';
 import * as golf from './golf';
 import * as klondike from './klondike';
 import * as mahjong from './mahjong';
+import * as maze from './maze';
 import * as mines from './mines';
+import * as nonogram from './nonogram';
+import * as pairs from './pairs';
+import * as paths from './paths';
+import * as peg from './peg';
 import * as pyramid from './pyramid';
 import * as spider from './spider';
+import * as sudoku from './sudoku';
 import * as tripeaks from './tripeaks';
 import * as yukon from './yukon';
 import type { FreeCellState } from './freecell';
 import type { GolfState } from './golf';
 import type { KlondikeState } from './klondike';
 import type { MahjongState } from './mahjong';
+import type { MazeState } from './maze';
 import type { MinesState } from './mines';
+import type { NonogramState } from './nonogram';
+import type { PairsState } from './pairs';
+import type { PathsState } from './paths';
+import type { PegState } from './peg';
 import type { PyramidState } from './pyramid';
 import type { SpiderState } from './spider';
+import type { SudokuState } from './sudoku';
 import type { TriPeaksState } from './tripeaks';
 import type { YukonState } from './yukon';
 
 /** In the order they are listed in the game picker. */
-export const GAME_IDS = ['klondike', 'spider', 'freecell', 'pyramid', 'tripeaks', 'golf', 'yukon', 'mahjong', 'mines'] as const;
+export const GAME_IDS = [
+  'klondike',
+  'spider',
+  'freecell',
+  'yukon',
+  'pyramid',
+  'tripeaks',
+  'golf',
+  'maze',
+  'mahjong',
+  'paths',
+  'pairs',
+  'sudoku',
+  'nonogram',
+  'mines',
+  'peg',
+] as const;
 export type GameId = (typeof GAME_IDS)[number];
 export type GameState =
   | KlondikeState
@@ -30,9 +58,23 @@ export type GameState =
   | PyramidState
   | TriPeaksState
   | GolfState
+  | MazeState
   | YukonState
   | MahjongState
-  | MinesState;
+  | MinesState
+  | PathsState
+  | PairsState
+  | SudokuState
+  | NonogramState
+  | PegState;
+
+/** The game picker's sections, in order. Every game is in exactly one. */
+export type GameGroup = 'cards' | 'tiles' | 'puzzles';
+export const GAME_GROUPS: Record<GameGroup, readonly GameId[]> = {
+  cards: ['klondike', 'spider', 'freecell', 'yukon', 'pyramid', 'tripeaks', 'golf', 'maze'],
+  tiles: ['mahjong', 'paths', 'pairs'],
+  puzzles: ['sudoku', 'nonogram', 'mines', 'peg'],
+};
 
 export interface Rules<S extends GameState> {
   readonly id: GameId;
@@ -57,6 +99,10 @@ export interface Rules<S extends GameState> {
   stuck?(state: S): boolean;
   /** Mahjong: rearranges what is left so that it can still be cleared. */
   shuffle?(state: S, seed: number): S;
+  /** The sound of each automatic step: a card put down (the default), or cards turning over (Pairs). */
+  settleSound?: 'place' | 'flip';
+  /** Mole Hunt and Peg Solitaire: the game can't go on (a mole dug up, no jumps left), so offer Undo. */
+  deadEnd?(state: S): boolean;
 }
 
 function refs(kind: PileRef['kind'], count: number): PileRef[] {
@@ -149,6 +195,17 @@ const golfRules: Rules<GolfState> = {
   isWon: golf.isWon,
 };
 
+const mazeRules: Rules<MazeState> = {
+  id: 'maze',
+  piles: () => refs('tableau', maze.CELLS),
+  pileOf: maze.pileOf,
+  canPickUp: maze.canPickUp,
+  move: maze.move,
+  tap: maze.tap,
+  settle: maze.settle,
+  isWon: maze.isWon,
+};
+
 const mahjongRules: Rules<MahjongState> = {
   id: 'mahjong',
   piles: () => [{ kind: 'done', index: 0 }, ...refs('tableau', mahjong.TILES)],
@@ -164,19 +221,44 @@ const mahjongRules: Rules<MahjongState> = {
 };
 
 /**
- * Mole Hunt has no cards: its squares are drawn and tapped by its own view (src/ui/mines-view.ts),
- * which sends moves straight to src/core/mines.ts. Only winning goes through here.
+ * Games with no cards draw themselves and take their moves through their own views (see
+ * src/ui/views.ts). Only winning, automatic steps and the banners go through here.
  */
-const minesRules: Rules<MinesState> = {
-  id: 'mines',
-  piles: () => [],
-  pileOf: () => [],
-  canPickUp: () => false,
-  move: () => null,
-  tap: () => null,
-  settle: () => null,
-  isWon: mines.isWon,
-};
+function viewRules<S extends GameState>(id: S['game'], isWon: (state: S) => boolean, extra: Partial<Rules<S>> = {}): Rules<S> {
+  return {
+    id,
+    piles: () => [],
+    pileOf: () => [],
+    canPickUp: () => false,
+    move: () => null,
+    tap: () => null,
+    settle: () => null,
+    isWon,
+    ...extra,
+  };
+}
+
+const minesRules = viewRules<MinesState>('mines', mines.isWon, { deadEnd: mines.isLost });
+
+const pathsRules = viewRules<PathsState>('paths', paths.isWon, {
+  stuck: (state) => !paths.isWon(state) && !paths.hasMoves(state),
+  shuffle: paths.shuffleRemaining,
+});
+
+/** Two cards that don't match stay up long enough to be remembered, then turn back over. */
+const pairsRules = viewRules<PairsState>('pairs', pairs.isWon, {
+  settle: pairs.settle,
+  settlePace: { first: 900, between: 0 },
+  settleSound: 'flip',
+});
+
+const sudokuRules = viewRules<SudokuState>('sudoku', sudoku.isWon);
+
+const nonogramRules = viewRules<NonogramState>('nonogram', nonogram.isWon);
+
+const pegRules = viewRules<PegState>('peg', peg.isWon, {
+  deadEnd: (state) => !peg.isWon(state) && !peg.hasMoves(state),
+});
 
 export function rulesFor(state: GameState, options: PlayOptions = DEFAULT_PLAY): Rules<GameState> {
   let rules: unknown;
@@ -202,11 +284,29 @@ export function rulesFor(state: GameState, options: PlayOptions = DEFAULT_PLAY):
     case 'golf':
       rules = golfRules;
       break;
+    case 'maze':
+      rules = mazeRules;
+      break;
     case 'mahjong':
       rules = mahjongRules;
       break;
     case 'mines':
       rules = minesRules;
+      break;
+    case 'paths':
+      rules = pathsRules;
+      break;
+    case 'pairs':
+      rules = pairsRules;
+      break;
+    case 'sudoku':
+      rules = sudokuRules;
+      break;
+    case 'nonogram':
+      rules = nonogramRules;
+      break;
+    case 'peg':
+      rules = pegRules;
       break;
   }
   return rules as Rules<GameState>;

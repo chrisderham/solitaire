@@ -53,6 +53,33 @@ interface Placed {
   up: boolean;
 }
 
+/** However many cards a deal or turn-over moves, the last one sets off no later than this. */
+const STAGGER_SPAN_MS = 480;
+
+/**
+ * Start delays for a staggered update, such as a Spider deal or a tap on the stock. Only cards
+ * that change pile take turns, in table order (a Spider deal goes left to right at a steady pace).
+ * Cards that just shift within their own pile to make room, such as a long column closing up, move
+ * at once rather than queueing card by card.
+ */
+export function staggerDelays(cards: readonly Card[], previous: Layout | null, next: Layout, stagger: number): Map<number, number> {
+  const delays = new Map<number, number>();
+  if (!stagger || !previous) {
+    return delays;
+  }
+  const changing = cards.filter((card) => {
+    const was = previous.cards.get(card.id)?.ref;
+    const now = next.cards.get(card.id)?.ref;
+    return !!was && !!now && !sameRef(was, now);
+  });
+  let step = stagger;
+  if (changing.length > 1) {
+    step = Math.min(stagger, STAGGER_SPAN_MS / (changing.length - 1));
+  }
+  changing.forEach((card, i) => delays.set(card.id, Math.round(i * step)));
+  return delays;
+}
+
 export class Board {
   private readonly cardEls = new Map<number, HTMLElement>();
   private readonly placed = new Map<number, Placed>();
@@ -92,6 +119,7 @@ export class Board {
     const width = this.root.clientWidth;
     const height = this.root.clientHeight;
     const layout = layoutGame(state, width, height, this.playOptions);
+    const previous = this.layout;
     this.state = state;
     this.layout = layout;
     this.root.style.setProperty('--cw', `${layout.cardW}px`);
@@ -122,7 +150,7 @@ export class Board {
     if (options.deal) {
       this.dealIn(layout, all);
     } else {
-      let order = 0;
+      const delays = staggerDelays(all, previous, layout, options.stagger ?? 0);
       for (const card of all) {
         const spot = layout.cards.get(card.id);
         if (!spot) {
@@ -131,9 +159,8 @@ export class Board {
         const before = this.placed.get(card.id);
         const moving = !options.instant && (!before || before.x !== spot.x || before.y !== spot.y);
         let delay = 0;
-        if (moving && options.stagger) {
-          delay = order * options.stagger;
-          order++;
+        if (moving) {
+          delay = delays.get(card.id) ?? 0;
         }
         this.place(card.id, spot.x, spot.y, spot.z, spot.up, moving, delay, !!options.instant);
       }

@@ -1,9 +1,10 @@
 # Farmhouse Solitaire
 
-Eight patience games and a mole-hunting game for one particular player: no adverts, no pop-ups she can get stuck in,
+Eight card patience games, three tile games and four puzzles for one particular player: no adverts, no pop-ups she can get stuck in,
 no network calls, and nothing an accidental press can lose. It is an installable web app (PWA): it
 installs from Chrome on the tablet, opens full screen, works offline and updates itself.
-It speaks English, Brazilian Portuguese, Italian and Romanian.
+It speaks English, Brazilian Portuguese, Italian, Romanian and French, and plays gentle sounds (which can be
+switched off).
 
 Live at <https://chrisderham.github.io/solitaire/>. Every push to `main` is tested, built and published
 by `.github/workflows/deploy.yml`.
@@ -19,8 +20,12 @@ and a Klondike game using a photo as the card back.
 
 ## What's in it
 
-The **game button** at the top left opens a picker with a one-line description of each game. The **Rules**
-button beside it explains the current game in four to six short lines (`src/ui/rules.ts`).
+The **game button** at the top left opens the game picker: a whole page with the games in three sections (Card
+games, Tile games, Puzzles), each with its own picture and an "In progress" mark for a game started and not
+finished. Tapping one shows its details on the right: a big **Play** (or **Continue**) button, its levels, and its
+rules. On a phone the list and the details take turns, with an **All games** button (and the Back button) to go
+back. The **Rules** button beside the game button explains the current game in a few short lines
+(`src/ui/rules.ts`).
 
 - **Klondike**: turn 1 (default) or turn 3, unlimited passes through the deck, any card back down from
   a foundation, and an automatic, animated finish once every card is face up. At the end of the deck, one tap on
@@ -33,10 +38,19 @@ button beside it explains the current game in four to six short lines (`src/ui/r
 - **TriPeaks** and **Golf**: play cards one higher or lower than the waste card, with King and Ace counting as
   next to each other. One pass through the stock.
 - **Yukon**: like Klondike with no stock, and any face-up card can be moved along with the cards on top of it.
+- **Maze**: all 52 cards are dealt into six rows of nine with the first two rows one card short, then the Kings
+  are taken out, leaving six spaces. Put each suit in order, Ace to Queen, reading along the rows like a book; the
+  suits can come in any order and the first Ace can be anywhere. A card can go into a space when it is one higher
+  (same suit) than the card before the space or one lower than the card after it, and any Ace can go after any
+  Queen. Nothing comes before an Ace, so a space just before one can only be filled from its left. The rows join up
+  (the bottom right leads back to the top left). Finding the card is the game, so tapping a space does nothing; tap
+  the card you found to move it into a space where it fits, or drag it. There is always a move. The layout is always
+  9 across, as dealt, on every screen.
 - **Mahjong**: 72 farm tiles (18 pictures) stacked four layers high. Tap a free tile, then another free tile with the
   same picture. Free means nothing on top and an open left or right side; tiles that aren't free are shaded.
   Every deal can be cleared, and if she gets stuck a **Shuffle** button rearranges what's left so it can still be
-  cleared (Undo takes it back). A screen held sideways gets a wide stack (12 tiles across, 5 down) and one held
+  cleared (Undo takes it back). The tiles keep their places if those can still be cleared; if not (say the last two
+  sit one on top of the other) they move to places that can. A screen held sideways gets a wide stack (12 tiles across, 5 down) and one held
   upright a tall stack (6 across, 9 down), so the tiles stay big either way. A game keeps its shape once the first
   pair is made; turning the screen before that re-deals in the other shape.
 - **Mole Hunt**: the classic mine-finding game with a farm look: moles hide under some squares of a grassy field.
@@ -46,9 +60,30 @@ button beside it explains the current game in four to six short lines (`src/ui/r
   the field. Digging up a mole stops the game with an Undo offer. Easy (9 × 9, 10 moles, the default), Medium
   (16 × 16, 40) or Hard (16 × 30, 99) in Settings. Hard runs down a screen held upright and across one held
   sideways; its squares are small on a phone (16–20 px), so it is best on the tablet.
+- **Tile Paths**: 72 farm tiles laid flat, 12 × 6 (6 × 12 on a screen held upright). Join two tiles with the same
+  picture by a line of at most three straight pieces that passes only through empty squares, round the outside of
+  the board if need be; the line shows for a moment as they go. Every deal can be cleared, and **Shuffle** helps
+  when no pair can be joined.
+- **Pairs**: the memory game, with the farm pictures on the faces and the chosen card back on the backs. Two cards
+  that don't match turn back after a moment. Easy (8 pairs, the default), Medium (12) or Hard (18).
+- **Sudoku**: Easy (about 40 numbers given, the default), Medium (about 32) or Hard (about 27). Easy and Medium
+  never need more than the simplest reasoning. A number pad with Erase and Notes (pencil marks); tapping a square
+  lights its row, column, box and every square with the same number, clashes show in red, a number disappears from
+  notes nearby when it is placed, and a number fades on the pad once all nine are on the board.
+- **Nonograms**: picture puzzles of farm pixel art, Small (5 × 5, the default), Medium (10 × 10) or Large
+  (15 × 15). Fill and Cross modes, drag along a row or column to mark several squares at once (one Undo step), and a
+  clue fades when its line is right. Every puzzle can be solved by reasoning alone. The finished picture shows in
+  colour.
+- **Peg Solitaire**: the English 33-hole board. Tap a peg (its landing holes light up), then a lit hole, or drag it
+  there. One peg left wins, and in the middle is the perfect finish. When no jumps are left a banner offers Undo.
+- **Levels** (Mole Hunt, Pairs, Sudoku, Nonograms): chosen in the game picker or in Settings. A new level starts
+  with the next new game, or at once if the game hasn't been touched yet.
+- **Sounds**: a soft tock for a move, a swish for dealing, undoing and turning cards over, a low bump for a move
+  that isn't allowed, and a little tune for a win. Made in code (`src/ui/sound.ts`), so there are no sound files.
+  On by default; Settings switches them off.
 - **Empty columns** (Klondike and Yukon): Kings only (the usual rule), or any card, in Settings.
-- **Language**: chosen from the tablet's language the first time (Portuguese → Brazilian Portuguese, anything else
-  → English), and changeable in Settings. Card faces keep A, J, Q, K in every language.
+- **Language**: chosen from the tablet's language the first time (Portuguese → Brazilian Portuguese, Italian,
+  Romanian and French as themselves, anything else → English), and changeable in Settings. Card faces keep A, J, Q, K in every language.
 - **Phones**: on a phone held sideways, the stock and foundations move to strips at the sides so the cards are
   bigger.
 - **Harmless presses**: tapping a card moves it to the best place, and a short shake means it has nowhere to go.
@@ -59,7 +94,7 @@ button beside it explains the current game in four to six short lines (`src/ui/r
 - **Each game has its own save**, so switching between games never loses any of them.
 - **Card backs**: a red barn, a tractor, a sheep, a Friesian cow, a hen and a gingham cloth, or a photo
   ("Choose a photo…" in Settings; it is cropped to the card's shape and kept on the tablet).
-- **Version**: the foot of Settings shows the version and the day it was built, e.g. "Version 1.2.0 · 12 Dec 2026",
+- **Version**: the foot of Settings shows the version and the day it was built, e.g. "Version 1.3.0 · 12 Dec 2026",
   so you can tell whether a device has picked up the latest update. The version comes from `package.json`:
   bump it when you publish a change.
 - **Shuffling**: a Fisher–Yates shuffle driven by a seeded generator (mulberry32), with a fresh random seed for
@@ -81,12 +116,14 @@ npm run icons      # regenerate the PNG icons from public/barn-icon.svg
 The rules are pure functions in `src/core` (state in, new state out) with seeded deals for tests.
 `src/core/game.ts` gives every game the same `Rules` shape, so the app treats them all alike.
 Everything on screen lives in `src/ui`: translations in `i18n.ts`, Mahjong tile pictures in `tiles.ts`.
-Mole Hunt has no cards, so its field is drawn by its own view (`src/ui/mines-view.ts`) in place of the cards;
-undo, saving, New game and the win screen are shared with the card games.
+The games without cards (Mole Hunt, Tile Paths, Pairs, Sudoku, Nonograms, Peg Solitaire) each draw themselves with
+their own view (`src/ui/<game>-view.ts`, contract in `src/ui/views.ts`) in place of the cards, and keep their own
+words in `src/ui/words/<game>.ts`; `src/ui/own-games.ts` lists them. Undo, saving, New game, the banners and the
+win screen are shared with the card games. The game picker's pictures are drawn in `src/ui/game-icons.ts`.
 
 ## Hosting
 
-The build is a folder of static files (`dist/`, about 110 KB), so any free static host works. It
+The build is a folder of static files (`dist/`, about 300 KB), so any free static host works. It
 uses relative paths, so it works at a site's root or under a sub-path. A service worker needs HTTPS,
 and both options below provide it.
 
@@ -133,4 +170,6 @@ All of these are one-line constants:
   that drag-only.
 - **Large system text:** Android's font-size or Chrome's text-scaling settings can enlarge the toolbar.
   Check it on her tablet.
+- **Sounds:** the overall volume (0.4) is `VOLUME` at the top of `src/ui/sound.ts`, and each sound's pitch and length
+  are in `playSound` in the same file.
 - **Orientation:** both are supported. If she only ever uses one, `orientation` in the manifest can lock it.

@@ -3,7 +3,6 @@
 import { decodeState, encodeState, type EncodedState } from '../core/codec';
 import { GAME_IDS, type GameId, type GameState } from '../core/game';
 import type { DrawCount } from '../core/klondike';
-import { LEVELS, type MinesLevel } from '../core/mines';
 import type { ColumnCount, SuitCount } from '../core/spider';
 import type { BackId } from './backs';
 import { LANGUAGES, guessLanguage, type Language } from './i18n';
@@ -22,8 +21,10 @@ export interface Settings {
   spiderColumns: ColumnCount;
   /** Klondike and Yukon: any card (not only a King) can go into an empty column. */
   anyCardToEmpty: boolean;
-  /** Mole Hunt: how big a field, and how many moles. */
-  minesLevel: MinesLevel;
+  /** Gentle sounds for moves, deals and wins. */
+  sound: boolean;
+  /** The level chosen for each game that has levels (Mole Hunt, Sudoku…). The app checks each one. */
+  levels: Partial<Record<GameId, string>>;
   language: Language;
   lastGame: GameId;
 }
@@ -35,7 +36,8 @@ export function defaultSettings(): Settings {
     spiderSuits: 1,
     spiderColumns: 8,
     anyCardToEmpty: false,
-    minesLevel: 'easy',
+    sound: true,
+    levels: {},
     language: guessLanguage(),
     lastGame: 'klondike',
   };
@@ -90,13 +92,30 @@ export function loadSettings(): Settings {
       spiderSuits: pick<SuitCount>(data.spiderSuits, [1, 2, 4], defaults.spiderSuits),
       spiderColumns: pick<ColumnCount>(data.spiderColumns, [8, 10], defaults.spiderColumns),
       anyCardToEmpty: pick<boolean>(data.anyCardToEmpty, [true, false], defaults.anyCardToEmpty),
-      minesLevel: pick<MinesLevel>(data.minesLevel, LEVELS, defaults.minesLevel),
+      sound: pick<boolean>(data.sound, [true, false], defaults.sound),
+      levels: readLevels(data),
       language: pick<Language>(data.language, LANGUAGES, defaults.language),
       lastGame: pick<GameId>(data.lastGame, GAME_IDS, defaults.lastGame),
     };
   } catch {
     return defaults;
   }
+}
+
+/** Levels by game. Saves from before there was more than one game with levels have only `minesLevel`. */
+function readLevels(data: Partial<Settings> & { minesLevel?: unknown }): Partial<Record<GameId, string>> {
+  const levels: Partial<Record<GameId, string>> = {};
+  if (typeof data.minesLevel === 'string') {
+    levels.mines = data.minesLevel;
+  }
+  if (typeof data.levels === 'object' && data.levels !== null) {
+    for (const [id, level] of Object.entries(data.levels)) {
+      if ((GAME_IDS as readonly string[]).includes(id) && typeof level === 'string') {
+        levels[id as GameId] = level;
+      }
+    }
+  }
+  return levels;
 }
 
 export function saveSettings(settings: Settings): void {
@@ -139,6 +158,27 @@ export function loadGame(id: GameId): SavedGame | null {
     }
   }
   return { state, history };
+}
+
+/**
+ * The saved game's current position, without its undo history, and whether any move has been
+ * made in it. For the game picker's "in progress" marks: much cheaper than loadGame.
+ */
+export function peekGame(id: GameId): { state: GameState; moved: boolean } | null {
+  const raw = read(gameKey(id));
+  if (!raw) {
+    return null;
+  }
+  try {
+    const stored = JSON.parse(raw) as StoredGame;
+    const state = decodeState(stored.state);
+    if (state.game !== id) {
+      return null;
+    }
+    return { state, moved: Array.isArray(stored.history) && stored.history.length > 0 };
+  } catch {
+    return null;
+  }
 }
 
 /**

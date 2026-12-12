@@ -12,6 +12,7 @@ import type { GameState } from '../core/game';
 import type { GolfState } from '../core/golf';
 import type { KlondikeState } from '../core/klondike';
 import { LAYOUTS as MAHJONG_LAYOUTS, isFree as mahjongFree, type MahjongShape, type MahjongState } from '../core/mahjong';
+import { CELLS, ROW_LENGTH as MAZE_ROW_LENGTH, type MazeState } from '../core/maze';
 import { ROWS as PYRAMID_ROWS, isFree, rowOf as pyramidRowOf, type PyramidState } from '../core/pyramid';
 import { RUNS_TO_WIN, dealsLeft, type SpiderState } from '../core/spider';
 import { rowOf as peaksRowOf, type TriPeaksState } from '../core/tripeaks';
@@ -380,6 +381,48 @@ function layoutGolf(state: GolfState, width: number, height: number): Layout {
   return layout;
 }
 
+/** Maze: space between cells, in card widths. */
+const MAZE_GAP = 0.08;
+
+function mazeCardWidth(cols: number, innerW: number, innerH: number): number {
+  const rows = CELLS / cols;
+  const byWidth = innerW / (cols + (cols - 1) * MAZE_GAP);
+  const byHeight = innerH / ((rows + (rows - 1) * MAZE_GAP) * ASPECT);
+  return Math.max(24, Math.floor(Math.min(byWidth, byHeight)));
+}
+
+function layoutMaze(state: MazeState, width: number, height: number): Layout {
+  const pad = padFor(width, height);
+  const innerW = width - 2 * pad;
+  const innerH = height - 2 * pad;
+
+  // Always 9 across, as the game is dealt: the rows join up, so this is only how it looks, but it is the look she knows.
+  const cols = MAZE_ROW_LENGTH;
+  const cw = mazeCardWidth(cols, innerW, innerH);
+
+  const rows = CELLS / cols;
+  const ch = Math.round(cw * ASPECT);
+  const gap = Math.round(cw * MAZE_GAP);
+  const gridW = cols * cw + (cols - 1) * gap;
+  const gridH = rows * ch + (rows - 1) * gap;
+  const left = Math.round((width - gridW) / 2);
+  const topY = Math.round((height - gridH) / 2);
+
+  const layout = emptyLayout(cw, ch, { x: left, y: topY });
+  state.cells.forEach((card, i) => {
+    const x = left + (i % cols) * (cw + gap);
+    const y = topY + Math.floor(i / cols) * (ch + gap);
+    const ref: PileRef = { kind: 'tableau', index: i };
+    if (card) {
+      layout.cards.set(card.id, { x, y, z: 1, up: true, ref, index: 0 });
+    } else {
+      const slot = cardBox(x, y, cw, ch);
+      layout.piles.push({ ref, slot, drop: grow(slot, gap / 2), label: '' });
+    }
+  });
+  return layout;
+}
+
 function layoutSpider(state: SpiderState, width: number, height: number): Layout {
   const f = columnFrame(width, height, state.columns, SPIDER_DEPTH, 1, 1);
   const stock = f.left[0];
@@ -684,6 +727,8 @@ export function layoutGame(state: GameState, width: number, height: number, opti
       return layoutYukon(state, width, height, options);
     case 'golf':
       return layoutGolf(state, width, height);
+    case 'maze':
+      return layoutMaze(state, width, height);
     case 'pyramid':
       return layoutPyramid(state, width, height);
     case 'tripeaks':
@@ -691,7 +736,12 @@ export function layoutGame(state: GameState, width: number, height: number, opti
     case 'mahjong':
       return layoutMahjong(state, width, height);
     case 'mines':
-      // No cards: the field is drawn by its own view, sized by fitMines below.
+    case 'paths':
+    case 'pairs':
+    case 'sudoku':
+    case 'nonogram':
+    case 'peg':
+      // No cards: these games are drawn by their own views (src/ui/views.ts).
       return emptyLayout(0, 0, { x: 0, y: 0 });
   }
 }

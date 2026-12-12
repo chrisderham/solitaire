@@ -1,11 +1,18 @@
-// Every word the player sees, in English, Brazilian Portuguese, Italian and Romanian.
+// Every word the player sees, in English, Brazilian Portuguese, Italian, Romanian and French.
 // Card faces keep the usual A, J, Q, K letters in every language.
 
 import type { Suit } from '../core/cards';
 import type { GameId } from '../core/game';
 import type { BackId } from './backs';
+import { MAZE_WORDS } from './words/maze';
+import { NONOGRAM_WORDS } from './words/nonogram';
+import { PAIRS_WORDS } from './words/pairs';
+import { PATHS_WORDS } from './words/paths';
+import { PEG_WORDS } from './words/peg';
+import { SUDOKU_WORDS } from './words/sudoku';
+import type { GameWords } from './words/types';
 
-export const LANGUAGES = ['en', 'pt-BR', 'it', 'ro'] as const;
+export const LANGUAGES = ['en', 'pt-BR', 'it', 'ro', 'fr'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 /** Each language's name in that language, for the picker. */
@@ -14,7 +21,29 @@ export const LANGUAGE_NAMES: Record<Language, string> = {
   'pt-BR': 'Português (Brasil)',
   it: 'Italiano',
   ro: 'Română',
+  fr: 'Français',
 };
+
+/** The games that keep their own word lists in src/ui/words, by id. */
+export const WORD_BOOKS = {
+  maze: MAZE_WORDS,
+  paths: PATHS_WORDS,
+  pairs: PAIRS_WORDS,
+  sudoku: SUDOKU_WORDS,
+  nonogram: NONOGRAM_WORDS,
+  peg: PEG_WORDS,
+} as const satisfies Partial<Record<GameId, Readonly<Record<Language, GameWords>>>>;
+export type BookGame = keyof typeof WORD_BOOKS;
+
+/** Those games' names and picker lines in one language, for `Strings.games`. */
+function bookGames(language: Language): Record<BookGame, { name: string; about: string }> {
+  const out = {} as Record<BookGame, { name: string; about: string }>;
+  for (const id of Object.keys(WORD_BOOKS) as BookGame[]) {
+    const words: GameWords = WORD_BOOKS[id][language];
+    out[id] = { name: words.name, about: words.about };
+  }
+  return out;
+}
 
 export interface Strings {
   appTitle: string;
@@ -22,6 +51,15 @@ export interface Strings {
   newGame: string;
   settings: string;
   chooseGame: string;
+  /** The game picker's sections. */
+  groups: { cards: string; tiles: string; puzzles: string };
+  /** Beside a game in the picker that has been started and not finished. */
+  inProgress: string;
+  play: string;
+  continueGame: string;
+  /** Back from a game's details to the list, on a phone. */
+  allGames: string;
+  level: string;
   cardTable: string;
   newTitle: string;
   newBody: string;
@@ -44,6 +82,9 @@ export interface Strings {
   anyCard: string;
   nextGameNote: string;
   language: string;
+  sounds: string;
+  soundOn: string;
+  soundOff: string;
   /** Small print at the foot of Settings, before the version number. */
   version: string;
   done: string;
@@ -83,6 +124,12 @@ const EN: Strings = {
   newGame: 'New game',
   settings: 'Settings',
   chooseGame: 'Choose a game',
+  groups: { cards: 'Card games', tiles: 'Tile games', puzzles: 'Puzzles' },
+  inProgress: 'In progress',
+  play: 'Play',
+  continueGame: 'Continue',
+  allGames: 'All games',
+  level: 'Level',
   cardTable: 'Card table',
   newTitle: 'Start a new game?',
   newBody: 'The cards on the table will be put away and fresh cards dealt.',
@@ -105,6 +152,9 @@ const EN: Strings = {
   anyCard: 'Any card',
   nextGameNote: 'Starts with your next new game.',
   language: 'Language',
+  sounds: 'Sounds',
+  soundOn: 'On',
+  soundOff: 'Off',
   version: 'Version',
   done: 'Done',
   wellDone: 'Well done!',
@@ -141,6 +191,7 @@ const EN: Strings = {
     yukon: { name: 'Yukon', about: 'Like Klondike, but any face-up card can move.' },
     mahjong: { name: 'Mahjong', about: 'Match two free tiles with the same picture.' },
     mines: { name: 'Mole Hunt', about: 'Dig the field. Numbers show how many moles are next door.' },
+    ...bookGames('en'),
   },
   ranks: ['Ace', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Jack', 'Queen', 'King'],
   suitNames: { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' },
@@ -153,6 +204,12 @@ const PT_BR: Strings = {
   newGame: 'Novo jogo',
   settings: 'Configurações',
   chooseGame: 'Escolha um jogo',
+  groups: { cards: 'Jogos de cartas', tiles: 'Jogos de peças', puzzles: 'Quebra-cabeças' },
+  inProgress: 'Em andamento',
+  play: 'Jogar',
+  continueGame: 'Continuar',
+  allGames: 'Todos os jogos',
+  level: 'Nível',
   cardTable: 'Mesa',
   newTitle: 'Começar um novo jogo?',
   newBody: 'As cartas da mesa serão recolhidas e novas cartas serão distribuídas.',
@@ -175,6 +232,9 @@ const PT_BR: Strings = {
   anyCard: 'Qualquer carta',
   nextGameNote: 'Vale a partir do próximo jogo.',
   language: 'Idioma',
+  sounds: 'Sons',
+  soundOn: 'Ligados',
+  soundOff: 'Desligados',
   version: 'Versão',
   done: 'Pronto',
   wellDone: 'Parabéns!',
@@ -211,6 +271,7 @@ const PT_BR: Strings = {
     yukon: { name: 'Yukon', about: 'Como o Klondike, mas qualquer carta virada pode ser movida.' },
     mahjong: { name: 'Mahjong', about: 'Junte duas peças livres com o mesmo desenho.' },
     mines: { name: 'Caça-Toupeiras', about: 'Cave o campo. Os números mostram quantas toupeiras há ao redor.' },
+    ...bookGames('pt-BR'),
   },
   ranks: ['Ás', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Valete', 'Dama', 'Rei'],
   suitNames: { S: 'espadas', H: 'copas', D: 'ouros', C: 'paus' },
@@ -223,6 +284,12 @@ const IT: Strings = {
   newGame: 'Nuova partita',
   settings: 'Impostazioni',
   chooseGame: 'Scegli un gioco',
+  groups: { cards: 'Giochi di carte', tiles: 'Giochi di tessere', puzzles: 'Rompicapi' },
+  inProgress: 'In corso',
+  play: 'Gioca',
+  continueGame: 'Continua',
+  allGames: 'Tutti i giochi',
+  level: 'Livello',
   cardTable: 'Tavolo da gioco',
   newTitle: 'Iniziare una nuova partita?',
   newBody: 'Le carte sul tavolo verranno raccolte e ne verranno distribuite di nuove.',
@@ -245,6 +312,9 @@ const IT: Strings = {
   anyCard: 'Qualsiasi carta',
   nextGameNote: 'Vale dalla prossima partita.',
   language: 'Lingua',
+  sounds: 'Suoni',
+  soundOn: 'Sì',
+  soundOff: 'No',
   version: 'Versione',
   done: 'Fatto',
   wellDone: 'Complimenti!',
@@ -281,6 +351,7 @@ const IT: Strings = {
     yukon: { name: 'Yukon', about: 'Come il Klondike, ma puoi spostare qualsiasi carta scoperta.' },
     mahjong: { name: 'Mahjong', about: 'Abbina due tessere libere con la stessa figura.' },
     mines: { name: 'Caccia alle talpe', about: 'Scava il campo. I numeri dicono quante talpe ci sono intorno.' },
+    ...bookGames('it'),
   },
   ranks: ['Asso', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Fante', 'Donna', 'Re'],
   suitNames: { S: 'picche', H: 'cuori', D: 'quadri', C: 'fiori' },
@@ -293,6 +364,12 @@ const RO: Strings = {
   newGame: 'Joc nou',
   settings: 'Setări',
   chooseGame: 'Alege un joc',
+  groups: { cards: 'Jocuri de cărți', tiles: 'Jocuri cu piese', puzzles: 'Jocuri de logică' },
+  inProgress: 'În desfășurare',
+  play: 'Joacă',
+  continueGame: 'Continuă',
+  allGames: 'Toate jocurile',
+  level: 'Nivel',
   cardTable: 'Masa de joc',
   newTitle: 'Începi un joc nou?',
   newBody: 'Cărțile de pe masă vor fi strânse și se vor împărți cărți noi.',
@@ -315,6 +392,9 @@ const RO: Strings = {
   anyCard: 'Orice carte',
   nextGameNote: 'Se aplică de la următorul joc.',
   language: 'Limbă',
+  sounds: 'Sunete',
+  soundOn: 'Pornite',
+  soundOff: 'Oprite',
   version: 'Versiunea',
   done: 'Gata',
   wellDone: 'Bravo!',
@@ -356,19 +436,106 @@ const RO: Strings = {
     yukon: { name: 'Yukon', about: 'Ca Klondike, dar poți muta orice carte întoarsă.' },
     mahjong: { name: 'Mahjong', about: 'Potrivește două piese libere cu aceeași imagine.' },
     mines: { name: 'Vânătoarea de cârtițe', about: 'Sapă câmpul. Numerele arată câte cârtițe sunt în jur.' },
+    ...bookGames('ro'),
   },
   ranks: ['As', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Valet', 'Damă', 'Rege'],
   suitNames: { S: 'pică', H: 'cupă', D: 'caro', C: 'treflă' },
   cardName: (rank, suit) => `${rank} de ${suit}`,
 };
 
-export const STRINGS: Record<Language, Strings> = { en: EN, 'pt-BR': PT_BR, it: IT, ro: RO };
+const FR: Strings = {
+  appTitle: 'Patiences de la ferme',
+  undo: 'Annuler',
+  newGame: 'Nouvelle partie',
+  settings: 'Réglages',
+  chooseGame: 'Choisissez un jeu',
+  groups: { cards: 'Jeux de cartes', tiles: 'Jeux de tuiles', puzzles: 'Casse-tête' },
+  inProgress: 'En cours',
+  play: 'Jouer',
+  continueGame: 'Continuer',
+  allGames: 'Tous les jeux',
+  level: 'Niveau',
+  cardTable: 'Table de jeu',
+  newTitle: 'Commencer une nouvelle partie ?',
+  newBody: 'Les cartes de la table seront rangées et de nouvelles cartes seront distribuées.',
+  startNew: 'Commencer une nouvelle partie',
+  keepPlaying: 'Continuer à jouer',
+  backTitle: 'Dos des cartes',
+  backs: { barn: 'Grange rouge', tractor: 'Tracteur', sheep: 'Mouton', cow: 'Vache pie noire', hen: 'Poule', gingham: 'Vichy', photo: 'Votre photo' },
+  choosePhoto: 'Choisir une photo…',
+  chooseOtherPhoto: 'Choisir une autre photo…',
+  photoError: 'Désolé, cette photo n’a pas pu être utilisée. Essayez-en une autre.',
+  turn1: 'Retourner 1 carte',
+  turn3: 'Retourner 3 cartes',
+  suits1: '1 couleur',
+  suits2: '2 couleurs',
+  suits4: '4 couleurs',
+  columns8: '8 colonnes',
+  columns10: '10 colonnes',
+  emptyColumns: 'Colonnes vides',
+  kingsOnly: 'Rois seulement',
+  anyCard: 'N’importe quelle carte',
+  nextGameNote: 'S’applique à partir de la prochaine partie.',
+  language: 'Langue',
+  sounds: 'Sons',
+  soundOn: 'Activés',
+  soundOff: 'Désactivés',
+  version: 'Version',
+  done: 'Terminé',
+  wellDone: 'Bravo !',
+  tapForNew: 'Touchez n’importe où pour une nouvelle partie',
+  faceDown: 'Carte face cachée',
+  rules: 'Règles',
+  howToPlay: (game) => `Comment jouer à ${game}`,
+  noPairs: 'Il n’y a plus de paires.',
+  shuffle: 'Mélanger',
+  dig: 'Creuser',
+  flag: 'Drapeau',
+  molesLeft: (count) => {
+    if (count > 1) {
+      return `Il reste ${count} taupes`;
+    }
+    // French uses the singular for 0 and 1.
+    return `Il reste ${count} taupe`;
+  },
+  moleFound: 'Vous avez déterré une taupe !',
+  minesEasy: 'Facile',
+  minesMedium: 'Moyen',
+  minesHard: 'Difficile',
+  field: 'Terrain',
+  tiles: [
+    'Pomme', 'Poire', 'Carotte', 'Maïs', 'Citrouille', 'Tournesol', 'Œufs', 'Poussin', 'Vache',
+    'Cochon', 'Mouton', 'Raisin', 'Arbre', 'Tracteur', 'Bidon de lait', 'Blé', 'Arrosoir', 'Grange',
+  ],
+  games: {
+    klondike: { name: 'Klondike', about: 'Le grand classique. Empilez en alternant rouge et noir.' },
+    spider: { name: 'Araignée', about: 'Formez des suites du Roi jusqu’à l’As.' },
+    freecell: { name: 'FreeCell', about: 'Toutes les cartes sont visibles, avec quatre cases libres.' },
+    pyramid: { name: 'Pyramide', about: 'Associez deux cartes dont le total fait 13. Les Rois partent seuls.' },
+    tripeaks: { name: 'TriPeaks', about: 'Dégagez les sommets avec des cartes juste au-dessus ou en dessous.' },
+    golf: { name: 'Golf', about: 'Dégagez les colonnes avec des cartes juste au-dessus ou en dessous.' },
+    yukon: { name: 'Yukon', about: 'Comme le Klondike, mais toute carte visible peut être déplacée.' },
+    mahjong: { name: 'Mahjong', about: 'Associez deux tuiles libres qui ont la même image.' },
+    mines: { name: 'Chasse aux taupes', about: 'Creusez le terrain. Les chiffres indiquent combien de taupes sont voisines.' },
+    ...bookGames('fr'),
+  },
+  ranks: ['As', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Valet', 'Dame', 'Roi'],
+  suitNames: { S: 'pique', H: 'cœur', D: 'carreau', C: 'trèfle' },
+  cardName: (rank, suit) => `${rank} de ${suit}`,
+};
+
+export const STRINGS: Record<Language, Strings> = { en: EN, 'pt-BR': PT_BR, it: IT, ro: RO, fr: FR };
 
 let current: Language = 'en';
 
 /** The words for the language in use. */
 export function t(): Strings {
   return STRINGS[current];
+}
+
+/** The current language's entry in a game's own word list (src/ui/words/<game>.ts). */
+export function wordsOf<W>(book: Readonly<Record<Language, W>>): W {
+  return book[current];
 }
 
 export function currentLanguage(): Language {
@@ -400,6 +567,9 @@ export function guessLanguage(): Language {
     }
     if (lower.startsWith('ro')) {
       return 'ro';
+    }
+    if (lower.startsWith('fr')) {
+      return 'fr';
     }
   }
   return 'en';

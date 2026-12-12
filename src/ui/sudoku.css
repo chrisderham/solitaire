@@ -1,0 +1,221 @@
+/* Sudoku. The grid and its number pad sit on the card table. sudoku-view.ts sets --cell (a square),
+   --btn (a number button), --cols (buttons per pad row), --tool and --padw, and adds .beside when
+   the pad stands beside the grid instead of below it. */
+
+.sudoku {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px;
+}
+
+.sudoku[hidden] {
+  display: none;
+}
+
+.sudoku.beside {
+  flex-direction: row;
+}
+
+.sudoku-grid {
+  display: grid;
+  grid-template-columns: repeat(9, var(--cell));
+  grid-auto-rows: var(--cell);
+  flex: 0 0 auto;
+  padding: 3px;
+  border-radius: 8px;
+  background: #1d2a20;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Lines are drawn inside each square so they never change its size: thin between squares,
+   thick (dark) after every third column and row. */
+.sd-cell {
+  --line-r: -1px 0 0 #b9ad92;
+  --line-b: 0 -1px 0 #b9ad92;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #fffdf6;
+  box-shadow: inset var(--line-r), inset var(--line-b);
+  color: #1d2a20;
+  font-size: calc(var(--cell) * 0.62);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sd-cell.br {
+  --line-r: -3px 0 0 #1d2a20;
+}
+
+.sd-cell.bb {
+  --line-b: 0 -3px 0 #1d2a20;
+}
+
+.sd-cell.peer {
+  background-color: #e6efd6;
+}
+
+/* The same digit as the chosen square, stronger than the row, column and box. */
+.sd-cell.same {
+  background-color: #ffe27a;
+}
+
+.sd-cell.sel {
+  background-color: #a5d6a7;
+  outline: 3px solid #2e7d32;
+  outline-offset: -3px;
+  z-index: 1;
+}
+
+.sd-cell.clash:not(.same):not(.sel) {
+  background-color: #fde0dc;
+}
+
+.sd-v {
+  position: relative;
+}
+
+.sd-cell.given {
+  font-weight: 800;
+}
+
+.sd-cell.entry {
+  color: #1565c0;
+  font-weight: 600;
+}
+
+/* A clash is only a rule broken, never "wrong against the answer". */
+.sd-cell.clash .sd-v {
+  color: #c62828;
+}
+
+.sd-cell.clash.given .sd-v {
+  color: #b71c1c;
+}
+
+/* Pencil notes: a small 3 × 3 of digits, each in its own place. */
+.sd-n {
+  position: absolute;
+  inset: 2px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  align-items: center;
+  justify-items: center;
+  color: #4a5a4d;
+  font-size: calc(var(--cell) * 0.26);
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.sd-cell.nope {
+  animation: shake 300ms ease-out;
+}
+
+.sudoku-pad {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  flex: 0 0 auto;
+  width: var(--padw);
+}
+
+.sudoku-digits {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--btn));
+  grid-auto-rows: var(--btn);
+  justify-content: center;
+  gap: 6px;
+}
+
+.sd-digit,
+.sd-tool {
+  border: 0;
+  border-radius: 12px;
+  background: #fffaf0;
+  color: #1d2a20;
+  font-weight: 800;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.28);
+  touch-action: manipulation;
+}
+
+.sd-digit {
+  font-size: calc(var(--btn) * 0.58);
+  line-height: 1;
+}
+
+.sd-digit:active,
+.sd-tool:active {
+  filter: brightness(0.9);
+}
+
+/* With Notes on, the number buttons turn pencil-yellow to say a tap writes a small note. */
+.sudoku.noting .sd-digit {
+  background: #fff3c4;
+}
+
+/* All nine of this number are on the board. */
+.sd-digit.done {
+  opacity: 0.35;
+}
+
+.sudoku-tools {
+  display: flex;
+  gap: 6px;
+}
+
+.sudoku.beside .sudoku-tools {
+  flex-direction: column;
+}
+
+.sd-tool {
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--tool);
+  padding: 0 8px;
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+/* The side pad is narrow: smaller words, which may wrap to two lines ("Anotações: desligado").
+   Stacked in a column, each keeps its full height (a 0 basis would squash it to its text). */
+.sudoku.beside .sd-tool {
+  flex: 0 0 var(--tool);
+  font-size: 16px;
+}
+
+.sd-tool.selected {
+  background: #2e7d32;
+  color: #fff;
+}
+
+.sd-digit.nope,
+.sd-tool.nope {
+  animation: shake 300ms ease-out;
+}
+
+@media (max-width: 560px) {
+  .sd-tool {
+    font-size: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-cell.nope,
+  .sd-digit.nope,
+  .sd-tool.nope {
+    animation-duration: 1ms;
+  }
+}
