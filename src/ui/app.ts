@@ -7,13 +7,16 @@ import { GAME_IDS, rulesFor, type GameId, type GameState, type Rules } from '../
 import { newGolf } from '../core/golf';
 import { newKlondike } from '../core/klondike';
 import { newMahjong } from '../core/mahjong';
+import { LEVELS, LEVEL_SIZE, isLost, newMines, tapSquare, toggleFlag, turned, type MinesLevel, type MinesState } from '../core/mines';
 import { newPyramid } from '../core/pyramid';
 import { newSpider } from '../core/spider';
 import { newTriPeaks } from '../core/tripeaks';
 import { newYukon } from '../core/yukon';
 import { BACK_DESIGNS, backUrl, photoToBack, svgUrl, type BackId } from './backs';
 import { Board, MOVE_MS, type ShowOptions } from './board';
-import { LANGUAGES, setLanguage, t, translatePage, type Language } from './i18n';
+import { bestMahjongShape, bestMinesUpright } from './layout';
+import { MinesView } from './mines-view';
+import { LANGUAGES, currentLanguage, setLanguage, t, translatePage, type Language } from './i18n';
 import { rulesText } from './rules';
 import { loadGame, loadPhoto, loadSettings, saveGame, savePhoto, saveSettings, type SavedGame, type Settings } from './storage';
 import { WIN_SCENE } from './win';
@@ -63,13 +66,22 @@ export class App {
   private readonly settingsSheet = byId<HTMLElement>('settings-sheet');
   private readonly winEl = byId<HTMLElement>('win');
   private readonly stuckEl = byId<HTMLElement>('stuck');
+  private readonly lostEl = byId<HTMLElement>('lost');
+  /** Mole Hunt's field, drawn on the same table in place of the cards. */
+  private readonly mines: MinesView;
 
   constructor() {
+    const busy = () => this.animating || this.openSheet !== null || !this.winEl.hidden;
     this.board = new Board(byId('board'), {
-      busy: () => this.animating || this.openSheet !== null || !this.winEl.hidden,
+      busy,
       tap: (ref, index) => this.onTap(ref, index),
       tapSlot: (ref) => this.onTapSlot(ref),
       drop: (from, index, targets) => this.onDrop(from, index, targets),
+    });
+    this.mines = new MinesView(byId('board'), {
+      busy,
+      tap: (cell, flagging) => this.onSquare((state) => tapSquare(state, cell, flagging)),
+      flag: (cell) => this.onSquare((state) => toggleFlag(state, cell)),
     });
   }
 
@@ -84,7 +96,10 @@ export class App {
     this.applyBack();
     this.switchTo(this.settings.lastGame);
 
-    const resize = new ResizeObserver(() => this.board.relayout());
+    const resize = new ResizeObserver(() => {
+      this.reshapeUntouched();
+      this.relayout();
+    });
     resize.observe(byId('board'));
     // Save whenever the app is put away, as well as after every move.
     document.addEventListener('visibilitychange', () => {
@@ -131,9 +146,50 @@ export class App {
         return newGolf(seed);
       case 'yukon':
         return newYukon(seed);
-      case 'mahjong':
-        return newMahjong(seed);
+      case 'mahjong': {
+        // Tall stack on a screen held upright, wide one held sideways. It stays for the whole game.
+        const table = byId('board');
+        return newMahjong(seed, bestMahjongShape(table.clientWidth, table.clientHeight));
+      }
+      case 'mines':
+        return newMines(seed, this.settings.minesLevel, this.minesUpright(this.settings.minesLevel));
     }
+  }
+
+  /** Mole Hunt: whether the long side of a field this size should run down the screen. */
+  private minesUpright(level: MinesLevel): boolean {
+    const table = byId('board');
+    const size = LEVEL_SIZE[level];
+    return bestMinesUpright(size.long, size.short, table.clientWidth, table.clientHeight);
+  }
+
+  /** Draws a game: cards on the card table, or Mole Hunt's field. */
+  private draw(state: GameState, options: ShowOptions = {}): void {
+    this.board.show(state, options);
+    if (state.game === 'mines') {
+      this.mines.show(state);
+    } else {
+      this.mines.hide();
+    }
+  }
+
+  private relayout(): void {
+    this.board.relayout();
+    this.mines.relayout();
+  }
+
+  /** Mole Hunt: a tap or hold on a square. False when it did nothing (the square shakes). */
+  private onSquare(action: (state: MinesState) => MinesState | null): boolean {
+    const state = this.current.state;
+    if (this.animating || state.game !== 'mines') {
+      return false;
+    }
+    const next = action(state);
+    if (!next) {
+      return false;
+    }
+    this.commit(next);
+    return true;
   }
 
   private switchTo(id: GameId): void {
@@ -161,9 +217,9 @@ export class App {
     this.hideWin();
 
     if (fresh) {
-      this.board.show(saved.state, { deal: true });
+      this.draw(saved.state, { deal: true });
     } else {
-      this.board.show(saved.state, { instant: true });
+      this.draw(saved.state, { instant: true });
     }
     this.save();
     this.updateUndo();
@@ -179,7 +235,8 @@ export class App {
     game.history = [];
     this.select(null);
     this.hideWin();
-    this.board.show(game.state, { deal: true });
+    this.mines.resetMode();
+    this.draw(game.state, { deal: true });
     this.save();
     this.updateUndo();
     this.updateStuck();
@@ -191,7 +248,7 @@ export class App {
     game.history.push(game.state);
     game.state = next;
     this.select(null);
-    this.board.show(next, options);
+    this.draw(next, options);
     this.save();
     this.updateUndo();
     void this.settle();
@@ -212,7 +269,7 @@ export class App {
       await wait(pace.first);
       while (next) {
         game.state = next;
-        this.board.show(next);
+        this.draw(next);
         this.save();
         next = rules.settle(next);
         if (next) {
@@ -231,11 +288,43 @@ export class App {
     this.updateStuck();
   }
 
-  /** Mahjong: offers a shuffle when no two free tiles match. */
+  /**
+   * Mahjong and Mole Hunt: when the screen is turned before the first move, the game switches to
+   * the shape that suits it (tall held upright, wide held sideways). Once play has started it stays.
+   */
+  private reshapeUntouched(): void {
+    const game = this.games.get(this.game);
+    if (!game || game.history.length > 0 || this.animating) {
+      return;
+    }
+    const table = byId('board');
+    let next: GameState | null = null;
+    if (game.state.game === 'mahjong') {
+      const shape = bestMahjongShape(table.clientWidth, table.clientHeight);
+      if (shape !== game.state.shape) {
+        next = newMahjong(game.state.seed, shape);
+      }
+    } else if (game.state.game === 'mines') {
+      next = turned(game.state, this.minesUpright(game.state.level));
+    }
+    if (!next) {
+      return;
+    }
+    game.state = next;
+    this.select(null);
+    this.draw(game.state, { instant: true });
+    this.save();
+  }
+
+  /**
+   * The banners along the bottom: Mahjong offers a shuffle when no two free tiles match, and Mole
+   * Hunt offers Undo after a mole is dug up.
+   */
   private updateStuck(): void {
     const state = this.current.state;
     const stuck = this.rules(state).stuck?.(state) ?? false;
     this.stuckEl.hidden = !stuck;
+    this.lostEl.hidden = !(state.game === 'mines' && isLost(state));
   }
 
   private shuffle(): void {
@@ -259,7 +348,7 @@ export class App {
     game.state = previous;
     this.select(null);
     this.hideWin();
-    this.board.show(previous);
+    this.draw(previous);
     this.save();
     this.updateUndo();
     this.updateStuck();
@@ -389,6 +478,7 @@ export class App {
     });
     this.undoBtn.addEventListener('click', () => this.undo());
     byId('shuffle-btn').addEventListener('click', () => this.shuffle());
+    byId('lost-undo-btn').addEventListener('click', () => this.undo());
     byId('new-btn').addEventListener('click', () => {
       if (!this.animating) {
         this.showSheet(this.newSheet);
@@ -581,10 +671,15 @@ export class App {
           this.settings.spiderColumns = Number(value) as 8 | 10;
         }
         break;
+      case 'minesLevel':
+        if ((LEVELS as readonly string[]).includes(value)) {
+          this.settings.minesLevel = value as MinesLevel;
+        }
+        break;
       case 'anyCardToEmpty':
         this.settings.anyCardToEmpty = value === '1';
         this.board.playOptions = this.playOptions();
-        this.board.relayout();
+        this.relayout();
         break;
       case 'language':
         if ((LANGUAGES as readonly string[]).includes(value)) {
@@ -600,7 +695,7 @@ export class App {
     translatePage();
     if (this.games.has(this.game)) {
       this.showGameName();
-      this.board.relayout();
+      this.relayout();
     }
   }
 
@@ -612,6 +707,8 @@ export class App {
         return String(this.settings.spiderSuits);
       case 'spiderColumns':
         return String(this.settings.spiderColumns);
+      case 'minesLevel':
+        return this.settings.minesLevel;
       case 'anyCardToEmpty':
         if (this.settings.anyCardToEmpty) {
           return '1';
@@ -656,6 +753,11 @@ export class App {
       const forGames = (section.dataset.for ?? '').split(' ');
       section.hidden = !forGames.includes(this.game);
     });
+    // The card backs don't matter in a game with no cards.
+    this.settingsSheet.querySelectorAll<HTMLElement>('section[data-not-for]').forEach((section) => {
+      const notFor = (section.dataset.notFor ?? '').split(' ');
+      section.hidden = notFor.includes(this.game);
+    });
 
     this.settingsSheet.querySelectorAll<HTMLElement>('[data-setting]').forEach((group) => {
       const value = this.settingValue(group.dataset.setting ?? '');
@@ -665,6 +767,14 @@ export class App {
         button.setAttribute('aria-pressed', String(on));
       });
     });
+
+    // Small print at the foot of Settings, so you can tell whether a device has the latest version.
+    const built = new Date(`${__BUILD_DATE__}T12:00:00Z`).toLocaleDateString(currentLanguage(), {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+    byId('version').textContent = `${words.version} ${__APP_VERSION__} · ${built}`;
   }
 
   private applyBack(): void {

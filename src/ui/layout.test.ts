@@ -5,18 +5,20 @@ import { standardCard, type Card } from '../core/cards';
 import { newFreeCell, type FreeCellState } from '../core/freecell';
 import { newGolf } from '../core/golf';
 import {
-  LAYOUT as MAHJONG_LAYOUT,
+  LAYOUTS as MAHJONG_LAYOUTS,
   dealWithSolution,
   isFree as isTileFree,
   move as moveMahjong,
   newMahjong,
+  type MahjongShape,
   type MahjongState,
 } from '../core/mahjong';
 import { newPyramid } from '../core/pyramid';
 import { newTriPeaks } from '../core/tripeaks';
 import { newYukon, type YukonState } from '../core/yukon';
 import type { GameState } from '../core/game';
-import { fanOffsets, layoutGame } from './layout';
+import { MINES_BAR, bestMahjongShape, bestMinesUpright, fanOffsets, fitMines, layoutGame, overlap } from './layout';
+import { LEVELS, LEVEL_SIZE, newMines } from '../core/mines';
 
 const SCREENS = [
   { name: 'tablet landscape', w: 1280, h: 736 },
@@ -129,22 +131,28 @@ describe('layoutGame keeps every card on the table', () => {
   }
 
   describe('Mahjong', () => {
-    const fresh = newMahjong(1);
-    // A few pairs into the game, so some tiles sit on the matched pile.
-    const { state: dealt, solution } = dealWithSolution(2);
-    let played: MahjongState = dealt;
-    for (const [a, b] of solution.slice(0, 5)) {
-      played = moveMahjong(played, { kind: 'tableau', index: a }, 0, { kind: 'tableau', index: b })!;
+    /** A few pairs into a game, so some tiles sit on the matched pile. */
+    function partPlayed(shape: MahjongShape): MahjongState {
+      const { state: dealt, solution } = dealWithSolution(2, shape);
+      let state = dealt;
+      for (const [a, b] of solution.slice(0, 5)) {
+        state = moveMahjong(state, { kind: 'tableau', index: a }, 0, { kind: 'tableau', index: b })!;
+      }
+      return state;
     }
+    const fresh = newMahjong(1);
+    const played = partPlayed('wide');
 
     for (const screen of SCREENS) {
       for (const [name, state] of [
-        ['fresh', fresh],
-        ['part played', played],
+        ['fresh wide', fresh],
+        ['part-played wide', played],
+        ['fresh tall', newMahjong(1, 'tall')],
+        ['part-played tall', partPlayed('tall')],
       ] as const) {
         it(`keeps every tile and its raised edge on screen: ${name} on ${screen.name}`, () => {
           const layout = layoutGame(state, screen.w, screen.h);
-          // Narrow phones held upright get the smallest tiles; the table is 12 tiles wide.
+          // A wide table on a phone held upright gets the smallest tiles (it is 12 tiles across).
           expect(layout.cardW).toBeGreaterThanOrEqual(26);
           const edge = Math.round(layout.cardW * 0.08);
           expect(layout.cards.size).toBe(72);
@@ -159,7 +167,37 @@ describe('layoutGame keeps every card on the table', () => {
     }
 
     it('makes the tiles big on a tablet held sideways', () => {
-      expect(layoutGame(fresh, 1280, 736).cardW).toBeGreaterThanOrEqual(95);
+      expect(layoutGame(fresh, 1280, 736).cardW).toBeGreaterThanOrEqual(100);
+    });
+
+    it('deals the tall shape on screens held upright and the wide one on screens held sideways', () => {
+      for (const screen of SCREENS) {
+        let expected: MahjongShape = 'wide';
+        if (screen.h > screen.w) {
+          expected = 'tall';
+        }
+        expect(bestMahjongShape(screen.w, screen.h), screen.name).toBe(expected);
+      }
+    });
+
+    it('about doubles the tile size on a phone held upright', () => {
+      const wide = layoutGame(fresh, 390, 732).cardW;
+      const tall = layoutGame(newMahjong(1, 'tall'), 390, 732).cardW;
+      expect(wide).toBeLessThanOrEqual(31);
+      expect(tall).toBeGreaterThanOrEqual(58);
+    });
+
+    it('keeps the matched pile clear of the tall stack', () => {
+      const tall = partPlayed('tall');
+      const layout = layoutGame(tall, 390, 732);
+      const done = layout.cards.get(tall.done[0].id)!;
+      for (const pile of tall.tableau) {
+        if (pile.length > 0) {
+          const spot = layout.cards.get(pile[0].id)!;
+          const box = { x: spot.x, y: spot.y, w: layout.cardW, h: layout.cardH };
+          expect(overlap(box, { x: done.x, y: done.y, w: layout.cardW, h: layout.cardH })).toBe(0);
+        }
+      }
     });
 
     it('shades exactly the tiles that cannot be picked up, and lets only free ones be dropped on', () => {
@@ -178,7 +216,7 @@ describe('layoutGame keeps every card on the table', () => {
     it('draws each layer above the one below, and the matched pile above everything', () => {
       const layout = layoutGame(played, 1280, 736);
       const tableZ = (layer: number) =>
-        MAHJONG_LAYOUT.flatMap((spot, position) => {
+        MAHJONG_LAYOUTS[played.shape].flatMap((spot, position) => {
           const tile = played.tableau[position][0];
           if (spot.layer !== layer || !tile) {
             return [];
@@ -230,5 +268,56 @@ describe('layoutGame keeps every card on the table', () => {
         }
       }
     }
+  });
+});
+
+describe('Mole Hunt field', () => {
+  // The table around the field: .mines padding (8 each side) and the field's grass border (4 each side).
+  const AROUND = 16 + 8;
+
+  it('fits every level on every screen, bar included, the right way round', () => {
+    for (const screen of SCREENS) {
+      for (const level of LEVELS) {
+        const size = LEVEL_SIZE[level];
+        const state = newMines(1, level, bestMinesUpright(size.long, size.short, screen.w, screen.h));
+        const fit = fitMines(state.rows, state.cols, screen.w, screen.h);
+        const fieldW = state.cols * fit.square + AROUND;
+        const fieldH = state.rows * fit.square + AROUND;
+        const label = `${screen.name} ${level}`;
+        if (fit.barBeside) {
+          expect(fieldW + MINES_BAR.beside, label).toBeLessThanOrEqual(screen.w);
+          expect(fieldH, label).toBeLessThanOrEqual(screen.h);
+        } else {
+          expect(fieldW, label).toBeLessThanOrEqual(screen.w);
+          expect(fieldH + MINES_BAR.below, label).toBeLessThanOrEqual(screen.h);
+        }
+      }
+    }
+  });
+
+  it('gives easy fields squares big enough for a finger, and the tablet big ones for every level', () => {
+    for (const screen of SCREENS) {
+      expect(fitMines(9, 9, screen.w, screen.h).square, screen.name).toBeGreaterThanOrEqual(30);
+    }
+    for (const level of LEVELS) {
+      const size = LEVEL_SIZE[level];
+      expect(fitMines(size.short, size.long, 1280, 736).square, level).toBeGreaterThanOrEqual(38);
+    }
+  });
+
+  it('runs a hard field down an upright screen and across a sideways one', () => {
+    for (const screen of SCREENS) {
+      expect(bestMinesUpright(30, 16, screen.w, screen.h), screen.name).toBe(screen.h > screen.w);
+    }
+  });
+
+  it('puts the bar beside the field on a phone held sideways, and under it otherwise', () => {
+    expect(fitMines(9, 9, 844, 336).barBeside).toBe(true);
+    expect(fitMines(9, 9, 390, 780).barBeside).toBe(false);
+    expect(fitMines(16, 30, 1280, 736).barBeside).toBe(false);
+  });
+
+  it('draws no cards', () => {
+    expect(layoutGame(newMines(1), 1280, 736).cards.size).toBe(0);
   });
 });

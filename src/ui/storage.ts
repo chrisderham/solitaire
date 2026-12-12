@@ -3,6 +3,7 @@
 import { decodeState, encodeState, type EncodedState } from '../core/codec';
 import { GAME_IDS, type GameId, type GameState } from '../core/game';
 import type { DrawCount } from '../core/klondike';
+import { LEVELS, type MinesLevel } from '../core/mines';
 import type { ColumnCount, SuitCount } from '../core/spider';
 import type { BackId } from './backs';
 import { LANGUAGES, guessLanguage, type Language } from './i18n';
@@ -21,6 +22,8 @@ export interface Settings {
   spiderColumns: ColumnCount;
   /** Klondike and Yukon: any card (not only a King) can go into an empty column. */
   anyCardToEmpty: boolean;
+  /** Mole Hunt: how big a field, and how many moles. */
+  minesLevel: MinesLevel;
   language: Language;
   lastGame: GameId;
 }
@@ -32,6 +35,7 @@ export function defaultSettings(): Settings {
     spiderSuits: 1,
     spiderColumns: 8,
     anyCardToEmpty: false,
+    minesLevel: 'easy',
     language: guessLanguage(),
     lastGame: 'klondike',
   };
@@ -86,6 +90,7 @@ export function loadSettings(): Settings {
       spiderSuits: pick<SuitCount>(data.spiderSuits, [1, 2, 4], defaults.spiderSuits),
       spiderColumns: pick<ColumnCount>(data.spiderColumns, [8, 10], defaults.spiderColumns),
       anyCardToEmpty: pick<boolean>(data.anyCardToEmpty, [true, false], defaults.anyCardToEmpty),
+      minesLevel: pick<MinesLevel>(data.minesLevel, LEVELS, defaults.minesLevel),
       language: pick<Language>(data.language, LANGUAGES, defaults.language),
       lastGame: pick<GameId>(data.lastGame, GAME_IDS, defaults.lastGame),
     };

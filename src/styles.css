@@ -669,6 +669,13 @@ button:focus-visible {
   margin-top: 18px;
 }
 
+.version {
+  margin: 14px 0 0;
+  color: #8a877c;
+  font-size: 13px;
+  text-align: center;
+}
+
 .settings section[hidden] {
   display: none;
 }
@@ -788,6 +795,221 @@ button:focus-visible {
   from {
     transform: scale(0.8);
     opacity: 0;
+  }
+}
+
+/* ---- Mole Hunt ---------------------------------------------------------------------------- */
+
+/* The field sits on the card table. Grass squares dig down to soil; the bar holds Dig, Flag and
+   how many moles are left. --sq (square size) and --cols are set by mines-view.ts. */
+.mines {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px;
+}
+
+.mines[hidden] {
+  display: none;
+}
+
+.mines.beside {
+  flex-direction: row;
+  gap: 16px;
+}
+
+.mines-field {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--sq));
+  grid-auto-rows: var(--sq);
+  padding: 4px;
+  border-radius: 10px;
+  background: #4e7a2c;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.sq {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 1px;
+  border-radius: calc(var(--sq) * 0.14);
+  background-color: #8cc152;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.16);
+  font-size: calc(var(--sq) * 0.6);
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sq.alt {
+  background-color: #7db544;
+}
+
+.sq.pressed {
+  filter: brightness(0.88);
+}
+
+.sq.dug {
+  background-color: #ecd9b4;
+  box-shadow: none;
+  cursor: default;
+}
+
+.sq.dug.alt {
+  background-color: #e3cda2;
+}
+
+.sq.n1 { color: #1565c0; }
+.sq.n2 { color: #2e7d32; }
+.sq.n3 { color: #c62828; }
+.sq.n4 { color: #6a1b9a; }
+.sq.n5 { color: #8d3c00; }
+.sq.n6 { color: #00838f; }
+.sq.n7 { color: #37474f; }
+.sq.n8 { color: #6d6d6d; }
+
+/* A dug number can still be tapped, to dig around it once its moles are flagged. */
+.sq.dug:not(.n0):not(.mole) {
+  cursor: pointer;
+}
+
+.sq.flag {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cellipse cx='9' cy='20.5' rx='5.5' ry='1.8' fill='%23557a2b'/%3E%3Crect x='8' y='3.5' width='2.2' height='17' rx='1.1' fill='%235d4037'/%3E%3Cpath d='M10 4.2 19.5 8 10 11.8z' fill='%23e53935'/%3E%3C/svg%3E");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 78%;
+}
+
+/* After a mole is dug up, a flag that was on a square with no mole is crossed out. */
+.sq.flag.wrong::after {
+  content: '';
+  position: absolute;
+  inset: 12%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 4 20 20M20 4 4 20' stroke='%23212121' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.sq.mole {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M1.5 23c1.5-5 5.5-7.5 10.5-7.5S21 18 22.5 23z' fill='%238d6e63'/%3E%3Cellipse cx='12' cy='13' rx='7.5' ry='7' fill='%235d4a3c'/%3E%3Cellipse cx='12' cy='16.2' rx='4' ry='3' fill='%23a1887f'/%3E%3Cellipse cx='12' cy='14.6' rx='1.9' ry='1.4' fill='%23f48fb1'/%3E%3Ccircle cx='9' cy='11' r='1.1' fill='%23111'/%3E%3Ccircle cx='15' cy='11' r='1.1' fill='%23111'/%3E%3Cellipse cx='6' cy='19.2' rx='2.4' ry='1.6' fill='%23f8bbd0'/%3E%3Cellipse cx='18' cy='19.2' rx='2.4' ry='1.6' fill='%23f8bbd0'/%3E%3C/svg%3E");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 84%;
+}
+
+/* Comes after .sq.dug.alt, which has the same weight, so the dug-up mole is always red. */
+.sq.dug.hit {
+  background-color: #ef9a9a;
+}
+
+.sq.nope {
+  animation: shake 300ms ease-out;
+}
+
+.mines-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.mines.beside .mines-bar {
+  flex-direction: column;
+  width: 150px;
+}
+
+.mines-mode {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.mines.beside .mines-mode {
+  flex-direction: column;
+  width: 100%;
+}
+
+.mines-mode button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 118px;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: #fffaf0;
+  color: #1d2a20;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.mines-mode button svg {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+}
+
+/* The side bar is narrow: smaller words so "Bandierina" and "Steguleț" fit beside their icons. */
+.mines.beside .mines-mode button {
+  min-width: 0;
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 17px;
+}
+
+.mines.beside .mines-mode button svg {
+  width: 22px;
+  height: 22px;
+}
+
+.mines-mode button.selected {
+  background: #2e7d32;
+  color: #fff;
+}
+
+.mines-left {
+  color: #fffaf0;
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+/* Once the game is won or lost there is nothing left to dig or flag. */
+.mines.over .mines-mode {
+  visibility: hidden;
+}
+
+@media (max-width: 560px) {
+  .mines-bar {
+    gap: 6px 12px;
+  }
+
+  .mines-mode button {
+    min-width: 0;
+    min-height: 48px;
+    padding: 0 12px;
+    font-size: 18px;
+  }
+
+  .mines-left {
+    font-size: 18px;
   }
 }
 

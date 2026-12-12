@@ -36,6 +36,10 @@ describe('how to play', () => {
           expect(text, game).toContain(words.anyCard);
           expect(text, game).toContain(words.settings);
         }
+        const mines = book.mines.join(' ');
+        for (const word of [words.dig, words.flag, words.undo, words.settings, words.minesEasy, words.minesMedium, words.minesHard]) {
+          expect(mines).toContain(word);
+        }
         expect(rulesText('golf')).toBe(book.golf);
       });
     });

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { PileRef } from './cards';
 import {
   KINDS,
-  LAYOUT,
+  LAYOUTS,
+  SHAPES,
   TILES,
   allCards,
   canPickUp,
@@ -23,6 +24,9 @@ import {
   type MahjongState,
 } from './mahjong';
 
+/** Most tests use the wide shape; the tall one has its own checks further down. */
+const LAYOUT = LAYOUTS.wide;
+
 function ref(index: number): PileRef {
   return { kind: 'tableau', index };
 }
@@ -41,6 +45,7 @@ function build(tiles: Record<number, number>): MahjongState {
   return {
     game: 'mahjong',
     seed: 1,
+    shape: 'wide',
     tableau: LAYOUT.map((_, i) => {
       if (tiles[i] === undefined) {
         return [];
@@ -260,20 +265,68 @@ describe('win and moves', () => {
   });
 });
 
-describe('solvability', () => {
-  it('every deal can be cleared by its solution', () => {
-    for (let seed = 1; seed <= 30; seed++) {
-      const { state, solution } = dealWithSolution(seed);
-      expect(solution.length).toBe(TILES / 2);
-      const end = play(state, solution);
-      expect(isWon(end)).toBe(true);
-      expect(end.done.length).toBe(TILES);
+describe('the tall shape', () => {
+  const TALL = LAYOUTS.tall;
+  const tallAt = (x: number, y: number, layer: number): number =>
+    TALL.findIndex((p) => p.x === x && p.y === y && p.layer === layer);
+
+  it('has 72 unique positions: 44 on the floor, then 20, 6 and 2', () => {
+    expect(TALL.length).toBe(TILES);
+    expect(new Set(TALL.map((p) => `${p.x},${p.y},${p.layer}`)).size).toBe(TILES);
+    const count = (layer: number): number => TALL.filter((p) => p.layer === layer).length;
+    expect([count(0), count(1), count(2), count(3)]).toEqual([44, 20, 6, 2]);
+  });
+
+  it('is 6 tiles across and 9 down, half as wide as the wide shape', () => {
+    const span = (layout: typeof TALL, axis: 'x' | 'y'): number =>
+      (Math.max(...layout.map((p) => p[axis])) + 2 - Math.min(...layout.map((p) => p[axis]))) / 2;
+    expect([span(TALL, 'x'), span(TALL, 'y')]).toEqual([6, 9]);
+    expect([span(LAYOUT, 'x'), span(LAYOUT, 'y')]).toEqual([12, 5]);
+  });
+
+  it('starts with the row ends, the tiles above and below, and the top pair free', () => {
+    const state = newMahjong(3, 'tall');
+    expect(state.shape).toBe('tall');
+    const free = new Set(freePositions(state));
+    for (let y = 0; y <= 12; y += 2) {
+      expect(free.has(tallAt(0, y, 0))).toBe(true);
+      expect(free.has(tallAt(10, y, 0))).toBe(true);
+      expect(free.has(tallAt(4, y, 0))).toBe(false);
     }
+    expect(free.has(tallAt(5, -2, 0))).toBe(true);
+    expect(free.has(tallAt(5, 14, 0))).toBe(true);
+    expect(free.has(tallAt(5, 5, 3))).toBe(true);
+    expect(free.has(tallAt(5, 7, 3))).toBe(true);
+    // The top pair covers every tile on the layer below it.
+    for (const p of TALL.flatMap((spot, i) => (spot.layer === 2 ? [i] : []))) {
+      expect(free.has(p)).toBe(false);
+    }
+  });
+});
+
+describe('solvability', () => {
+  for (const shape of SHAPES) {
+    it(`every ${shape} deal can be cleared by its solution`, () => {
+      for (let seed = 1; seed <= 30; seed++) {
+        const { state, solution } = dealWithSolution(seed, shape);
+        expect(state.shape).toBe(shape);
+        expect(solution.length).toBe(TILES / 2);
+        const end = play(state, solution);
+        expect(isWon(end)).toBe(true);
+        expect(end.done.length).toBe(TILES);
+      }
+    });
+  }
+
+  it('keeps the shape when shuffling', () => {
+    const { state, solution } = dealWithSolution(9, 'tall');
+    const shuffled = shuffleRemaining(play(state, solution.slice(0, 10)), 77);
+    expect(shuffled.shape).toBe('tall');
   });
 
   it('shuffleRemaining keeps tiles, positions and done, and can still be cleared', () => {
     for (let seed = 1; seed <= 20; seed++) {
-      const { state, solution } = dealWithSolution(seed);
+      const { state, solution } = dealWithSolution(seed, SHAPES[seed % 2]);
       const partial = play(state, solution.slice(0, 12));
       const { state: shuffled, solution: rest } = reshuffleWithSolution(partial, seed + 1000);
 

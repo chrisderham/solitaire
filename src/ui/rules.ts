@@ -66,6 +66,15 @@ const EN: RuleBook = {
     'Stuck? Press Shuffle to mix up the tiles that are left. Every game can still be cleared.',
     'Undo takes back a pair or a shuffle.',
   ],
+  mines: [
+    'Goal: dig every square of the field that has no mole under it.',
+    'Tap a square to dig it. Your first dig is always safe.',
+    'A number tells you how many moles are hiding in the eight squares around it. A square with no number has none, so the squares around it open by themselves.',
+    'Sure a mole is there? Press Flag under the field and tap the square, or press and hold the square. Press Dig to go back to digging.',
+    'When all of a number’s moles are flagged, tap the number to dig every other square around it.',
+    'Dig up a mole and the game stops, but Undo takes it back.',
+    'For a smaller or bigger field, choose Easy, Medium or Hard in Settings.',
+  ],
 };
 
 const PT_BR: RuleBook = {
@@ -127,6 +136,15 @@ const PT_BR: RuleBook = {
     'Uma peça está livre quando não há nada em cima dela e o lado esquerdo ou direito está aberto. As peças mais escuras ainda não estão livres.',
     'Sem saída? Toque em Embaralhar para misturar as peças que restam. O jogo sempre pode ser terminado.',
     'Desfazer volta um par ou um embaralhamento.',
+  ],
+  mines: [
+    'Objetivo: cavar todos os quadrados do campo que não têm toupeira embaixo.',
+    'Toque num quadrado para cavar. A primeira cavada é sempre segura.',
+    'Um número diz quantas toupeiras estão escondidas nos oito quadrados ao redor. Um quadrado sem número não tem nenhuma, então os quadrados ao redor se abrem sozinhos.',
+    'Tem certeza de que há uma toupeira? Toque em Bandeira embaixo do campo e depois no quadrado, ou mantenha o dedo no quadrado. Toque em Cavar para voltar a cavar.',
+    'Quando todas as toupeiras de um número estão com bandeira, toque no número para cavar os outros quadrados ao redor.',
+    'Se desenterrar uma toupeira, o jogo para, mas Desfazer volta atrás.',
+    'Para um campo menor ou maior, escolha Fácil, Médio ou Difícil em Configurações.',
   ],
 };
 
@@ -190,6 +208,15 @@ const IT: RuleBook = {
     'Bloccato? Premi Mescola per mischiare le tessere rimaste. La partita si può sempre finire.',
     'Annulla riporta indietro una coppia o una mescolata.',
   ],
+  mines: [
+    'Scopo: scavare tutte le caselle del campo che non nascondono una talpa.',
+    'Tocca una casella per scavarla. La prima scavata è sempre sicura.',
+    'Un numero dice quante talpe si nascondono nelle otto caselle intorno. Una casella senza numero non ne ha, quindi le caselle intorno si aprono da sole.',
+    'Sei sicuro che c’è una talpa? Premi Bandierina sotto il campo e tocca la casella, oppure tieni premuta la casella. Premi Scava per tornare a scavare.',
+    'Quando tutte le talpe di un numero hanno la bandierina, tocca il numero per scavare le altre caselle intorno.',
+    'Se scovi una talpa la partita si ferma, ma Annulla torna indietro.',
+    'Per un campo più piccolo o più grande, scegli Facile, Medio o Difficile in Impostazioni.',
+  ],
 };
 
 const RO: RuleBook = {
@@ -251,6 +278,15 @@ const RO: RuleBook = {
     'O piesă e liberă când nu are nimic deasupra și latura din stânga sau din dreapta e liberă. Piesele mai întunecate nu sunt încă libere.',
     'Te-ai blocat? Apasă Amestecă ca să amesteci piesele rămase. Jocul se poate termina întotdeauna.',
     'Anulează aduce înapoi o pereche sau o amestecare.',
+  ],
+  mines: [
+    'Scop: sapi toate pătratele câmpului sub care nu e nicio cârtiță.',
+    'Atinge un pătrat ca să-l sapi. Prima săpătură e întotdeauna sigură.',
+    'Un număr arată câte cârtițe se ascund în cele opt pătrate din jur. Un pătrat fără număr nu are niciuna, așa că pătratele din jur se deschid singure.',
+    'Ești sigur că e o cârtiță acolo? Apasă Steguleț sub câmp și atinge pătratul, sau ține degetul apăsat pe pătrat. Apasă Sapă ca să sapi din nou.',
+    'Când toate cârtițele unui număr au steguleț, atinge numărul ca să sapi celelalte pătrate din jur.',
+    'Dacă dezgropi o cârtiță jocul se oprește, dar Anulează te duce înapoi.',
+    'Pentru un câmp mai mic sau mai mare, alege Ușor, Mediu sau Greu în Setări.',
   ],
 };
 

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#1d5c37" />
-    <meta name="description" content="Klondike, Spider, FreeCell, Pyramid, TriPeaks, Golf, Yukon and Mahjong patience. No adverts, no pop-ups." />
+    <meta name="description" content="Klondike, Spider, FreeCell, Pyramid, TriPeaks, Golf, Yukon and Mahjong patience, and Mole Hunt. No adverts, no pop-ups." />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Solitaire" />
@@ -45,6 +45,10 @@
         <span data-i18n="noPairs">No pairs left to match.</span>
         <button type="button" id="shuffle-btn" class="big primary" data-i18n="shuffle">Shuffle</button>
       </div>
+      <div id="lost" class="stuck" role="status" hidden>
+        <span data-i18n="moleFound">You dug up a mole!</span>
+        <button type="button" id="lost-undo-btn" class="big primary" data-i18n="undo">Undo</button>
+      </div>
     </div>
 
     <div id="games-sheet" class="sheet" hidden>
@@ -76,7 +80,7 @@
     <div id="settings-sheet" class="sheet" hidden>
       <div class="panel settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
         <h2 id="settings-title" data-i18n="settings">Settings</h2>
-        <section>
+        <section data-not-for="mines">
           <h3 data-i18n="backTitle">Back of the cards</h3>
           <div class="backs" id="back-choices"></div>
           <input type="file" accept="image/*" id="photo-input" hidden />
@@ -104,6 +108,15 @@
           </div>
           <p class="note" data-i18n="nextGameNote">Starts with your next new game.</p>
         </section>
+        <section data-for="mines">
+          <h3 data-i18n-game="mines">Mole Hunt</h3>
+          <div class="choice" data-setting="minesLevel">
+            <button type="button" data-value="easy" data-i18n="minesEasy">Easy</button>
+            <button type="button" data-value="medium" data-i18n="minesMedium">Medium</button>
+            <button type="button" data-value="hard" data-i18n="minesHard">Hard</button>
+          </div>
+          <p class="note" data-i18n="nextGameNote">Starts with your next new game.</p>
+        </section>
         <section data-for="klondike yukon">
           <h3 data-i18n="emptyColumns">Empty columns</h3>
           <div class="choice" data-setting="anyCardToEmpty">
@@ -121,6 +134,7 @@
           </div>
         </section>
         <button type="button" class="big primary done" data-action="close" data-i18n="done">Done</button>
+        <p class="version" id="version"></p>
       </div>
     </div>
 

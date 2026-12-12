@@ -44,6 +44,8 @@ export interface Strings {
   anyCard: string;
   nextGameNote: string;
   language: string;
+  /** Small print at the foot of Settings, before the version number. */
+  version: string;
   done: string;
   wellDone: string;
   tapForNew: string;
@@ -54,6 +56,19 @@ export interface Strings {
   /** Mahjong: shown when no two free tiles match, with a button that shuffles the rest. */
   noPairs: string;
   shuffle: string;
+  /** Mole Hunt: the Dig and Flag buttons under the field. */
+  dig: string;
+  flag: string;
+  /** Mole Hunt: how many moles are not flagged yet. */
+  molesLeft(count: number): string;
+  /** Mole Hunt: shown after digging up a mole, with an Undo button. */
+  moleFound: string;
+  /** Mole Hunt levels, in Settings. */
+  minesEasy: string;
+  minesMedium: string;
+  minesHard: string;
+  /** Mole Hunt: the field's name for screen readers. */
+  field: string;
   /** Mahjong tile pictures, in kind order (see tiles.ts). */
   tiles: readonly string[];
   games: Record<GameId, { name: string; about: string }>;
@@ -90,6 +105,7 @@ const EN: Strings = {
   anyCard: 'Any card',
   nextGameNote: 'Starts with your next new game.',
   language: 'Language',
+  version: 'Version',
   done: 'Done',
   wellDone: 'Well done!',
   tapForNew: 'Tap anywhere for a new game',
@@ -98,6 +114,19 @@ const EN: Strings = {
   howToPlay: (game) => `How to play ${game}`,
   noPairs: 'No pairs left to match.',
   shuffle: 'Shuffle',
+  dig: 'Dig',
+  flag: 'Flag',
+  molesLeft: (count) => {
+    if (count === 1) {
+      return '1 mole left';
+    }
+    return `${count} moles left`;
+  },
+  moleFound: 'You dug up a mole!',
+  minesEasy: 'Easy',
+  minesMedium: 'Medium',
+  minesHard: 'Hard',
+  field: 'Field',
   tiles: [
     'Apple', 'Pear', 'Carrot', 'Corn', 'Pumpkin', 'Sunflower', 'Eggs', 'Chick', 'Cow',
     'Pig', 'Sheep', 'Grapes', 'Tree', 'Tractor', 'Milk churn', 'Wheat', 'Watering can', 'Barn',
@@ -111,6 +140,7 @@ const EN: Strings = {
     golf: { name: 'Golf', about: 'Clear the columns with cards one higher or lower.' },
     yukon: { name: 'Yukon', about: 'Like Klondike, but any face-up card can move.' },
     mahjong: { name: 'Mahjong', about: 'Match two free tiles with the same picture.' },
+    mines: { name: 'Mole Hunt', about: 'Dig the field. Numbers show how many moles are next door.' },
   },
   ranks: ['Ace', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Jack', 'Queen', 'King'],
   suitNames: { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' },
@@ -145,6 +175,7 @@ const PT_BR: Strings = {
   anyCard: 'Qualquer carta',
   nextGameNote: 'Vale a partir do próximo jogo.',
   language: 'Idioma',
+  version: 'Versão',
   done: 'Pronto',
   wellDone: 'Parabéns!',
   tapForNew: 'Toque em qualquer lugar para um novo jogo',
@@ -153,6 +184,19 @@ const PT_BR: Strings = {
   howToPlay: (game) => `Como jogar ${game}`,
   noPairs: 'Não há mais pares.',
   shuffle: 'Embaralhar',
+  dig: 'Cavar',
+  flag: 'Bandeira',
+  molesLeft: (count) => {
+    if (count === 1) {
+      return 'Falta 1 toupeira';
+    }
+    return `Faltam ${count} toupeiras`;
+  },
+  moleFound: 'Você desenterrou uma toupeira!',
+  minesEasy: 'Fácil',
+  minesMedium: 'Médio',
+  minesHard: 'Difícil',
+  field: 'Campo',
   tiles: [
     'Maçã', 'Pera', 'Cenoura', 'Milho', 'Abóbora', 'Girassol', 'Ovos', 'Pintinho', 'Vaca',
     'Porco', 'Ovelha', 'Uvas', 'Árvore', 'Trator', 'Latão de leite', 'Trigo', 'Regador', 'Celeiro',
@@ -166,6 +210,7 @@ const PT_BR: Strings = {
     golf: { name: 'Golfe', about: 'Limpe as colunas com cartas uma acima ou uma abaixo.' },
     yukon: { name: 'Yukon', about: 'Como o Klondike, mas qualquer carta virada pode ser movida.' },
     mahjong: { name: 'Mahjong', about: 'Junte duas peças livres com o mesmo desenho.' },
+    mines: { name: 'Caça-Toupeiras', about: 'Cave o campo. Os números mostram quantas toupeiras há ao redor.' },
   },
   ranks: ['Ás', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Valete', 'Dama', 'Rei'],
   suitNames: { S: 'espadas', H: 'copas', D: 'ouros', C: 'paus' },
@@ -200,6 +245,7 @@ const IT: Strings = {
   anyCard: 'Qualsiasi carta',
   nextGameNote: 'Vale dalla prossima partita.',
   language: 'Lingua',
+  version: 'Versione',
   done: 'Fatto',
   wellDone: 'Complimenti!',
   tapForNew: 'Tocca ovunque per una nuova partita',
@@ -208,6 +254,19 @@ const IT: Strings = {
   howToPlay: (game) => `Come si gioca a ${game}`,
   noPairs: 'Non ci sono più coppie.',
   shuffle: 'Mescola',
+  dig: 'Scava',
+  flag: 'Bandierina',
+  molesLeft: (count) => {
+    if (count === 1) {
+      return 'Manca 1 talpa';
+    }
+    return `Mancano ${count} talpe`;
+  },
+  moleFound: 'Hai scovato una talpa!',
+  minesEasy: 'Facile',
+  minesMedium: 'Medio',
+  minesHard: 'Difficile',
+  field: 'Campo',
   tiles: [
     'Mela', 'Pera', 'Carota', 'Mais', 'Zucca', 'Girasole', 'Uova', 'Pulcino', 'Mucca',
     'Maiale', 'Pecora', 'Uva', 'Albero', 'Trattore', 'Bidone del latte', 'Grano', 'Annaffiatoio', 'Fienile',
@@ -221,6 +280,7 @@ const IT: Strings = {
     golf: { name: 'Golf', about: 'Libera le colonne con carte di un valore in più o in meno.' },
     yukon: { name: 'Yukon', about: 'Come il Klondike, ma puoi spostare qualsiasi carta scoperta.' },
     mahjong: { name: 'Mahjong', about: 'Abbina due tessere libere con la stessa figura.' },
+    mines: { name: 'Caccia alle talpe', about: 'Scava il campo. I numeri dicono quante talpe ci sono intorno.' },
   },
   ranks: ['Asso', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Fante', 'Donna', 'Re'],
   suitNames: { S: 'picche', H: 'cuori', D: 'quadri', C: 'fiori' },
@@ -255,6 +315,7 @@ const RO: Strings = {
   anyCard: 'Orice carte',
   nextGameNote: 'Se aplică de la următorul joc.',
   language: 'Limbă',
+  version: 'Versiunea',
   done: 'Gata',
   wellDone: 'Bravo!',
   tapForNew: 'Atinge oriunde pentru un joc nou',
@@ -263,6 +324,24 @@ const RO: Strings = {
   howToPlay: (game) => `Cum se joacă ${game}`,
   noPairs: 'Nu mai sunt perechi.',
   shuffle: 'Amestecă',
+  dig: 'Sapă',
+  flag: 'Steguleț',
+  molesLeft: (count) => {
+    if (count === 1) {
+      return 'A mai rămas 1 cârtiță';
+    }
+    // Romanian puts "de" before nouns after 20, 21… 100, 120… but not after 1–19 or 101–119.
+    const lastTwo = count % 100;
+    if (count >= 20 && (lastTwo === 0 || lastTwo >= 20)) {
+      return `Au mai rămas ${count} de cârtițe`;
+    }
+    return `Au mai rămas ${count} cârtițe`;
+  },
+  moleFound: 'Ai dezgropat o cârtiță!',
+  minesEasy: 'Ușor',
+  minesMedium: 'Mediu',
+  minesHard: 'Greu',
+  field: 'Câmp',
   tiles: [
     'Măr', 'Pară', 'Morcov', 'Porumb', 'Dovleac', 'Floarea-soarelui', 'Ouă', 'Puișor', 'Vacă',
     'Porc', 'Oaie', 'Struguri', 'Copac', 'Tractor', 'Bidon de lapte', 'Grâu', 'Stropitoare', 'Hambar',
@@ -276,6 +355,7 @@ const RO: Strings = {
     golf: { name: 'Golf', about: 'Curăță coloanele cu cărți cu unu mai mare sau mai mic.' },
     yukon: { name: 'Yukon', about: 'Ca Klondike, dar poți muta orice carte întoarsă.' },
     mahjong: { name: 'Mahjong', about: 'Potrivește două piese libere cu aceeași imagine.' },
+    mines: { name: 'Vânătoarea de cârtițe', about: 'Sapă câmpul. Numerele arată câte cârtițe sunt în jur.' },
   },
   ranks: ['As', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Valet', 'Damă', 'Rege'],
   suitNames: { S: 'pică', H: 'cupă', D: 'caro', C: 'treflă' },

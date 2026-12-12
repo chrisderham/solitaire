@@ -1,10 +1,16 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import pkg from './package.json';
 
 export default defineConfig({
   // Relative base so the built app works from any sub-path, e.g. GitHub Pages /solitaire/.
   base: './',
+  // Shown in small print at the foot of Settings.
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
+  },
   build: {
     // Chrome supports modulepreload natively; the polyfill is the only fetch() in the bundle.
     modulePreload: { polyfill: false },
@@ -21,7 +27,7 @@ export default defineConfig({
         id: './',
         name: 'Farmhouse Solitaire',
         short_name: 'Solitaire',
-        description: 'Klondike, Spider, FreeCell, Pyramid, TriPeaks, Golf, Yukon and Mahjong patience. No adverts, no pop-ups.',
+        description: 'Klondike, Spider, FreeCell, Pyramid, TriPeaks, Golf, Yukon and Mahjong patience, and Mole Hunt. No adverts, no pop-ups.',
         start_url: './',
         scope: './',
         display: 'standalone',

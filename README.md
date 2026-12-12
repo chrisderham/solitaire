@@ -1,6 +1,6 @@
 # Farmhouse Solitaire
 
-Eight patience games for one particular player: no adverts, no pop-ups she can get stuck in,
+Eight patience games and a mole-hunting game for one particular player: no adverts, no pop-ups she can get stuck in,
 no network calls, and nothing an accidental press can lose. It is an installable web app (PWA): it
 installs from Chrome on the tablet, opens full screen, works offline and updates itself.
 It speaks English, Brazilian Portuguese, Italian and Romanian.
@@ -23,7 +23,8 @@ The **game button** at the top left opens a picker with a one-line description o
 button beside it explains the current game in four to six short lines (`src/ui/rules.ts`).
 
 - **Klondike**: turn 1 (default) or turn 3, unlimited passes through the deck, any card back down from
-  a foundation, and an automatic, animated finish once every card is face up.
+  a foundation, and an automatic, animated finish once every card is face up. At the end of the deck, one tap on
+  the empty pile turns the cards back over and draws the first one (Pyramid works the same way).
 - **Spider**: 8 columns (default) or 10, with 1 (default), 2 or 4 suits. Completed King-to-Ace runs fly off by
   themselves. Dealing is allowed even with an empty column.
 - **FreeCell**: four free cells; moves of several cards are allowed when there's room to make them one at a time.
@@ -35,7 +36,16 @@ button beside it explains the current game in four to six short lines (`src/ui/r
 - **Mahjong**: 72 farm tiles (18 pictures) stacked four layers high. Tap a free tile, then another free tile with the
   same picture. Free means nothing on top and an open left or right side; tiles that aren't free are shaded.
   Every deal can be cleared, and if she gets stuck a **Shuffle** button rearranges what's left so it can still be
-  cleared (Undo takes it back). The tiles are biggest with the tablet held sideways.
+  cleared (Undo takes it back). A screen held sideways gets a wide stack (12 tiles across, 5 down) and one held
+  upright a tall stack (6 across, 9 down), so the tiles stay big either way. A game keeps its shape once the first
+  pair is made; turning the screen before that re-deals in the other shape.
+- **Mole Hunt**: the classic mine-finding game with a farm look: moles hide under some squares of a grassy field.
+  Tap a square to dig it; a number says how many moles are in the eight squares around it. Flag a mole with the
+  Flag button under the field, by pressing and holding the square, or with a right click. Tapping a number whose
+  moles are all flagged digs the rest of the squares around it. The first dig is always safe and opens up some of
+  the field. Digging up a mole stops the game with an Undo offer. Easy (9 × 9, 10 moles, the default), Medium
+  (16 × 16, 40) or Hard (16 × 30, 99) in Settings. Hard runs down a screen held upright and across one held
+  sideways; its squares are small on a phone (16–20 px), so it is best on the tablet.
 - **Empty columns** (Klondike and Yukon): Kings only (the usual rule), or any card, in Settings.
 - **Language**: chosen from the tablet's language the first time (Portuguese → Brazilian Portuguese, anything else
   → English), and changeable in Settings. Card faces keep A, J, Q, K in every language.
@@ -49,6 +59,13 @@ button beside it explains the current game in four to six short lines (`src/ui/r
 - **Each game has its own save**, so switching between games never loses any of them.
 - **Card backs**: a red barn, a tractor, a sheep, a Friesian cow, a hen and a gingham cloth, or a photo
   ("Choose a photo…" in Settings; it is cropped to the card's shape and kept on the tablet).
+- **Version**: the foot of Settings shows the version and the day it was built, e.g. "Version 1.2.0 · 12 Dec 2026",
+  so you can tell whether a device has picked up the latest update. The version comes from `package.json`:
+  bump it when you publish a change.
+- **Shuffling**: a Fisher–Yates shuffle driven by a seeded generator (mulberry32), with a fresh random seed for
+  every new game. It was measured against a perfect shuffle (100,000 Spider games) and matched it, and a test in
+  `src/core/cards.test.ts` checks every card lands in every place equally often. Repeated ranks in a Spider deal are
+  normal: one-suit Spider has eight of each rank, so 4 in 5 ten-card deals have at least two ranks repeated.
 
 ## Developing
 
@@ -64,6 +81,8 @@ npm run icons      # regenerate the PNG icons from public/barn-icon.svg
 The rules are pure functions in `src/core` (state in, new state out) with seeded deals for tests.
 `src/core/game.ts` gives every game the same `Rules` shape, so the app treats them all alike.
 Everything on screen lives in `src/ui`: translations in `i18n.ts`, Mahjong tile pictures in `tiles.ts`.
+Mole Hunt has no cards, so its field is drawn by its own view (`src/ui/mines-view.ts`) in place of the cards;
+undo, saving, New game and the win screen are shared with the card games.
 
 ## Hosting
 

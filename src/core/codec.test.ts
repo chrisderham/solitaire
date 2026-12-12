@@ -9,6 +9,7 @@ import { dealWithSolution, move as moveMahjong } from './mahjong';
 import { newPyramid, tap as tapPyramid } from './pyramid';
 import { newTriPeaks, tap as tapTriPeaks } from './tripeaks';
 import { newYukon } from './yukon';
+import { DUG, FLAGGED, MOLE, dig as digMines, fieldFor, newMines, toggleFlag as flagMines, type MinesState } from './mines';
 
 /** A mid-game Klondike: a few draws and every tap that happens to be legal. */
 function midGameKlondike(): KlondikeState {
@@ -232,6 +233,24 @@ describe('the newer games', () => {
     });
   }
 
+  it('round-trips a tall Mahjong', () => {
+    const tall = dealWithSolution(5, 'tall').state;
+    expect(decodeState(JSON.parse(JSON.stringify(encodeState(tall))))).toEqual(tall);
+  });
+
+  it('reads a Mahjong save from before the tall shape as wide', () => {
+    const wide = dealWithSolution(6).state;
+    const data = JSON.parse(JSON.stringify(encodeState(wide))) as Record<string, unknown>;
+    delete data.l;
+    expect(decodeState(data)).toEqual(wide);
+  });
+
+  it('rejects a Mahjong save with an unknown shape', () => {
+    const data = JSON.parse(JSON.stringify(encodeState(dealWithSolution(6).state))) as Record<string, unknown>;
+    data.l = 'round';
+    expect(() => decodeState(data)).toThrow();
+  });
+
   it('rejects a Mahjong save with a tile missing', () => {
     const data = JSON.parse(JSON.stringify(encodeState(dealWithSolution(4).state))) as { t: number[][] };
     data.t[0] = [];
@@ -241,6 +260,205 @@ describe('the newer games', () => {
   it('rejects a Pyramid position holding two cards', () => {
     const data = JSON.parse(JSON.stringify(encodeState(newPyramid(3)))) as { t: number[][]; s: number[] };
     data.t[0] = [...data.t[0], data.s.pop() as number];
+    expect(() => decodeState(data)).toThrow();
+  });
+});
+
+describe('Mole Hunt saves', () => {
+  /** A game with a first dig made and a couple of flags down. */
+  function midPlay(level: 'easy' | 'medium' | 'hard' = 'easy', upright = false): MinesState {
+    let state = digMines(newMines(21, level, upright), 40)!;
+    const covered: number[] = [];
+    for (let cell = 0; cell < state.marks.length && covered.length < 2; cell++) {
+      if (state.marks[cell] === '-') {
+        covered.push(cell);
+      }
+    }
+    for (const cell of covered) {
+      state = flagMines(state, cell)!;
+    }
+    return state;
+  }
+
+  function molesOf(state: MinesState): number[] {
+    const out: number[] = [];
+    for (let cell = 0; cell < state.field.length; cell++) {
+      if (state.field[cell] === MOLE) {
+        out.push(cell);
+      }
+    }
+    return out;
+  }
+
+  function loose(state: MinesState): Record<string, unknown> {
+    return JSON.parse(JSON.stringify(encodeState(state))) as Record<string, unknown>;
+  }
+
+  function setChar(text: string, index: number, char: string): string {
+    return text.slice(0, index) + char + text.slice(index + 1);
+  }
+
+  it('round-trips a fresh game with no field yet', () => {
+    const state = newMines(5, 'medium');
+    expect(state.field).toBe('');
+    expect(decodeState(loose(state))).toEqual(state);
+  });
+
+  it('round-trips a fresh game with flags but no dig', () => {
+    const state = flagMines(newMines(5, 'easy'), 3)!;
+    expect(decodeState(loose(state))).toEqual(state);
+  });
+
+  it('round-trips a game in the middle of play with flags', () => {
+    for (const level of ['easy', 'medium', 'hard'] as const) {
+      const state = midPlay(level);
+      expect(state.marks).toContain(FLAGGED);
+      expect(state.marks).toContain(DUG);
+      expect(decodeState(loose(state))).toEqual(state);
+    }
+  });
+
+  it('round-trips a lost game', () => {
+    const state = midPlay();
+    const mole = molesOf(state).find((cell) => state.marks[cell] === '-')!;
+    const lost = digMines(state, mole)!;
+    expect(lost.hit).toBe(mole);
+    expect(decodeState(loose(lost))).toEqual(lost);
+  });
+
+  it('round-trips an upright hard game, fresh and mid-play', () => {
+    const fresh = newMines(9, 'hard', true);
+    expect(decodeState(loose(fresh))).toEqual(fresh);
+    const mid = midPlay('hard', true);
+    expect(mid.rows).toBe(30);
+    expect(decodeState(loose(mid))).toEqual(mid);
+  });
+
+  it('writes the game kind as n', () => {
+    expect(loose(newMines(1)).g).toBe('n');
+  });
+
+  it('rejects an unknown level', () => {
+    const data = loose(midPlay());
+    data.v = 'impossible';
+    expect(() => decodeState(data)).toThrow();
+    delete data.v;
+    expect(() => decodeState(data)).toThrow();
+  });
+
+  it('rejects the wrong rows and columns for the level', () => {
+    const wrongRows = loose(midPlay());
+    wrongRows.r = 8;
+    expect(() => decodeState(wrongRows)).toThrow();
+
+    const wrongCols = loose(midPlay());
+    wrongCols.c = 10;
+    expect(() => decodeState(wrongCols)).toThrow();
+
+    const mediumAsHard = loose(midPlay('medium'));
+    mediumAsHard.v = 'hard';
+    expect(() => decodeState(mediumAsHard)).toThrow();
+
+    const swapped = loose(midPlay('hard'));
+    swapped.r = 30;
+    swapped.c = 30;
+    expect(() => decodeState(swapped)).toThrow();
+  });
+
+  it('rejects marks of the wrong length', () => {
+    const state = midPlay();
+    const short = loose(state);
+    short.k = state.marks.slice(1);
+    expect(() => decodeState(short)).toThrow();
+
+    const long = loose(state);
+    long.k = state.marks + '-';
+    expect(() => decodeState(long)).toThrow();
+  });
+
+  it('rejects marks with a bad character', () => {
+    const state = midPlay();
+    const data = loose(state);
+    data.k = setChar(state.marks, 0, 'x');
+    expect(() => decodeState(data)).toThrow();
+  });
+
+  it('rejects a field whose numbers do not match its moles', () => {
+    const state = midPlay();
+    const data = loose(state);
+    const cell = [...state.field].findIndex((c) => c !== MOLE);
+    let wrong = '0';
+    if (state.field[cell] === '0') {
+      wrong = '1';
+    }
+    data.f = setChar(state.field, cell, wrong);
+    expect(() => decodeState(data)).toThrow();
+  });
+
+  it('rejects a field of the wrong length', () => {
+    const state = midPlay();
+    const data = loose(state);
+    data.f = state.field.slice(1);
+    expect(() => decodeState(data)).toThrow();
+  });
+
+  it('rejects the wrong number of moles even when the numbers fit', () => {
+    const state = midPlay();
+    const moles = molesOf(state);
+    const fewer = loose(state);
+    fewer.f = fieldFor(state, new Set(moles.slice(1)));
+    expect(() => decodeState(fewer)).toThrow();
+
+    const extra = moles.length;
+    const more = loose(state);
+    const spare = [...state.field].findIndex((c, i) => c !== MOLE && !moles.includes(i) && i !== 40);
+    more.f = fieldFor(state, new Set([...moles, spare]));
+    expect(extra).toBe(10);
+    expect(() => decodeState(more)).toThrow();
+  });
+
+  it('rejects a dug mole that is not the hit square', () => {
+    const state = midPlay();
+    const mole = molesOf(state).find((cell) => state.marks[cell] === '-')!;
+    const data = loose(state);
+    data.k = setChar(state.marks, mole, DUG);
+    expect(data.h).toBe(-1);
+    expect(() => decodeState(data)).toThrow();
+
+    // Two moles dug, only one of them the hit square.
+    const lost = digMines(state, mole)!;
+    const other = molesOf(state).find((cell) => cell !== mole && state.marks[cell] === '-')!;
+    const both = loose(lost);
+    both.k = setChar(lost.marks, other, DUG);
+    expect(() => decodeState(both)).toThrow();
+  });
+
+  it('rejects a hit square that is not a mole', () => {
+    const state = midPlay();
+    const dugSafe = [...state.marks].findIndex((m, i) => m === DUG && state.field[i] !== MOLE);
+    const data = loose(state);
+    data.h = dugSafe;
+    expect(() => decodeState(data)).toThrow();
+  });
+
+  it('rejects a hit square that is a mole but was not dug', () => {
+    const state = midPlay();
+    const mole = molesOf(state).find((cell) => state.marks[cell] === '-')!;
+    const data = loose(state);
+    data.h = mole;
+    expect(() => decodeState(data)).toThrow();
+  });
+
+  it('rejects dug squares with an empty field', () => {
+    const state = newMines(5, 'easy');
+    const data = loose(state);
+    data.k = setChar(state.marks, 4, DUG);
+    expect(() => decodeState(data)).toThrow();
+  });
+
+  it('rejects a hit square with an empty field', () => {
+    const data = loose(newMines(5, 'easy'));
+    data.h = 3;
     expect(() => decodeState(data)).toThrow();
   });
 });

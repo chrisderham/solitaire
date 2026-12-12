@@ -5,6 +5,7 @@ import * as freecell from './freecell';
 import * as golf from './golf';
 import * as klondike from './klondike';
 import * as mahjong from './mahjong';
+import * as mines from './mines';
 import * as pyramid from './pyramid';
 import * as spider from './spider';
 import * as tripeaks from './tripeaks';
@@ -13,13 +14,14 @@ import type { FreeCellState } from './freecell';
 import type { GolfState } from './golf';
 import type { KlondikeState } from './klondike';
 import type { MahjongState } from './mahjong';
+import type { MinesState } from './mines';
 import type { PyramidState } from './pyramid';
 import type { SpiderState } from './spider';
 import type { TriPeaksState } from './tripeaks';
 import type { YukonState } from './yukon';
 
 /** In the order they are listed in the game picker. */
-export const GAME_IDS = ['klondike', 'spider', 'freecell', 'pyramid', 'tripeaks', 'golf', 'yukon', 'mahjong'] as const;
+export const GAME_IDS = ['klondike', 'spider', 'freecell', 'pyramid', 'tripeaks', 'golf', 'yukon', 'mahjong', 'mines'] as const;
 export type GameId = (typeof GAME_IDS)[number];
 export type GameState =
   | KlondikeState
@@ -29,7 +31,8 @@ export type GameState =
   | TriPeaksState
   | GolfState
   | YukonState
-  | MahjongState;
+  | MahjongState
+  | MinesState;
 
 export interface Rules<S extends GameState> {
   readonly id: GameId;
@@ -160,6 +163,21 @@ const mahjongRules: Rules<MahjongState> = {
   shuffle: mahjong.shuffleRemaining,
 };
 
+/**
+ * Mole Hunt has no cards: its squares are drawn and tapped by its own view (src/ui/mines-view.ts),
+ * which sends moves straight to src/core/mines.ts. Only winning goes through here.
+ */
+const minesRules: Rules<MinesState> = {
+  id: 'mines',
+  piles: () => [],
+  pileOf: () => [],
+  canPickUp: () => false,
+  move: () => null,
+  tap: () => null,
+  settle: () => null,
+  isWon: mines.isWon,
+};
+
 export function rulesFor(state: GameState, options: PlayOptions = DEFAULT_PLAY): Rules<GameState> {
   let rules: unknown;
   switch (state.game) {
@@ -186,6 +204,9 @@ export function rulesFor(state: GameState, options: PlayOptions = DEFAULT_PLAY):
       break;
     case 'mahjong':
       rules = mahjongRules;
+      break;
+    case 'mines':
+      rules = minesRules;
       break;
   }
   return rules as Rules<GameState>;

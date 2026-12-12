@@ -136,35 +136,40 @@ describe('draw', () => {
     expect(next.waste).toHaveLength(2);
   });
 
-  it('recycles the waste into the stock when the stock is empty', () => {
+  it('turns the waste back over and draws the first card in one go when the stock is empty', () => {
     const waste = [c(9, 'D'), c(8, 'D'), c(7, 'D')];
     const next = draw(build({ waste }))!;
-    expect(ids(next.stock)).toEqual([7, 8, 9].map((r) => c(r, 'D').id));
+    expect(ids(next.waste)).toEqual([c(9, 'D').id]);
+    expect(next.waste[0].up).toBe(true);
+    expect(ids(next.stock)).toEqual([7, 8].map((r) => c(r, 'D').id));
     expect(next.stock.every((card) => !card.up)).toBe(true);
-    expect(next.waste).toEqual([]);
   });
 
-  it('gives the same order again after a full pass and recycle (draw 1)', () => {
+  it('does nothing when turning the waste over would just draw the same cards again', () => {
+    expect(draw(build({ waste: [c(9, 'D')] }))).toBeNull();
+    expect(draw(build({ drawCount: 3, waste: [c(9, 'D'), c(8, 'D'), c(7, 'D')] }))).toBeNull();
+  });
+
+  it('gives the same order again after a full pass and turn-over (draw 1)', () => {
     const state = newKlondike(2, 1);
     let current = state;
     for (let i = 0; i < 24; i++) {
       current = draw(current)!;
     }
     expect(current.stock).toHaveLength(0);
-    const recycled = draw(current)!;
-    expect(ids(recycled.stock)).toEqual(ids(state.stock));
-    expect(recycled.stock.every((card) => !card.up)).toBe(true);
+    const again = draw(current)!;
+    expect(again).toEqual(draw(state));
   });
 
-  it('gives the same order again after a full pass and recycle (draw 3)', () => {
+  it('gives the same order again after a full pass and turn-over (draw 3)', () => {
     const state = newKlondike(2, 3);
     let current = state;
     for (let i = 0; i < 8; i++) {
       current = draw(current)!;
     }
     expect(current.stock).toHaveLength(0);
-    const recycled = draw(current)!;
-    expect(ids(recycled.stock)).toEqual(ids(state.stock));
+    const again = draw(current)!;
+    expect(again).toEqual(draw(state));
   });
 
   it('returns null when stock and waste are both empty', () => {

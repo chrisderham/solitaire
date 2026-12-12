@@ -11,7 +11,7 @@ import type { FreeCellState } from '../core/freecell';
 import type { GameState } from '../core/game';
 import type { GolfState } from '../core/golf';
 import type { KlondikeState } from '../core/klondike';
-import { LAYOUT as MAHJONG_LAYOUT, isFree as mahjongFree, type MahjongState } from '../core/mahjong';
+import { LAYOUTS as MAHJONG_LAYOUTS, isFree as mahjongFree, type MahjongShape, type MahjongState } from '../core/mahjong';
 import { ROWS as PYRAMID_ROWS, isFree, rowOf as pyramidRowOf, type PyramidState } from '../core/pyramid';
 import { RUNS_TO_WIN, dealsLeft, type SpiderState } from '../core/spider';
 import { rowOf as peaksRowOf, type TriPeaksState } from '../core/tripeaks';
@@ -303,8 +303,9 @@ function emptyColumnLabel(options: PlayOptions): string {
   return 'K';
 }
 
-function stockLabel(stock: Pile, waste: Pile): string {
-  if (stock.length === 0 && waste.length > 0) {
+/** Shows the turn-over mark when tapping the empty stock would turn the waste over and draw again. */
+function stockLabel(stock: Pile, waste: Pile, perDraw: number): string {
+  if (stock.length === 0 && waste.length > perDraw) {
     return '↻';
   }
   return '';
@@ -316,7 +317,7 @@ function layoutKlondike(state: KlondikeState, width: number, height: number, opt
   const layout = emptyLayout(f.cw, f.ch, stock);
 
   placeStock(layout, state.stock, stock);
-  layout.piles.push({ ref: { kind: 'stock', index: 0 }, slot: stock, drop: null, label: stockLabel(state.stock, state.waste) });
+  layout.piles.push({ ref: { kind: 'stock', index: 0 }, slot: stock, drop: null, label: stockLabel(state.stock, state.waste, state.drawCount) });
 
   // Waste: with draw 3 the top three cards fan out (rightwards, or downwards in a side strip).
   const waste = f.left[1];
@@ -435,9 +436,17 @@ function fitCard(innerW: number, innerH: number, unitsW: number, unitsH: number)
 }
 
 /** The stock, waste and (Pyramid) done piles shared by the two pairing-up games. */
-function placeSidePiles(layout: Layout, stock: Pile, waste: Pile, boxes: { stock: Box; waste: Box }, grab: number): void {
+/** `perDraw` is how many cards a draw turns up; TriPeaks never turns its waste over, so it passes Infinity. */
+function placeSidePiles(
+  layout: Layout,
+  stock: Pile,
+  waste: Pile,
+  boxes: { stock: Box; waste: Box },
+  grab: number,
+  perDraw: number,
+): void {
   placeStock(layout, stock, boxes.stock);
-  layout.piles.push({ ref: { kind: 'stock', index: 0 }, slot: boxes.stock, drop: null, label: stockLabel(stock, waste) });
+  layout.piles.push({ ref: { kind: 'stock', index: 0 }, slot: boxes.stock, drop: null, label: stockLabel(stock, waste, perDraw) });
   const wasteRef: PileRef = { kind: 'waste', index: 0 };
   placeStack(layout, waste, wasteRef, boxes.waste.x, boxes.waste.y, 1);
   layout.piles.push({ ref: wasteRef, slot: boxes.waste, drop: grow(boxes.waste, grab), label: '' });
@@ -500,7 +509,7 @@ function layoutPyramid(state: PyramidState, width: number, height: number): Layo
   });
 
   const grab = Math.round(cw * 0.1);
-  placeSidePiles(layout, state.stock, state.waste, { stock: stockBox, waste: wasteBox }, grab);
+  placeSidePiles(layout, state.stock, state.waste, { stock: stockBox, waste: wasteBox }, grab, 1);
   const doneRef: PileRef = { kind: 'done', index: 0 };
   placeStack(layout, state.done, doneRef, doneBox.x, doneBox.y, 1);
   layout.piles.push({ ref: doneRef, slot: doneBox, drop: grow(doneBox, grab), label: '' });
@@ -571,38 +580,66 @@ function layoutTriPeaks(state: TriPeaksState, width: number, height: number): La
     layout.cards.set(card.id, { x, y, z: 10 + row, up: card.up, ref: { kind: 'tableau', index: position }, index: 0 });
   });
 
-  placeSidePiles(layout, state.stock, state.waste, { stock: stockBox, waste: wasteBox }, Math.round(cw * 0.15));
+  placeSidePiles(layout, state.stock, state.waste, { stock: stockBox, waste: wasteBox }, Math.round(cw * 0.15), Infinity);
   return layout;
 }
 
 // ---- Mahjong --------------------------------------------------------------------------------
 
-/** Mahjong tiles are a little squarer than cards. */
-const TILE_ASPECT = 1.3;
+/** Mahjong tiles are squarer than cards, which leaves more room for the picture. */
+const TILE_ASPECT = 1.2;
 /** Each layer is drawn this far up and to the left (in tile widths), so the stack looks raised. */
 const LAYER_SHIFT = 0.08;
-/** The table is 12 tiles across (wings included) and 5 down. */
-const TABLE_TILES_W = 12;
-const TABLE_TILES_H = 5;
-/** Leftmost tile position in the layout, in half tiles. */
-const TABLE_LEFT = -4;
+/**
+ * Where matched tiles pile up, in half tiles: wide, in the empty corner beside the right wing;
+ * tall, in the top-right corner, half a tile clear of the stack so it doesn't look like part of it.
+ */
+const DONE_SPOT: Record<MahjongShape, { x: number; y: number }> = { wide: { x: 17, y: 1 }, tall: { x: 10, y: -3 } };
+
+/** The table's extent in half tiles (matched pile included), and the tile width that fits the screen. */
+interface TableFit {
+  minX: number;
+  minY: number;
+  tilesW: number;
+  tilesH: number;
+  pad: number;
+  cw: number;
+}
+
+function fitTable(shape: MahjongShape, width: number, height: number): TableFit {
+  const xs = [...MAHJONG_LAYOUTS[shape].map((p) => p.x), DONE_SPOT[shape].x];
+  const ys = [...MAHJONG_LAYOUTS[shape].map((p) => p.y), DONE_SPOT[shape].y];
+  const minX = Math.min(...xs);
+  const minY = Math.min(...ys);
+  const tilesW = (Math.max(...xs) + 2 - minX) / 2;
+  const tilesH = (Math.max(...ys) + 2 - minY) / 2;
+  const pad = padFor(width, height);
+  // Room for the raised edge of the bottom layer along the right and bottom.
+  const unitsW = tilesW + LAYER_SHIFT;
+  const unitsH = tilesH * TILE_ASPECT + LAYER_SHIFT;
+  const cw = Math.max(20, Math.floor(Math.min((width - 2 * pad) / unitsW, (height - 2 * pad) / unitsH)));
+  return { minX, minY, tilesW, tilesH, pad, cw };
+}
+
+/** The shape that gives the biggest tiles on this screen: tall when held upright, wide when held sideways. */
+export function bestMahjongShape(width: number, height: number): MahjongShape {
+  if (fitTable('tall', width, height).cw > fitTable('wide', width, height).cw) {
+    return 'tall';
+  }
+  return 'wide';
+}
 
 function layoutMahjong(state: MahjongState, width: number, height: number): Layout {
-  const pad = padFor(width, height);
-  const innerW = width - 2 * pad;
-  const innerH = height - 2 * pad;
-  // Room for the raised edge of the bottom layer along the right and bottom.
-  const unitsW = TABLE_TILES_W + LAYER_SHIFT;
-  const unitsH = TABLE_TILES_H * TILE_ASPECT + LAYER_SHIFT;
-  const cw = Math.max(20, Math.floor(Math.min(innerW / unitsW, innerH / unitsH)));
+  const fit = fitTable(state.shape, width, height);
+  const cw = fit.cw;
   const ch = Math.round(cw * TILE_ASPECT);
   const shift = Math.round(cw * LAYER_SHIFT);
-  const tableW = TABLE_TILES_W * cw + shift;
-  const tableH = TABLE_TILES_H * ch + shift;
+  const tableW = Math.round(fit.tilesW * cw) + shift;
+  const tableH = Math.round(fit.tilesH * ch) + shift;
   const left = Math.round((width - tableW) / 2);
-  const top = pad + Math.max(0, Math.round((innerH - tableH) / 2));
-  const x = (half: number, layer: number) => left + Math.round(((half - TABLE_LEFT) / 2) * cw) - layer * shift;
-  const y = (half: number, layer: number) => top + Math.round((half / 2) * ch) - layer * shift;
+  const top = fit.pad + Math.max(0, Math.round((height - 2 * fit.pad - tableH) / 2));
+  const x = (half: number, layer: number) => left + Math.round(((half - fit.minX) / 2) * cw) - layer * shift;
+  const y = (half: number, layer: number) => top + Math.round(((half - fit.minY) / 2) * ch) - layer * shift;
 
   // New tiles rise in from the bottom middle of the screen.
   const layout = emptyLayout(cw, ch, { x: Math.round((width - cw) / 2), y: height });
@@ -612,12 +649,12 @@ function layoutMahjong(state: MahjongState, width: number, height: number): Layo
     if (!tile) {
       return;
     }
-    const spot = MAHJONG_LAYOUT[position];
+    const spot = MAHJONG_LAYOUTS[state.shape][position];
     const tx = x(spot.x, spot.layer);
     const ty = y(spot.y, spot.layer);
     // Later rows, columns and layers are drawn on top, which hides each tile's raised edge
-    // wherever a neighbour sits against it.
-    const z = 10 + spot.layer * 250 + spot.y * 22 + (spot.x - TABLE_LEFT + 1);
+    // wherever a neighbour sits against it. Both shapes fit within 500 per layer.
+    const z = 10 + spot.layer * 500 + (spot.y - fit.minY) * 24 + (spot.x - fit.minX);
     const ref: PileRef = { kind: 'tableau', index: position };
     const free = mahjongFree(state, position);
     layout.cards.set(tile.id, { x: tx, y: ty, z, up: true, ref, index: 0, blocked: !free });
@@ -626,12 +663,11 @@ function layoutMahjong(state: MahjongState, width: number, height: number): Layo
     }
   });
 
-  // Matched tiles pile up in the empty top-right corner, beside the right wing.
   const doneRef: PileRef = { kind: 'done', index: 0 };
-  const doneX = x(17, 0);
-  const doneY = y(1, 0);
+  const doneX = x(DONE_SPOT[state.shape].x, 0);
+  const doneY = y(DONE_SPOT[state.shape].y, 0);
   state.done.forEach((tile, i) => {
-    layout.cards.set(tile.id, { x: doneX, y: doneY, z: 1100 + i, up: true, ref: doneRef, index: i });
+    layout.cards.set(tile.id, { x: doneX, y: doneY, z: 2100 + i, up: true, ref: doneRef, index: i });
   });
   return layout;
 }
@@ -654,7 +690,54 @@ export function layoutGame(state: GameState, width: number, height: number, opti
       return layoutTriPeaks(state, width, height);
     case 'mahjong':
       return layoutMahjong(state, width, height);
+    case 'mines':
+      // No cards: the field is drawn by its own view, sized by fitMines below.
+      return emptyLayout(0, 0, { x: 0, y: 0 });
   }
+}
+
+// ---- Mole Hunt ------------------------------------------------------------------------------
+
+/**
+ * Room the Dig / Flag bar takes under the field (with the gap above it), or beside it on a short,
+ * wide screen. The view measures the real height under the field, which grows if the bar wraps.
+ */
+export const MINES_BAR = { below: 72, beside: 166 };
+/** The padding round the whole field area (.mines). */
+const MINES_PAD = 8;
+/** The field's own border of grass (.mines-field padding), both sides together. */
+const MINES_FRAME = 8;
+/** Squares stop growing here, so a small field on a big tablet doesn't look like a toy. */
+const MINES_MAX_SQUARE = 68;
+
+export interface MinesFit {
+  /** Width and height of one square, in px. */
+  square: number;
+  /** True when the bar goes beside the field rather than under it. */
+  barBeside: boolean;
+}
+
+/** The biggest squares that fit a field of `rows` × `cols` on the table, with the bar wherever it leaves them biggest. */
+export function fitMines(
+  rows: number,
+  cols: number,
+  width: number,
+  height: number,
+  bar: { below: number; beside: number } = MINES_BAR,
+): MinesFit {
+  const innerW = width - 2 * MINES_PAD - MINES_FRAME;
+  const innerH = height - 2 * MINES_PAD - MINES_FRAME;
+  const below = Math.floor(Math.min(innerW / cols, (innerH - bar.below) / rows));
+  const beside = Math.floor(Math.min((innerW - bar.beside) / cols, innerH / rows));
+  if (beside > below) {
+    return { square: Math.max(12, Math.min(beside, MINES_MAX_SQUARE)), barBeside: true };
+  }
+  return { square: Math.max(12, Math.min(below, MINES_MAX_SQUARE)), barBeside: false };
+}
+
+/** True when a long field gets bigger squares with its long side running down the screen. */
+export function bestMinesUpright(long: number, short: number, width: number, height: number): boolean {
+  return fitMines(long, short, width, height).square > fitMines(short, long, width, height).square;
 }
 
 export function overlap(a: Box, b: Box): number {

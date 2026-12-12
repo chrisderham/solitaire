@@ -6,7 +6,8 @@ import type { FreeCellState } from './freecell';
 import type { GameState } from './game';
 import type { GolfState } from './golf';
 import { klondikeCard, type DrawCount, type KlondikeState } from './klondike';
-import { TILES, tileCard, type MahjongState } from './mahjong';
+import { TILES, tileCard, type MahjongShape, type MahjongState } from './mahjong';
+import { COVERED, DUG, FLAGGED, LEVEL_SIZE, MOLE, fieldFor, type MinesLevel, type MinesState } from './mines';
 import type { PyramidState } from './pyramid';
 import { spiderCard, CARDS_IN_SPIDER, type ColumnCount, type SpiderState, type SuitCount } from './spider';
 import type { TriPeaksState } from './tripeaks';
@@ -76,15 +77,29 @@ interface EncodedGolf {
   t: number[][];
 }
 
-/** Mahjong: the 72 tile positions and the matched tiles. */
+/** Mahjong: the shape (saves from before there were two have none: wide), the 72 positions and the matched tiles. */
 interface EncodedMahjong {
   g: 'm';
   seed: number;
+  l?: 'w' | 't';
   t: number[][];
   x: number[];
 }
 
+/** Mole Hunt: the level, the field's rows and columns, the field (empty before the first dig), the marks and the square hit. */
+interface EncodedMines {
+  g: 'n';
+  seed: number;
+  v: MinesLevel;
+  r: number;
+  c: number;
+  f: string;
+  k: string;
+  h: number;
+}
+
 export type EncodedState =
+  | EncodedMines
   | EncodedMahjong
   | EncodedKlondike
   | EncodedSpider
@@ -176,9 +191,83 @@ export function encodeState(state: GameState): EncodedState {
       return { g: 't', seed: state.seed, s: packPile(state.stock), w: packPile(state.waste), t: state.tableau.map(packPile) };
     case 'golf':
       return { g: 'o', seed: state.seed, s: packPile(state.stock), w: packPile(state.waste), t: state.tableau.map(packPile) };
-    case 'mahjong':
-      return { g: 'm', seed: state.seed, t: state.tableau.map(packPile), x: packPile(state.done) };
+    case 'mahjong': {
+      let shape: 'w' | 't' = 'w';
+      if (state.shape === 'tall') {
+        shape = 't';
+      }
+      return { g: 'm', seed: state.seed, l: shape, t: state.tableau.map(packPile), x: packPile(state.done) };
+    }
+    case 'mines':
+      return {
+        g: 'n',
+        seed: state.seed,
+        v: state.level,
+        r: state.rows,
+        c: state.cols,
+        f: state.field,
+        k: state.marks,
+        h: state.hit,
+      };
   }
+}
+
+/** Rebuilds a Mole Hunt field from its save, checking that every part of it fits together. */
+function decodeMines(raw: Record<string, unknown>, seed: number): MinesState {
+  const level = raw.v;
+  if (level !== 'easy' && level !== 'medium' && level !== 'hard') {
+    throw new Error('Saved Mole Hunt game has an unknown level');
+  }
+  const size = LEVEL_SIZE[level];
+  const rows = raw.r;
+  const cols = raw.c;
+  const sideways = rows === size.short && cols === size.long;
+  const upright = rows === size.long && cols === size.short;
+  if (!sideways && !upright) {
+    throw new Error('Saved Mole Hunt field is the wrong size');
+  }
+  const state: MinesState = {
+    game: 'mines',
+    seed,
+    level,
+    rows: rows as number,
+    cols: cols as number,
+    field: String(raw.f ?? ''),
+    marks: String(raw.k ?? ''),
+    hit: Number(raw.h ?? -1),
+  };
+  const count = state.rows * state.cols;
+
+  if (state.marks.length !== count || [...state.marks].some((m) => m !== COVERED && m !== FLAGGED && m !== DUG)) {
+    throw new Error('Saved Mole Hunt marks are not valid');
+  }
+  if (state.field === '') {
+    if (state.marks.includes(DUG) || state.hit !== -1) {
+      throw new Error('Saved Mole Hunt game was dug before its moles were hidden');
+    }
+    return state;
+  }
+
+  // The numbers must be the ones the moles give, and there must be the right number of moles.
+  const moles = new Set<number>();
+  for (let cell = 0; cell < state.field.length; cell++) {
+    if (state.field[cell] === MOLE) {
+      moles.add(cell);
+    }
+  }
+  if (state.field.length !== count || moles.size !== size.moles || fieldFor(state, moles) !== state.field) {
+    throw new Error('Saved Mole Hunt field is not valid');
+  }
+  // Only the losing square can be a dug mole.
+  for (const cell of moles) {
+    if (state.marks[cell] === DUG && cell !== state.hit) {
+      throw new Error('Saved Mole Hunt game has a dug mole');
+    }
+  }
+  if (state.hit !== -1 && (!Number.isInteger(state.hit) || !moles.has(state.hit) || state.marks[state.hit] !== DUG)) {
+    throw new Error('Saved Mole Hunt hit square is not valid');
+  }
+  return state;
 }
 
 /** Positions in Pyramid and TriPeaks hold at most one card. */
@@ -306,15 +395,26 @@ export function decodeState(data: unknown): GameState {
   if (raw.g === 'm') {
     // Tiles are always face up.
     const makeTile = (id: number) => tileCard(id);
+    let shape: MahjongShape = 'wide';
+    if (raw.l === 't') {
+      shape = 'tall';
+    } else if (raw.l !== undefined && raw.l !== 'w') {
+      throw new Error('Saved Mahjong game has an unknown shape');
+    }
     const state: MahjongState = {
       game: 'mahjong',
       seed,
+      shape,
       tableau: unpackPiles(raw.t, TILES, makeTile),
       done: unpackPile(raw.x, makeTile),
     };
     checkSingles(state.tableau);
     checkComplete([state.done, ...state.tableau].flat(), TILES);
     return state;
+  }
+
+  if (raw.g === 'n') {
+    return decodeMines(raw, seed);
   }
 
   throw new Error('Saved game is of an unknown kind');

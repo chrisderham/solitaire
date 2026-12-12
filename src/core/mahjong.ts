@@ -11,10 +11,18 @@ export interface TilePosition {
   readonly layer: number;
 }
 
+/**
+ * The shape of the stack: wide (12 tiles across, 5 down) suits a screen held sideways, tall
+ * (6 across, 9 down) one held upright. A game keeps its shape until the next deal.
+ */
+export type MahjongShape = 'wide' | 'tall';
+export const SHAPES: readonly MahjongShape[] = ['wide', 'tall'];
+
 export interface MahjongState {
   readonly game: 'mahjong';
   readonly seed: number;
-  /** One pile per LAYOUT position, holding 0 or 1 tile (always face up). */
+  readonly shape: MahjongShape;
+  /** One pile per position of the shape's layout, holding 0 or 1 tile (always face up). */
   readonly tableau: readonly Pile[];
   /** Matched tiles, in the order they were removed. */
   readonly done: Pile;
@@ -29,85 +37,92 @@ export function kindOf(card: Card): number {
   return card.rank - 1;
 }
 
-function buildLayout(): TilePosition[] {
-  const out: TilePosition[] = [];
-  for (let row = 0; row < 5; row++) {
-    for (let col = 0; col < 8; col++) {
-      out.push({ x: col * 2, y: row * 2, layer: 0 });
+/** Adds a block of `cols` × `rows` positions, two half tiles apart, starting at (x0, y0). */
+function block(out: TilePosition[], cols: number, rows: number, x0: number, y0: number, layer: number): void {
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      out.push({ x: x0 + col * 2, y: y0 + row * 2, layer });
     }
   }
+}
+
+/** Wide: an 8 × 5 floor with two-tile wings either side of the middle row, then 6 × 3, 4 × 2 and 2 on top. */
+function buildWide(): TilePosition[] {
+  const out: TilePosition[] = [];
+  block(out, 8, 5, 0, 0, 0);
   for (const x of [-4, -2, 16, 18]) {
     out.push({ x, y: 4, layer: 0 });
   }
-  for (let row = 0; row < 3; row++) {
-    for (let col = 0; col < 6; col++) {
-      out.push({ x: 2 + col * 2, y: 2 + row * 2, layer: 1 });
-    }
-  }
-  for (let row = 0; row < 2; row++) {
-    for (let col = 0; col < 4; col++) {
-      out.push({ x: 4 + col * 2, y: 3 + row * 2, layer: 2 });
-    }
-  }
-  for (let col = 0; col < 2; col++) {
-    out.push({ x: 6 + col * 2, y: 4, layer: 3 });
-  }
+  block(out, 6, 3, 2, 2, 1);
+  block(out, 4, 2, 4, 3, 2);
+  block(out, 2, 1, 6, 4, 3);
+  return out;
+}
+
+/** Tall: a 6 × 7 floor with one tile above and one below the middle, then 4 × 5, 2 × 3 and 2 on top. */
+function buildTall(): TilePosition[] {
+  const out: TilePosition[] = [];
+  block(out, 6, 7, 0, 0, 0);
+  out.push({ x: 5, y: -2, layer: 0 }, { x: 5, y: 14, layer: 0 });
+  block(out, 4, 5, 2, 2, 1);
+  block(out, 2, 3, 4, 4, 2);
+  block(out, 1, 2, 5, 5, 3);
   return out;
 }
 
 /** Positions in half-tile units; a tile covers [x, x+2) × [y, y+2) on its layer. */
-export const LAYOUT: readonly TilePosition[] = buildLayout();
+export const LAYOUTS: Record<MahjongShape, readonly TilePosition[]> = { wide: buildWide(), tall: buildTall() };
 
 /** For each position: the positions on the layer above that cover it, and those blocking its left and right. */
-const COVERS: readonly number[][] = LAYOUT.map((p, i) =>
-  LAYOUT.map((_, j) => j).filter((j) => {
-    const q = LAYOUT[j];
-    return j !== i && q.layer === p.layer + 1 && Math.abs(q.x - p.x) < 2 && Math.abs(q.y - p.y) < 2;
-  }),
-);
-const LEFT: readonly number[][] = LAYOUT.map((p) =>
-  LAYOUT.map((_, j) => j).filter((j) => {
-    const q = LAYOUT[j];
-    return q.layer === p.layer && q.x === p.x - 2 && Math.abs(q.y - p.y) < 2;
-  }),
-);
-const RIGHT: readonly number[][] = LAYOUT.map((p) =>
-  LAYOUT.map((_, j) => j).filter((j) => {
-    const q = LAYOUT[j];
-    return q.layer === p.layer && q.x === p.x + 2 && Math.abs(q.y - p.y) < 2;
-  }),
-);
+interface Neighbours {
+  readonly covers: readonly number[][];
+  readonly left: readonly number[][];
+  readonly right: readonly number[][];
+}
+
+function neighbours(layout: readonly TilePosition[]): Neighbours {
+  const matching = (test: (p: TilePosition, q: TilePosition) => boolean) =>
+    layout.map((p, i) => layout.map((_, j) => j).filter((j) => j !== i && test(p, layout[j])));
+  return {
+    covers: matching((p, q) => q.layer === p.layer + 1 && Math.abs(q.x - p.x) < 2 && Math.abs(q.y - p.y) < 2),
+    left: matching((p, q) => q.layer === p.layer && q.x === p.x - 2 && Math.abs(q.y - p.y) < 2),
+    right: matching((p, q) => q.layer === p.layer && q.x === p.x + 2 && Math.abs(q.y - p.y) < 2),
+  };
+}
+
+const NEIGHBOURS: Record<MahjongShape, Neighbours> = { wide: neighbours(LAYOUTS.wide), tall: neighbours(LAYOUTS.tall) };
 
 /** Free-ness of a position given which positions are occupied. */
-function freeIn(occupied: readonly boolean[], position: number): boolean {
+function freeIn(shape: MahjongShape, occupied: readonly boolean[], position: number): boolean {
   if (!occupied[position]) {
     return false;
   }
-  if (COVERS[position].some((j) => occupied[j])) {
+  const near = NEIGHBOURS[shape];
+  if (near.covers[position].some((j) => occupied[j])) {
     return false;
   }
-  const leftOpen = !LEFT[position].some((j) => occupied[j]);
-  const rightOpen = !RIGHT[position].some((j) => occupied[j]);
+  const leftOpen = !near.left[position].some((j) => occupied[j]);
+  const rightOpen = !near.right[position].some((j) => occupied[j]);
   return leftOpen || rightOpen;
 }
 
 function occupiedOf(state: MahjongState): boolean[] {
-  return LAYOUT.map((_, i) => (state.tableau[i]?.length ?? 0) > 0);
+  return LAYOUTS[state.shape].map((_, i) => (state.tableau[i]?.length ?? 0) > 0);
 }
 
 /** A position that has a tile, nothing on top, and an open left or right side. */
 export function isFree(state: MahjongState, position: number): boolean {
-  if (position < 0 || position >= LAYOUT.length) {
+  if (position < 0 || position >= TILES) {
     return false;
   }
-  return freeIn(occupiedOf(state), position);
+  return freeIn(state.shape, occupiedOf(state), position);
 }
 
 export function freePositions(state: MahjongState): number[] {
   const occupied = occupiedOf(state);
   const out: number[] = [];
-  for (let i = 0; i < LAYOUT.length; i++) {
-    if (freeIn(occupied, i)) {
+  for (let i = 0; i < TILES; i++) {
+    if (freeIn(state.shape, occupied, i)) {
       out.push(i);
     }
   }
@@ -127,17 +142,22 @@ const MAX_ATTEMPTS = 100;
  * Places tile pairs onto `positions` so that the placement order, read as a removal order, clears
  * every one of them. Falls back to plain random placement if no attempt works out.
  */
-function generate(positions: readonly number[], pairs: readonly (readonly [number, number])[], random: () => number): Generated {
+function generate(
+  shape: MahjongShape,
+  positions: readonly number[],
+  pairs: readonly (readonly [number, number])[],
+  random: () => number,
+): Generated {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    const occupied: boolean[] = LAYOUT.map(() => false);
+    const occupied: boolean[] = new Array<boolean>(TILES).fill(false);
     for (const p of positions) {
       occupied[p] = true;
     }
-    const tiles: number[] = LAYOUT.map(() => -1);
+    const tiles: number[] = new Array<number>(TILES).fill(-1);
     const solution: [number, number][] = [];
     let ok = true;
     for (const pair of shuffle(pairs, random)) {
-      const free = positions.filter((p) => freeIn(occupied, p));
+      const free = positions.filter((p) => freeIn(shape, occupied, p));
       if (free.length < 2) {
         ok = false;
         break;
@@ -155,17 +175,18 @@ function generate(positions: readonly number[], pairs: readonly (readonly [numbe
     }
   }
   const ids = shuffle(pairs.flat(), random);
-  const tiles: number[] = LAYOUT.map(() => -1);
+  const tiles: number[] = new Array<number>(TILES).fill(-1);
   positions.forEach((p, k) => {
     tiles[p] = ids[k];
   });
   return { tiles, solution: [] };
 }
 
-function stateFrom(seed: number, tiles: readonly number[], done: Pile): MahjongState {
+function stateFrom(seed: number, shape: MahjongShape, tiles: readonly number[], done: Pile): MahjongState {
   return {
     game: 'mahjong',
     seed,
+    shape,
     tableau: tiles.map((id) => {
       if (id < 0) {
         return [];
@@ -177,21 +198,21 @@ function stateFrom(seed: number, tiles: readonly number[], done: Pile): MahjongS
 }
 
 /** A new deal plus the position pairs that clear it, in removal order. */
-export function dealWithSolution(seed: number): { state: MahjongState; solution: [number, number][] } {
+export function dealWithSolution(
+  seed: number,
+  shape: MahjongShape = 'wide',
+): { state: MahjongState; solution: [number, number][] } {
   const pairs: [number, number][] = [];
   for (let k = 0; k < KINDS; k++) {
     pairs.push([4 * k, 4 * k + 1], [4 * k + 2, 4 * k + 3]);
   }
-  const { tiles, solution } = generate(
-    LAYOUT.map((_, i) => i),
-    pairs,
-    mulberry32(seed),
-  );
-  return { state: stateFrom(seed, tiles, []), solution };
+  const everywhere = Array.from({ length: TILES }, (_, i) => i);
+  const { tiles, solution } = generate(shape, everywhere, pairs, mulberry32(seed));
+  return { state: stateFrom(seed, shape, tiles, []), solution };
 }
 
-export function newMahjong(seed: number): MahjongState {
-  return dealWithSolution(seed).state;
+export function newMahjong(seed: number, shape: MahjongShape = 'wide'): MahjongState {
+  return dealWithSolution(seed, shape).state;
 }
 
 /**
@@ -217,8 +238,8 @@ export function reshuffleWithSolution(
       pairs.push([ids[k], ids[k + 1]]);
     }
   }
-  const { tiles, solution } = generate(positions, pairs, mulberry32(seed));
-  return { state: { ...stateFrom(state.seed, tiles, state.done) }, solution };
+  const { tiles, solution } = generate(state.shape, positions, pairs, mulberry32(seed));
+  return { state: stateFrom(state.seed, state.shape, tiles, state.done), solution };
 }
 
 export function shuffleRemaining(state: MahjongState, seed: number): MahjongState {

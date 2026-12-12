@@ -47,6 +47,27 @@ describe('shuffle', () => {
     shuffle(items, mulberry32(3));
     expect(items).toEqual(before);
   });
+
+  it('puts every card in every place about equally often', () => {
+    // 26,000 shuffles of 52 cards: each card should land in each place about 500 times. A fair
+    // shuffle gives a chi-square near 2601 (± 72); a biased one is far above it. Fixed seeds, so
+    // the result is the same every run.
+    const games = 26_000;
+    const deck = Array.from({ length: 52 }, (_, i) => i);
+    const counts = Array.from({ length: 52 }, () => new Array<number>(52).fill(0));
+    for (let seed = 1; seed <= games; seed++) {
+      shuffle(deck, mulberry32(seed * 2654435761)).forEach((card, place) => counts[card][place]++);
+    }
+    const expected = games / 52;
+    let chiSquare = 0;
+    for (const row of counts) {
+      for (const n of row) {
+        chiSquare += (n - expected) ** 2 / expected;
+      }
+    }
+    expect(chiSquare).toBeGreaterThan(2601 - 5 * 72);
+    expect(chiSquare).toBeLessThan(2601 + 5 * 72);
+  });
 });
 
 describe('rotatedOrder', () => {
