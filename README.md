@@ -28,8 +28,8 @@ back. The **Rules** button beside the game button explains the current game in a
 (`src/ui/rules.ts`).
 
 - **Klondike**: turn 1 (default) or turn 3, unlimited passes through the deck, any card back down from
-  a foundation, and an automatic, animated finish once every card is face up. At the end of the deck, one tap on
-  the empty pile turns the cards back over and draws the first one (Pyramid works the same way).
+  a foundation, and an automatic, animated finish once every card is face up. At the end of the deck, a tap on the
+  empty pile turns the cards back over, ready to draw again (Pyramid works the same way).
 - **Spider**: 8 columns (default) or 10, with 1 (default), 2 or 4 suits. Completed King-to-Ace runs fly off by
   themselves. Dealing is allowed even with an empty column.
 - **FreeCell**: four free cells; moves of several cards are allowed when there's room to make them one at a time.
@@ -41,8 +41,8 @@ back. The **Rules** button beside the game button explains the current game in a
 - **Maze**: all 52 cards are dealt into six rows of nine with the first two rows one card short, then the Kings
   are taken out, leaving six spaces. Put each suit in order, Ace to Queen, reading along the rows like a book; the
   suits can come in any order and the first Ace can be anywhere. A card can go into a space when it is one higher
-  (same suit) than the card before the space or one lower than the card after it, and any Ace can go after any
-  Queen. Nothing comes before an Ace, so a space just before one can only be filled from its left. The rows join up
+  (same suit) than the card before the space or one lower than the card after it. Any Ace can go after any
+  Queen, and into the top left space at any time, so the finished layout can start there. Nothing comes before an Ace, so a space just before one can only be filled from its left. The rows join up
   (the bottom right leads back to the top left). Finding the card is the game, so tapping a space does nothing; tap
   the card you found to move it into a space where it fits, or drag it. There is always a move. The layout is always
   9 across, as dealt, on every screen.
@@ -65,7 +65,7 @@ back. The **Rules** button beside the game button explains the current game in a
   the board if need be; the line shows for a moment as they go. Every deal can be cleared, and **Shuffle** helps
   when no pair can be joined.
 - **Pairs**: the memory game, with the farm pictures on the faces and the chosen card back on the backs. Two cards
-  that don't match turn back after a moment. Easy (8 pairs, the default), Medium (12) or Hard (18).
+  that don't match turn back after a moment; a pair that matches glows, then leaves the table, so it is clear at the end. Easy (8 pairs, the default), Medium (12) or Hard (18).
 - **Sudoku**: Easy (about 40 numbers given, the default), Medium (about 32) or Hard (about 27). Easy and Medium
   never need more than the simplest reasoning. A number pad with Erase and Notes (pencil marks); tapping a square
   lights its row, column, box and every square with the same number, clashes show in red, a number disappears from
@@ -94,7 +94,7 @@ back. The **Rules** button beside the game button explains the current game in a
 - **Each game has its own save**, so switching between games never loses any of them.
 - **Card backs**: a red barn, a tractor, a sheep, a Friesian cow, a hen and a gingham cloth, or a photo
   ("Choose a photo…" in Settings; it is cropped to the card's shape and kept on the tablet).
-- **Version**: the foot of Settings shows the version and the day it was built, e.g. "Version 1.3.0 · 12 Dec 2026",
+- **Version**: the foot of Settings shows the version and the day it was built, e.g. "Version 1.3.1 · 12 Dec 2026",
   so you can tell whether a device has picked up the latest update. The version comes from `package.json`:
   bump it when you publish a change.
 - **Shuffling**: a Fisher–Yates shuffle driven by a seeded generator (mulberry32), with a fresh random seed for

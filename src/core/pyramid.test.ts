@@ -332,27 +332,23 @@ describe('tap', () => {
     expect(next.waste[1].up).toBe(true);
   });
 
-  it('turns the waste back over and draws its first card in one go when the stock is empty', () => {
+  it('turns the waste back over into the stock when the stock is empty, in reverse and face down', () => {
     const s = build({ waste: [c(2, 'S'), c(3, 'S'), c(4, 'S')] });
     const next = tap(s, STOCK, 0)!;
-    expect(ids(next.waste)).toEqual([c(2, 'S').id]);
-    expect(next.waste[0].up).toBe(true);
-    expect(ids(next.stock)).toEqual([c(4, 'S').id, c(3, 'S').id]);
+    expect(next.waste).toEqual([]);
+    expect(ids(next.stock)).toEqual([c(4, 'S').id, c(3, 'S').id, c(2, 'S').id]);
     expect(next.stock.every((card) => !card.up)).toBe(true);
   });
 
-  it('does nothing when only one card is left to turn over', () => {
-    expect(tap(build({ waste: [c(2, 'S')] }), STOCK, 0)).toBeNull();
-  });
-
-  it('can go round again and again', () => {
-    const first = tap(build({ stock: [c(2, 'S', false), c(3, 'S', false)] }), STOCK, 0)!;
-    let s: PyramidState = first;
+  it('can recycle again and again', () => {
+    let s: PyramidState = build({ stock: [c(2, 'S', false), c(3, 'S', false)] });
     for (let round = 0; round < 3; round++) {
+      s = tap(s, STOCK, 0)!;
       s = tap(s, STOCK, 0)!;
       expect(s.stock).toEqual([]);
       s = tap(s, STOCK, 0)!;
-      expect(s).toEqual(first);
+      expect(s.waste).toEqual([]);
+      expect(s.stock).toHaveLength(2);
     }
   });
 

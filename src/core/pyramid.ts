@@ -163,16 +163,13 @@ export function move(state: PyramidState, from: PileRef, index: number, to: Pile
   return { ...next, done: [...next.done, a, b] };
 }
 
-/**
- * Draws one card from the stock. When the stock is empty the waste is turned back over and the
- * first card drawn straight away, so one tap does both. Null when that would change nothing.
- */
+/** Draws one card from the stock, or turns the waste back over when the stock is empty (the next tap draws). */
 function draw(state: PyramidState): PyramidState | null {
   if (state.stock.length > 0) {
     return drawFrom(state);
   }
-  if (state.waste.length > 1) {
-    return drawFrom({ ...state, stock: state.waste.slice().reverse().map(turnDown), waste: [] });
+  if (state.waste.length > 0) {
+    return { ...state, stock: state.waste.slice().reverse().map(turnDown), waste: [] };
   }
   return null;
 }

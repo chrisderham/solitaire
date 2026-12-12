@@ -179,6 +179,20 @@ describe('fits', () => {
     expect(fits(build({ 9: c(4, 'H'), 11: c(1, 'D') }), c(5, 'H'), 10)).toBe(true);
   });
 
+  it('lets any Ace go in the top left, whatever is next to it', () => {
+    expect(fits(build(), c(1, 'S'), 0)).toBe(true);
+    expect(fits(build({ 53: c(5, 'H'), 1: c(9, 'C') }), c(1, 'D'), 0)).toBe(true);
+    expect(fits(build({ 53: c(5, 'H') }), c(6, 'H'), 0)).toBe(true);
+    expect(fits(build({ 53: c(5, 'H') }), c(7, 'H'), 0)).toBe(false);
+    expect(fits(build(), c(2, 'S'), 0)).toBe(false);
+  });
+
+  it('only lets an Ace into the top left, not into other spaces with nothing to fit', () => {
+    expect(fits(build(), c(1, 'S'), 1)).toBe(false);
+    expect(fits(build(), c(1, 'S'), 9)).toBe(false);
+    expect(fits(build(), c(1, 'S'), 53)).toBe(false);
+  });
+
   it('never fits into an occupied cell', () => {
     const s = build({ 9: c(5, 'S'), 10: c(9, 'H') });
     expect(fits(s, c(6, 'S'), 10)).toBe(false);
@@ -310,10 +324,18 @@ describe('tap on a card', () => {
 
   it('measures the distance forwards round the end of the line', () => {
     // From cell 50: gap 5 is 9 cells forward; gap 45 is 49 cells forward (4 behind).
-    const s = build({ 50: c(1, 'H'), 4: c(12, 'D'), 44: c(12, 'S') });
+    // A card in the top left, so that space doesn't take the Ace.
+    const s = build({ 0: c(9, 'C'), 50: c(1, 'H'), 4: c(12, 'D'), 44: c(12, 'S') });
     const next = tap(s, T(50), 0)!;
     expect(next.cells[5]).toEqual(c(1, 'H'));
     expect(next.cells[45]).toBeNull();
+  });
+
+  it('sends an Ace to the top left when that is the only space it fits', () => {
+    const s0 = build({ 1: c(7, 'S'), 20: c(1, 'H'), 53: c(4, 'C') });
+    const next = tap(s0, T(20), 0)!;
+    expect(next.cells[0]).toEqual(c(1, 'H'));
+    expect(next.cells[20]).toBeNull();
   });
 
   it('returns null when the card fits nowhere', () => {

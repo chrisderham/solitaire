@@ -83,16 +83,13 @@ export function pileOf(state: KlondikeState, ref: PileRef): Pile {
   }
 }
 
-/**
- * Draws from the stock. When the stock is empty the waste is turned back over and the first draw is
- * made straight away, so one tap does both. Null when that would leave the cards as they are.
- */
+/** Draws from the stock, or turns the waste back over when the stock is empty (the next tap draws). */
 export function draw(state: KlondikeState): KlondikeState | null {
   if (state.stock.length > 0) {
     return drawFrom(state);
   }
-  if (state.waste.length > state.drawCount) {
-    return drawFrom({ ...state, stock: state.waste.slice().reverse().map(turnDown), waste: [] });
+  if (state.waste.length > 0) {
+    return { ...state, stock: state.waste.slice().reverse().map(turnDown), waste: [] };
   }
   return null;
 }

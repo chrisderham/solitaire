@@ -57,11 +57,15 @@ function wrap(index: number): number {
 /**
  * True when `card` may go into the empty cell `gap`: it follows the card on the left (any Ace after a
  * Queen), or it is one below the card on the right in the same suit. Nothing comes before an Ace, so a
- * space just before an Ace can only be filled from its left.
+ * space just before an Ace can only be filled from its left. Any Ace may also go in the top left, so the
+ * finished layout can start there.
  */
 export function fits(state: MazeState, card: Card, gap: number): boolean {
   if (gap < 0 || gap >= CELLS || state.cells[gap] !== null) {
     return false;
+  }
+  if (gap === 0 && card.rank === 1) {
+    return true;
   }
   const left = state.cells[wrap(gap - 1)];
   const right = state.cells[wrap(gap + 1)];
@@ -126,6 +130,9 @@ function tapCard(state: MazeState, position: number): MazeState | null {
     }
     if (right && follows(card, right)) {
       score++;
+    }
+    if (gap === 0 && card.rank === 1) {
+      score++; // The top left is a good home for an Ace: the layout can start there.
     }
     const distance = (gap - position + CELLS) % CELLS;
     if (score > bestScore || (score === bestScore && distance < bestDistance)) {

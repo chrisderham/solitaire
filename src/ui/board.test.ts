@@ -51,8 +51,8 @@ describe('staggerDelays', () => {
     const after = draw(state)!;
     const cards = [...after.stock, ...after.waste];
     const delays = staggerDelays(cards, layoutGame(state, 1280, 736), layoutGame(after, 1280, 736), PACE);
-    // 23 cards go back to the stock; the one drawn again was at the bottom of the waste and stays put.
-    expect(delays.size).toBe(23);
+    // All 24 cards go back to the stock.
+    expect(delays.size).toBe(24);
     expect(Math.max(...delays.values())).toBeLessThanOrEqual(480);
   });
 

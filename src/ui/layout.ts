@@ -304,9 +304,9 @@ function emptyColumnLabel(options: PlayOptions): string {
   return 'K';
 }
 
-/** Shows the turn-over mark when tapping the empty stock would turn the waste over and draw again. */
-function stockLabel(stock: Pile, waste: Pile, perDraw: number): string {
-  if (stock.length === 0 && waste.length > perDraw) {
+/** Shows the turn-over mark when tapping the empty stock would turn the waste back over. */
+function stockLabel(stock: Pile, waste: Pile, turnsOver: boolean): string {
+  if (turnsOver && stock.length === 0 && waste.length > 0) {
     return '↻';
   }
   return '';
@@ -318,7 +318,7 @@ function layoutKlondike(state: KlondikeState, width: number, height: number, opt
   const layout = emptyLayout(f.cw, f.ch, stock);
 
   placeStock(layout, state.stock, stock);
-  layout.piles.push({ ref: { kind: 'stock', index: 0 }, slot: stock, drop: null, label: stockLabel(state.stock, state.waste, state.drawCount) });
+  layout.piles.push({ ref: { kind: 'stock', index: 0 }, slot: stock, drop: null, label: stockLabel(state.stock, state.waste, true) });
 
   // Waste: with draw 3 the top three cards fan out (rightwards, or downwards in a side strip).
   const waste = f.left[1];
@@ -479,17 +479,17 @@ function fitCard(innerW: number, innerH: number, unitsW: number, unitsH: number)
 }
 
 /** The stock, waste and (Pyramid) done piles shared by the two pairing-up games. */
-/** `perDraw` is how many cards a draw turns up; TriPeaks never turns its waste over, so it passes Infinity. */
+/** `turnsOver`: the empty stock turns the waste back over (Pyramid). TriPeaks never does, so it shows no mark. */
 function placeSidePiles(
   layout: Layout,
   stock: Pile,
   waste: Pile,
   boxes: { stock: Box; waste: Box },
   grab: number,
-  perDraw: number,
+  turnsOver: boolean,
 ): void {
   placeStock(layout, stock, boxes.stock);
-  layout.piles.push({ ref: { kind: 'stock', index: 0 }, slot: boxes.stock, drop: null, label: stockLabel(stock, waste, perDraw) });
+  layout.piles.push({ ref: { kind: 'stock', index: 0 }, slot: boxes.stock, drop: null, label: stockLabel(stock, waste, turnsOver) });
   const wasteRef: PileRef = { kind: 'waste', index: 0 };
   placeStack(layout, waste, wasteRef, boxes.waste.x, boxes.waste.y, 1);
   layout.piles.push({ ref: wasteRef, slot: boxes.waste, drop: grow(boxes.waste, grab), label: '' });
@@ -552,7 +552,7 @@ function layoutPyramid(state: PyramidState, width: number, height: number): Layo
   });
 
   const grab = Math.round(cw * 0.1);
-  placeSidePiles(layout, state.stock, state.waste, { stock: stockBox, waste: wasteBox }, grab, 1);
+  placeSidePiles(layout, state.stock, state.waste, { stock: stockBox, waste: wasteBox }, grab, true);
   const doneRef: PileRef = { kind: 'done', index: 0 };
   placeStack(layout, state.done, doneRef, doneBox.x, doneBox.y, 1);
   layout.piles.push({ ref: doneRef, slot: doneBox, drop: grow(doneBox, grab), label: '' });
@@ -623,7 +623,7 @@ function layoutTriPeaks(state: TriPeaksState, width: number, height: number): La
     layout.cards.set(card.id, { x, y, z: 10 + row, up: card.up, ref: { kind: 'tableau', index: position }, index: 0 });
   });
 
-  placeSidePiles(layout, state.stock, state.waste, { stock: stockBox, waste: wasteBox }, Math.round(cw * 0.15), Infinity);
+  placeSidePiles(layout, state.stock, state.waste, { stock: stockBox, waste: wasteBox }, Math.round(cw * 0.15), false);
   return layout;
 }
 
