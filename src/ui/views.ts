@@ -1,7 +1,8 @@
-// Games without cards (Mole Hunt, Tile Paths, Pairs, Sudoku, Nonograms, Peg Solitaire) draw
-// themselves with a view of their own, laid over the card table in place of the cards. The app
-// still owns the game: every move goes through `ViewHost.play`, so undo, saving, the win screen
-// and New game work exactly as they do for the card games.
+// Games without cards (Mole Hunt, Tile Paths, Pairs, Sudoku, Nonograms, Peg Solitaire, Word Search,
+// Hay Bales) draw themselves with a view of their own, laid over the card table in place of the
+// cards. The app still owns the game: every move goes through `ViewHost.play`, so undo, saving, the
+// win screen and New game work exactly as they do for the card games. Hay Bales's falling shapes go
+// through `ViewHost.step` instead, which saves without adding to the undo history.
 
 import type { GameState } from '../core/game';
 
@@ -14,6 +15,14 @@ export interface ViewHost {
    * busy, or `action` returned null), so the view can give a little shake.
    */
   play<S extends GameState>(game: S['game'], action: (state: S) => S | null): boolean;
+  /**
+   * Hay Bales: a step that is not a move to undo, such as a shape falling one row. Replaces the
+   * state and draws it, and saves when `save` is true. False when `action` returned null or the game
+   * on the table is another one.
+   */
+  step<S extends GameState>(game: S['game'], action: (state: S) => S | null, save: boolean): boolean;
+  /** Deals a new game of the game on the table straight away, without asking. */
+  newGame(): void;
 }
 
 export interface GameView<S extends GameState> {

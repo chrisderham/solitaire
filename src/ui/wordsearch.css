@@ -1,0 +1,189 @@
+/* Word Search: a paper square of letters with coloured bands over the words found, and the list
+   under it (upright) or beside it (.beside). --size (letters across) and --cell (a letter's size)
+   are set by wordsearch-view.ts. */
+.wsearch {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.wsearch[hidden] {
+  display: none;
+}
+
+.wsearch.beside {
+  flex-direction: row;
+  gap: 16px;
+}
+
+.ws-board {
+  position: relative;
+  padding: 6px;
+  border-radius: 14px;
+  background: #fffaf0;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+.ws-bands {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: calc(var(--cell) * var(--size));
+  height: calc(var(--cell) * var(--size));
+  pointer-events: none;
+}
+
+.ws-bands line {
+  stroke-width: 0.8;
+  stroke-linecap: round;
+}
+
+.ws-found {
+  opacity: 0.55;
+}
+
+.ws-picking {
+  opacity: 0.3;
+}
+
+/* A line that isn't a word on the list shows red for a moment, then fades. */
+.ws-miss {
+  opacity: 0;
+  animation: ws-miss 700ms ease-out;
+}
+
+@keyframes ws-miss {
+  0% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.ws-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--size), var(--cell));
+  grid-auto-rows: var(--cell);
+  touch-action: none;
+  cursor: pointer;
+}
+
+.ws-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #1d2a20;
+  font-size: calc(var(--cell) * 0.58);
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* The first letter tapped, waiting for its last letter. */
+.ws-cell.ws-tapped {
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 3px #3a74a8;
+}
+
+/* ---- The list ---- */
+
+.ws-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(var(--cell) * var(--size) + 12px);
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #fffaf0;
+  color: #1d2a20;
+}
+
+.wsearch.beside .ws-side {
+  width: 220px;
+  max-width: none;
+  max-height: calc(100% - 4px);
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+.ws-title {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.ws-list {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 4px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wsearch.beside .ws-list {
+  grid-template-columns: 1fr;
+}
+
+.ws-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+}
+
+.ws-list li i {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.ws-list li.found {
+  color: #8a8270;
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.ws-list li.found i {
+  opacity: 1;
+}
+
+.ws-count {
+  font-size: 17px;
+  font-weight: 600;
+  color: #5a4a35;
+}
+
+/* A short screen held sideways (a phone): smaller list. */
+@media (max-height: 500px) {
+  .ws-title {
+    font-size: 17px;
+  }
+
+  .ws-list li {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-miss {
+    animation-duration: 1ms;
+  }
+}

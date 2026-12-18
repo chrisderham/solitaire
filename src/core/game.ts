@@ -1,6 +1,7 @@
 // One interface over every game, so the screen code never needs to know which rules are in play.
 
 import { DEFAULT_PLAY, type Pile, type PileRef, type PlayOptions } from './cards';
+import type { BalesState } from './bales';
 import * as freecell from './freecell';
 import * as golf from './golf';
 import * as klondike from './klondike';
@@ -15,6 +16,7 @@ import * as pyramid from './pyramid';
 import * as spider from './spider';
 import * as sudoku from './sudoku';
 import * as tripeaks from './tripeaks';
+import * as wordsearch from './wordsearch';
 import * as yukon from './yukon';
 import type { FreeCellState } from './freecell';
 import type { GolfState } from './golf';
@@ -30,6 +32,7 @@ import type { PyramidState } from './pyramid';
 import type { SpiderState } from './spider';
 import type { SudokuState } from './sudoku';
 import type { TriPeaksState } from './tripeaks';
+import type { WordSearchState } from './wordsearch';
 import type { YukonState } from './yukon';
 
 /** In the order they are listed in the game picker. */
@@ -47,8 +50,10 @@ export const GAME_IDS = [
   'pairs',
   'sudoku',
   'nonogram',
+  'wordsearch',
   'mines',
   'peg',
+  'bales',
 ] as const;
 export type GameId = (typeof GAME_IDS)[number];
 export type GameState =
@@ -66,14 +71,16 @@ export type GameState =
   | PairsState
   | SudokuState
   | NonogramState
-  | PegState;
+  | PegState
+  | WordSearchState
+  | BalesState;
 
 /** The game picker's sections, in order. Every game is in exactly one. */
 export type GameGroup = 'cards' | 'tiles' | 'puzzles';
 export const GAME_GROUPS: Record<GameGroup, readonly GameId[]> = {
   cards: ['klondike', 'spider', 'freecell', 'yukon', 'pyramid', 'tripeaks', 'golf', 'maze'],
   tiles: ['mahjong', 'paths', 'pairs'],
-  puzzles: ['sudoku', 'nonogram', 'mines', 'peg'],
+  puzzles: ['sudoku', 'nonogram', 'wordsearch', 'mines', 'peg', 'bales'],
 };
 
 export interface Rules<S extends GameState> {
@@ -260,6 +267,11 @@ const pegRules = viewRules<PegState>('peg', peg.isWon, {
   deadEnd: (state) => !peg.isWon(state) && !peg.hasMoves(state),
 });
 
+const wordSearchRules = viewRules<WordSearchState>('wordsearch', wordsearch.isWon);
+
+/** Hay Bales has no winning: it goes on until the loft is full, and the view shows the score. */
+const balesRules = viewRules<BalesState>('bales', () => false);
+
 export function rulesFor(state: GameState, options: PlayOptions = DEFAULT_PLAY): Rules<GameState> {
   let rules: unknown;
   switch (state.game) {
@@ -307,6 +319,12 @@ export function rulesFor(state: GameState, options: PlayOptions = DEFAULT_PLAY):
       break;
     case 'peg':
       rules = pegRules;
+      break;
+    case 'wordsearch':
+      rules = wordSearchRules;
+      break;
+    case 'bales':
+      rules = balesRules;
       break;
   }
   return rules as Rules<GameState>;

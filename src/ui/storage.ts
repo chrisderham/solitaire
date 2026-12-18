@@ -122,6 +122,36 @@ export function saveSettings(settings: Settings): void {
   write(SETTINGS_KEY, JSON.stringify(settings));
 }
 
+const BEST_KEY = `${PREFIX}best`;
+
+/** The best score kept for a game and level (Hay Bales), or 0. */
+export function loadBest(id: GameId, level: string): number {
+  try {
+    const all: unknown = JSON.parse(read(BEST_KEY) ?? '{}');
+    const best = (all as Record<string, unknown>)[`${id}:${level}`];
+    if (typeof best === 'number' && Number.isFinite(best) && best > 0) {
+      return best;
+    }
+  } catch {
+    // A damaged record is the same as none.
+  }
+  return 0;
+}
+
+export function saveBest(id: GameId, level: string, score: number): void {
+  let all: Record<string, unknown> = {};
+  try {
+    const stored: unknown = JSON.parse(read(BEST_KEY) ?? '{}');
+    if (typeof stored === 'object' && stored !== null && !Array.isArray(stored)) {
+      all = stored as Record<string, unknown>;
+    }
+  } catch {
+    // Start again from nothing.
+  }
+  all[`${id}:${level}`] = score;
+  write(BEST_KEY, JSON.stringify(all));
+}
+
 function gameKey(id: GameId): string {
   return `${PREFIX}game:${id}`;
 }

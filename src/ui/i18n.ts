@@ -4,6 +4,7 @@
 import type { Suit } from '../core/cards';
 import type { GameId } from '../core/game';
 import type { BackId } from './backs';
+import { BALES_WORDS } from './words/bales';
 import { MAZE_WORDS } from './words/maze';
 import { NONOGRAM_WORDS } from './words/nonogram';
 import { PAIRS_WORDS } from './words/pairs';
@@ -11,6 +12,7 @@ import { PATHS_WORDS } from './words/paths';
 import { PEG_WORDS } from './words/peg';
 import { SUDOKU_WORDS } from './words/sudoku';
 import type { GameWords } from './words/types';
+import { WORD_SEARCH_WORDS } from './words/wordsearch';
 
 export const LANGUAGES = ['en', 'pt-BR', 'it', 'ro', 'fr'] as const;
 export type Language = (typeof LANGUAGES)[number];
@@ -32,6 +34,8 @@ export const WORD_BOOKS = {
   sudoku: SUDOKU_WORDS,
   nonogram: NONOGRAM_WORDS,
   peg: PEG_WORDS,
+  wordsearch: WORD_SEARCH_WORDS,
+  bales: BALES_WORDS,
 } as const satisfies Partial<Record<GameId, Readonly<Record<Language, GameWords>>>>;
 export type BookGame = keyof typeof WORD_BOOKS;
 

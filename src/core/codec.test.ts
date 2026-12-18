@@ -10,6 +10,9 @@ import { CELLS, newMaze, tap as tapMaze, type MazeState } from './maze';
 import { newPyramid, tap as tapPyramid } from './pyramid';
 import { newTriPeaks, tap as tapTriPeaks } from './tripeaks';
 import { newYukon } from './yukon';
+import { drop, land, newBales, shift } from './bales';
+import { cellsOf, find, newWordSearch } from './wordsearch';
+import { WORD_BANKS } from './wordsearch-words';
 import { DUG, FLAGGED, MOLE, dig as digMines, fieldFor, newMines, toggleFlag as flagMines, type MinesState } from './mines';
 
 /** A mid-game Klondike: a few draws and every tap that happens to be legal. */
@@ -528,5 +531,51 @@ describe('Mole Hunt saves', () => {
     const data = loose(newMines(5, 'easy'));
     data.h = 3;
     expect(() => decodeState(data)).toThrow();
+  });
+});
+
+describe('Word Search and Hay Bales saves', () => {
+  function wordSearchPlayed() {
+    const state = newWordSearch(21, 'medium', WORD_BANKS.fr);
+    const cells = cellsOf(state.size, state.words[1]);
+    return find(state, cells[cells.length - 1], cells[0])!;
+  }
+
+  function balesPlayed() {
+    let state = newBales(22, 'hard');
+    for (let i = 0; i < 6; i++) {
+      state = land(drop(shift(state, -1) ?? state));
+    }
+    return state;
+  }
+
+  it('round-trips a word search with a word found, in its title and words', () => {
+    const state = wordSearchPlayed();
+    const saved = JSON.parse(JSON.stringify(encodeState(state))) as Record<string, unknown>;
+    expect(saved.g).toBe('w');
+    expect(decodeState(saved)).toEqual(state);
+  });
+
+  it('rejects a word search whose letters no longer spell its words', () => {
+    const saved = JSON.parse(JSON.stringify(encodeState(wordSearchPlayed()))) as { l: string; w: string };
+    const [word, start] = saved.w.split(',')[0].split(':');
+    const at = Number(start);
+    const swap = word[0] === 'Q' ? 'X' : 'Q';
+    saved.l = saved.l.slice(0, at) + swap + saved.l.slice(at + 1);
+    expect(() => decodeState(saved)).toThrow();
+  });
+
+  it('round-trips Hay Bales with bales in the loft', () => {
+    const state = balesPlayed();
+    expect(state.board).not.toBe('.'.repeat(state.board.length));
+    const saved = JSON.parse(JSON.stringify(encodeState(state))) as Record<string, unknown>;
+    expect(saved.g).toBe('b');
+    expect(decodeState(saved)).toEqual(state);
+  });
+
+  it('rejects Hay Bales with a damaged loft', () => {
+    const saved = JSON.parse(JSON.stringify(encodeState(balesPlayed()))) as { b: string };
+    saved.b = saved.b.slice(1);
+    expect(() => decodeState(saved)).toThrow();
   });
 });

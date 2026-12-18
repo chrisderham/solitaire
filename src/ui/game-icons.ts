@@ -136,6 +136,49 @@ function pegArt(): string {
   return `<path d="${board}" fill="#c98d4b" stroke="#8a5a2b" stroke-width="1.2"/>${holes}`;
 }
 
+/** A square of letters with two words found: HEN across, and LAMB along the bottom. */
+function wordSearchArt(): string {
+  const rows = ['COWS', 'HENA', 'PIGT', 'LAMB'];
+  let letters = '';
+  rows.forEach((row, r) => {
+    [...row].forEach((letter, c) => {
+      letters += `<text x="${17 + c * 10}" y="${20.5 + r * 10}">${letter}</text>`;
+    });
+  });
+  return (
+    `<rect x="9" y="9" width="46" height="46" rx="5" fill="${PAPER}"/>` +
+    '<path d="M17 27H37" stroke="#f2c14e" stroke-width="8" stroke-linecap="round"/>' +
+    '<path d="M17 47H47" stroke="#9ccc65" stroke-width="8" stroke-linecap="round"/>' +
+    `<g font-family="system-ui, sans-serif" font-size="9.5" font-weight="800" fill="${INK}" text-anchor="middle">${letters}</g>`
+  );
+}
+
+/** One square bale: its colour and two bands of twine. */
+function bale(x: number, y: number, colour: string): string {
+  return (
+    `<rect x="${x}" y="${y}" width="9.4" height="9.4" rx="1.6" fill="${colour}"/>` +
+    `<path d="M${x + 2.8} ${y}v9.4M${x + 6.6} ${y}v9.4" stroke="#5a3a1c" stroke-opacity="0.6" stroke-width="1"/>`
+  );
+}
+
+/** A loft with two rows of bales and a shape coming down into the gap. */
+function balesArt(): string {
+  const gold = '#dcb04a';
+  const red = '#b8412f';
+  const green = '#7ea54d';
+  const blue = '#5b84b1';
+  let out = `<rect x="6" y="6" width="52" height="52" rx="4" fill="#3e2a1a"/>`;
+  [7, 17, 27, 47].forEach((x, i) => {
+    out += bale(x, 47, [gold, red, green, gold][i]);
+  });
+  [7, 17, 47].forEach((x, i) => {
+    out += bale(x, 37, [blue, blue, red][i]);
+  });
+  // The falling shape: three across with one hanging below, about to fill the gaps.
+  out += bale(27, 17, green) + bale(37, 17, green) + bale(37, 27, green) + bale(37, 37, green);
+  return out;
+}
+
 const ART: Record<GameId, () => string> = {
   klondike: () =>
     card(5, 12, 17, 23, 'spade') +
@@ -215,6 +258,8 @@ const ART: Record<GameId, () => string> = {
     `<g transform="translate(6 6) scale(2.15)">${MOLE}</g>` +
     `<path d="M51 7V24" stroke="${PAPER}" stroke-width="2" stroke-linecap="round"/><path d="M52 7.5 60 11 52 14.5Z" fill="#d84a3a"/>`,
   peg: pegArt,
+  wordsearch: wordSearchArt,
+  bales: balesArt,
 };
 
 function groupOf(id: GameId): GameGroup {

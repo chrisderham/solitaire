@@ -1,6 +1,7 @@
 // The games that draw themselves (no cards): how to deal one, its levels, how it turns with the
 // screen, and its view. The app looks games up here instead of knowing each one.
 
+import { LEVELS as BALES_LEVELS, newBales, type BalesLevel, type BalesState } from '../core/bales';
 import type { GameId, GameState } from '../core/game';
 import { LEVELS as MINES_LEVELS, newMines, turned as turnedMines, type MinesLevel, type MinesState } from '../core/mines';
 import { LEVELS as NONOGRAM_LEVELS, newNonogram, type NonogramLevel, type NonogramState } from '../core/nonogram';
@@ -8,7 +9,10 @@ import { LEVELS as PAIRS_LEVELS, newPairs, type PairsLevel, type PairsState } fr
 import { LEVELS as PATHS_LEVELS, newPaths, turned as turnedPaths, type PathsLevel, type PathsState } from '../core/paths';
 import { LEVELS as PEG_LEVELS, newPeg, type PegLevel, type PegState } from '../core/peg';
 import { LEVELS as SUDOKU_LEVELS, newSudoku, type SudokuLevel, type SudokuState } from '../core/sudoku';
-import { WORD_BOOKS, t, wordsOf, type BookGame, type Language } from './i18n';
+import { LEVELS as WORD_SEARCH_LEVELS, newWordSearch, type WordSearchLevel, type WordSearchState } from '../core/wordsearch';
+import { WORD_BANKS } from '../core/wordsearch-words';
+import { BalesView } from './bales-view';
+import { WORD_BOOKS, currentLanguage, t, wordsOf, type BookGame, type Language } from './i18n';
 import { MinesView } from './mines-view';
 import { NonogramView } from './nonogram-view';
 import { PairsView } from './pairs-view';
@@ -16,6 +20,7 @@ import { PathsView } from './paths-view';
 import { PegView } from './peg-view';
 import { SudokuView } from './sudoku-view';
 import type { GameView, ViewHost } from './views';
+import { WordSearchView } from './wordsearch-view';
 import type { GameWords } from './words/types';
 
 export interface OwnGame<S extends GameState> {
@@ -25,6 +30,8 @@ export interface OwnGame<S extends GameState> {
   fresh(seed: number, level: string, upright: boolean): S;
   /** The same untouched game turned for the screen, or null if it doesn't change. */
   turned?(state: S, upright: boolean): S | null;
+  /** Hay Bales keeps no undo history, so it says itself whether a game is under way. */
+  started?(state: S): boolean;
   view(table: HTMLElement, host: ViewHost): GameView<S>;
 }
 
@@ -73,11 +80,34 @@ const peg: OwnGame<PegState> = {
   view: (table, host) => new PegView(table, host),
 };
 
-export const OWN_GAMES = { mines, paths, pairs, sudoku, nonogram, peg } as const;
+/** The hidden words come in the language in use when the game is dealt, and stay in it. */
+const wordsearch: OwnGame<WordSearchState> = {
+  levels: WORD_SEARCH_LEVELS,
+  fresh: (seed, level) => newWordSearch(seed, pick<WordSearchLevel>(WORD_SEARCH_LEVELS, level), WORD_BANKS[currentLanguage()]),
+  view: (table, host) => new WordSearchView(table, host),
+};
+
+const bales: OwnGame<BalesState> = {
+  levels: BALES_LEVELS,
+  fresh: (seed, level) => newBales(seed, pick<BalesLevel>(BALES_LEVELS, level)),
+  started: (state) => state.count > 0 && !state.over,
+  view: (table, host) => new BalesView(table, host),
+};
+
+export const OWN_GAMES = { mines, paths, pairs, sudoku, nonogram, wordsearch, peg, bales } as const;
 export type OwnGameId = keyof typeof OWN_GAMES;
 
 export function isOwnGame(id: GameId): id is OwnGameId {
   return id in OWN_GAMES;
+}
+
+/** True when a game that keeps no undo history (Hay Bales) is under way. */
+export function playedOn(state: GameState): boolean {
+  if (!isOwnGame(state.game)) {
+    return false;
+  }
+  const own = OWN_GAMES[state.game] as { started?(state: GameState): boolean };
+  return own.started?.(state) ?? false;
 }
 
 /** A level's name in the current language. */

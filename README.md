@@ -1,6 +1,6 @@
 # Farmhouse Solitaire
 
-Eight card patience games, three tile games and four puzzles for one particular player: no adverts, no pop-ups she can get stuck in,
+Eight card patience games, three tile games and six puzzles for one particular player: no adverts, no pop-ups she can get stuck in,
 no network calls, and nothing an accidental press can lose. It is an installable web app (PWA): it
 installs from Chrome on the tablet, opens full screen, works offline and updates itself.
 It speaks English, Brazilian Portuguese, Italian, Romanian and French, and plays gentle sounds (which can be
@@ -76,7 +76,18 @@ back. The **Rules** button beside the game button explains the current game in a
   colour.
 - **Peg Solitaire**: the English 33-hole board. Tap a peg (its landing holes light up), then a lit hole, or drag it
   there. One peg left wins, and in the middle is the perfect finish. When no jumps are left a banner offers Undo.
-- **Levels** (Mole Hunt, Pairs, Sudoku, Nonograms): chosen in the game picker or in Settings. A new level starts
+- **Word Search**: farm-themed words hidden in a square of letters, in the language in use when the game is dealt
+  (eight themes in each of the five languages, words that need no accents). Drag along a word, or tap its first
+  letter and then its last; a found word gets a coloured band and is crossed off the list. Easy (8 × 8, 6 words,
+  across and down, the default), Medium (10 × 10, 8 words, adds diagonals) or Hard (12 × 12, 10 words, any
+  direction, backwards too). Every word appears exactly once.
+- **Hay Bales**: a falling-block game with a farm look. Shapes of four bales drop into a wooden loft; Left, Right,
+  Turn and Down buttons (big, at the thumbs when sideways, in a row underneath when upright; arrow keys and Space on
+  a computer). A full row flashes and is carted away. Every 10 rows the bales fall a little faster; the loft filling
+  up ends the game, with the best score kept for each level. It starts paused (Play), and pauses itself whenever a
+  sheet opens or the app is put away. Easy (slow, the default), Medium or Hard (fast). No Undo, and no win: it goes
+  on until the loft is full. The falling steps are saved without going into the undo history (`ViewHost.step`).
+- **Levels** (Mole Hunt, Pairs, Sudoku, Nonograms, Word Search, Hay Bales): chosen in the game picker or in Settings. A new level starts
   with the next new game, or at once if the game hasn't been touched yet.
 - **Sounds**: a soft tock for a move, a swish for dealing, undoing and turning cards over, a low bump for a move
   that isn't allowed, and a little tune for a win. Made in code (`src/ui/sound.ts`), so there are no sound files.
@@ -94,7 +105,7 @@ back. The **Rules** button beside the game button explains the current game in a
 - **Each game has its own save**, so switching between games never loses any of them.
 - **Card backs**: a red barn, a tractor, a sheep, a Friesian cow, a hen and a gingham cloth, or a photo
   ("Choose a photo…" in Settings; it is cropped to the card's shape and kept on the tablet).
-- **Version**: the foot of Settings shows the version and the day it was built, e.g. "Version 1.3.1 · 12 Dec 2026",
+- **Version**: the foot of Settings shows the version and the day it was built, e.g. "Version 1.4.0 · 18 Dec 2026",
   so you can tell whether a device has picked up the latest update. The version comes from `package.json`:
   bump it when you publish a change.
 - **Shuffling**: a Fisher–Yates shuffle driven by a seeded generator (mulberry32), with a fresh random seed for
@@ -116,7 +127,8 @@ npm run icons      # regenerate the PNG icons from public/barn-icon.svg
 The rules are pure functions in `src/core` (state in, new state out) with seeded deals for tests.
 `src/core/game.ts` gives every game the same `Rules` shape, so the app treats them all alike.
 Everything on screen lives in `src/ui`: translations in `i18n.ts`, Mahjong tile pictures in `tiles.ts`.
-The games without cards (Mole Hunt, Tile Paths, Pairs, Sudoku, Nonograms, Peg Solitaire) each draw themselves with
+The games without cards (Mole Hunt, Tile Paths, Pairs, Sudoku, Nonograms, Peg Solitaire, Word Search, Hay Bales)
+each draw themselves with
 their own view (`src/ui/<game>-view.ts`, contract in `src/ui/views.ts`) in place of the cards, and keep their own
 words in `src/ui/words/<game>.ts`; `src/ui/own-games.ts` lists them. Undo, saving, New game, the banners and the
 win screen are shared with the card games. The game picker's pictures are drawn in `src/ui/game-icons.ts`.

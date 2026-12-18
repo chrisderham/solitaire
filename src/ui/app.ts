@@ -16,7 +16,7 @@ import { BACK_DESIGNS, backUrl, photoToBack, svgUrl, type BackId } from './backs
 import { Board, MOVE_MS, type ShowOptions } from './board';
 import { gameIcon } from './game-icons';
 import { bestMahjongShape } from './layout';
-import { OWN_GAMES, deadEndText, isOwnGame, levelLabel, type OwnGameId } from './own-games';
+import { OWN_GAMES, deadEndText, isOwnGame, levelLabel, playedOn, type OwnGameId } from './own-games';
 import { isUpright, type GameView } from './views';
 import { LANGUAGES, currentLanguage, setLanguage, t, translatePage, type Language } from './i18n';
 import { rulesText } from './rules';
@@ -85,7 +85,12 @@ export class App {
       tapSlot: (ref) => this.onTapSlot(ref),
       drop: (from, index, targets) => this.onDrop(from, index, targets),
     });
-    const host = { busy, play: <S extends GameState>(game: S['game'], action: (state: S) => S | null) => this.play(game, action) };
+    const host = {
+      busy,
+      play: <S extends GameState>(game: S['game'], action: (state: S) => S | null) => this.play(game, action),
+      step: <S extends GameState>(game: S['game'], action: (state: S) => S | null, save: boolean) => this.step(game, action, save),
+      newGame: () => this.newGame(),
+    };
     for (const id of Object.keys(OWN_GAMES) as OwnGameId[]) {
       const own = OWN_GAMES[id] as unknown as { view(table: HTMLElement, host: unknown): GameView<GameState> };
       this.views.set(id, own.view(byId('board'), host));
@@ -172,7 +177,9 @@ export class App {
       case 'pairs':
       case 'sudoku':
       case 'nonogram':
+      case 'wordsearch':
       case 'peg':
+      case 'bales':
         return OWN_GAMES[id].fresh(seed, this.levelOf(id), isUpright(byId('board')));
     }
   }
@@ -220,6 +227,24 @@ export class App {
     return true;
   }
 
+  /** A step from a game that draws itself that is not a move to undo (Hay Bales's falling shapes). */
+  private step<S extends GameState>(game: S['game'], action: (state: S) => S | null, save: boolean): boolean {
+    const saved = this.current;
+    if (saved.state.game !== game) {
+      return false;
+    }
+    const next = action(saved.state as S);
+    if (!next) {
+      return false;
+    }
+    saved.state = next;
+    this.draw(next, { instant: true });
+    if (save) {
+      this.save();
+    }
+    return true;
+  }
+
   private switchTo(id: GameId): void {
     if (this.animating) {
       return;
@@ -257,7 +282,7 @@ export class App {
 
   /** An untouched game at a level other than the one chosen since: it is dealt again at the new level. */
   private atOldLevel(id: GameId, saved: SavedGame): boolean {
-    if (!isOwnGame(id) || saved.history.length > 0) {
+    if (!isOwnGame(id) || saved.history.length > 0 || playedOn(saved.state)) {
       return false;
     }
     const level = (saved.state as { level?: string }).level;
@@ -560,12 +585,12 @@ export class App {
       let moved = false;
       if (inMemory) {
         state = inMemory.state;
-        moved = inMemory.history.length > 0;
+        moved = inMemory.history.length > 0 || playedOn(inMemory.state);
       } else {
         const peek = peekGame(id);
         if (peek) {
           state = peek.state;
-          moved = peek.moved;
+          moved = peek.moved || playedOn(peek.state);
         }
       }
       if (state && moved && !this.rules(state).isWon(state)) {

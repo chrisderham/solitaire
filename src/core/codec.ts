@@ -1,6 +1,7 @@
 // Compact save format. A card is stored as one number, id * 2 + (face up ? 1 : 0), so a Spider
 // position takes about 500 characters and hundreds of undo steps fit easily in localStorage.
 
+import { decodeBales, encodeBales } from './bales';
 import { CARDS_IN_DECK, standardCard, type Card, type Pile } from './cards';
 import type { FreeCellState } from './freecell';
 import type { GameState } from './game';
@@ -17,6 +18,7 @@ import type { PyramidState } from './pyramid';
 import { decodeSudoku, encodeSudoku } from './sudoku';
 import { spiderCard, CARDS_IN_SPIDER, type ColumnCount, type SpiderState, type SuitCount } from './spider';
 import type { TriPeaksState } from './tripeaks';
+import { decodeWordSearch, encodeWordSearch } from './wordsearch';
 import type { YukonState } from './yukon';
 
 interface EncodedKlondike {
@@ -113,10 +115,10 @@ interface EncodedMines {
 
 /**
  * The games that save themselves (each module's encodeX / decodeX): Tile Paths 'h', Pairs 'r',
- * Sudoku 'u', Nonograms 'g', Peg Solitaire 'e'.
+ * Sudoku 'u', Nonograms 'g', Peg Solitaire 'e', Word Search 'w', Hay Bales 'b'.
  */
 interface EncodedOwn {
-  g: 'h' | 'r' | 'u' | 'g' | 'e';
+  g: 'h' | 'r' | 'u' | 'g' | 'e' | 'w' | 'b';
   seed: number;
   [key: string]: unknown;
 }
@@ -281,6 +283,10 @@ export function encodeState(state: GameState): EncodedState {
       return { ...encodeNonogram(state), g: 'g', seed: state.seed };
     case 'peg':
       return { ...encodePeg(state), g: 'e', seed: state.seed };
+    case 'wordsearch':
+      return { ...encodeWordSearch(state), g: 'w', seed: state.seed };
+    case 'bales':
+      return { ...encodeBales(state), g: 'b', seed: state.seed };
   }
 }
 
@@ -506,6 +512,12 @@ export function decodeState(data: unknown): GameState {
   }
   if (raw.g === 'e') {
     return decodePeg(raw, seed);
+  }
+  if (raw.g === 'w') {
+    return decodeWordSearch(raw, seed);
+  }
+  if (raw.g === 'b') {
+    return decodeBales(raw, seed);
   }
 
   throw new Error('Saved game is of an unknown kind');
