@@ -599,6 +599,10 @@ export class SheepdogView implements GameView<SheepdogState> {
     });
     this.drawnLine = line;
     this.drawnSteps = state.steps;
+    // The last glide is over, so the dog has reached any sheep it was going for. The next step's clock fires
+    // the moment that glide ends and usually beats its last frame, so show the next sheep here rather than
+    // leaving it to that frame: otherwise the eaten sheep can stay on the field for several more steps.
+    this.showLoose();
     this.looseTarget = state.sheep;
     window.cancelAnimationFrame(this.frame);
     this.frame = 0;
@@ -638,26 +642,34 @@ export class SheepdogView implements GameView<SheepdogState> {
     this.glides.forEach((glide, i) => {
       this.put(this.sprites[i], onField(glide.x + glide.dx * t), onField(glide.y + glide.dy * t));
     });
-    if (t >= 1 && this.looseShown !== this.looseTarget) {
-      this.looseShown = this.looseTarget;
-      this.looseEl.hidden = this.looseShown < 0;
-      // While the dog runs, a new sheep grows in on its square. The picture inside is scaled, not the
-      // sprite: the sprite is placed by a transform, and scaling it would draw the sheep in from the
-      // field's top left corner.
-      const picture = this.looseEl.firstElementChild as SVGElement | null;
-      const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      if (this.looseShown >= 0 && this.running && !calm) {
-        picture?.animate?.(
-          [
-            { scale: '0.2', opacity: 0 },
-            { scale: '1', opacity: 1 },
-          ],
-          { duration: 260, easing: 'ease-out' },
-        );
-      }
+    if (t >= 1) {
+      this.showLoose();
     }
     if (this.looseShown >= 0) {
       this.put(this.looseEl, this.looseShown % SIZE, Math.floor(this.looseShown / SIZE));
+    }
+  }
+
+  /** Moves the loose sheep to where the game says it is now, if it isn't there yet. */
+  private showLoose(): void {
+    if (this.looseShown === this.looseTarget) {
+      return;
+    }
+    this.looseShown = this.looseTarget;
+    this.looseEl.hidden = this.looseShown < 0;
+    // While the dog runs, a new sheep grows in on its square. The picture inside is scaled, not the
+    // sprite: the sprite is placed by a transform, and scaling it would draw the sheep in from the
+    // field's top left corner.
+    const picture = this.looseEl.firstElementChild as SVGElement | null;
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (this.looseShown >= 0 && this.running && !calm) {
+      picture?.animate?.(
+        [
+          { scale: '0.2', opacity: 0 },
+          { scale: '1', opacity: 1 },
+        ],
+        { duration: 260, easing: 'ease-out' },
+      );
     }
   }
 
