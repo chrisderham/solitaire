@@ -17,8 +17,8 @@ export default defineConfig({
   },
   plugins: [
     VitePWA({
-      // New versions install in the background and take over the next time the app is opened
-      // (src/ui/updates.ts also reloads quietly while the app is hidden). Nothing ever prompts her.
+      // New versions install in the background and take over at once; src/ui/updates.ts looks for one
+      // whenever the app comes back to the screen and reloads quietly when it's safe. Nothing ever prompts her.
       registerType: 'autoUpdate',
       injectRegister: 'script-defer',
       // Everything in dist is precached by globPatterns below, icons included.
@@ -27,7 +27,7 @@ export default defineConfig({
         id: './',
         name: 'Farmhouse Solitaire',
         short_name: 'Solitaire',
-        description: 'Card patience games, Mahjong patience, Tile Paths, Pairs, Sudoku, Nonograms, Mole Hunt and Peg Solitaire. No adverts, no pop-ups.',
+        description: 'Card patience games, Mahjong patience, Tile Paths, Pairs, Sudoku, Nonograms, Word Search, Mole Hunt, Peg Solitaire and Hay Bales. No adverts, no pop-ups.',
         start_url: './',
         scope: './',
         display: 'standalone',

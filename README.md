@@ -105,7 +105,7 @@ back. The **Rules** button beside the game button explains the current game in a
 - **Each game has its own save**, so switching between games never loses any of them.
 - **Card backs**: a red barn, a tractor, a sheep, a Friesian cow, a hen and a gingham cloth, or a photo
   ("Choose a photo…" in Settings; it is cropped to the card's shape and kept on the tablet).
-- **Version**: the foot of Settings shows the version and the day it was built, e.g. "Version 1.4.0 · 18 Dec 2026",
+- **Version**: the foot of Settings shows the version and the day it was built, e.g. "Version 1.4.1 · 19 Dec 2026",
   so you can tell whether a device has picked up the latest update. The version comes from `package.json`:
   bump it when you publish a change.
 - **Shuffling**: a Fisher–Yates shuffle driven by a seeded generator (mulberry32), with a fresh random seed for
@@ -162,9 +162,12 @@ straight from this PC without git.
 4. Put the icon where her old game used to be, and uninstall or hide the old app so she doesn't open
    it by habit.
 
-**Updates:** deploy a new build and the tablet fetches it in the background the next time the app starts
-with an internet connection. It switches over quietly when she next puts the app away, and her game carries on
-where it was.
+**Updates:** deploy a new build and the tablet picks it up by itself, with an internet connection. Android keeps
+an installed app waiting in the background, so tapping the icon often just brings back the same page and the browser
+never looks for a new version; `src/ui/updates.ts` looks each time the app comes back to the screen (at most once a
+minute) and hourly while it stays open. A new version downloads in a second or two. If she hasn't touched anything
+since opening the app, it reloads straight away (a quick blink); otherwise it waits until she next puts the app away.
+Either way her game carries on where it was.
 
 ## Worth tuning once she's tried it
 
