@@ -54,5 +54,8 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts'],
     environment: 'node',
+    // Some tests play hundreds of games. They take 2 to 4 seconds here but went over the default 5 on GitHub's
+    // slower build machine, which stopped a deploy, so every test gets longer before it counts as stuck.
+    testTimeout: 30000,
   },
 });
