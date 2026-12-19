@@ -21,6 +21,7 @@ import * as spider from './spider';
 import * as sudoku from './sudoku';
 import * as tractor from './tractor';
 import * as tripeaks from './tripeaks';
+import * as veg from './veg';
 import * as wordsearch from './wordsearch';
 import * as yukon from './yukon';
 import type { DotsState } from './dots';
@@ -43,6 +44,7 @@ import type { SpiderState } from './spider';
 import type { SudokuState } from './sudoku';
 import type { TractorState } from './tractor';
 import type { TriPeaksState } from './tripeaks';
+import type { VegState } from './veg';
 import type { WordSearchState } from './wordsearch';
 import type { YukonState } from './yukon';
 
@@ -71,6 +73,7 @@ export const GAME_IDS = [
   'reversi',
   'dots',
   'morris',
+  'veg',
 ] as const;
 export type GameId = (typeof GAME_IDS)[number];
 export type GameState =
@@ -96,16 +99,19 @@ export type GameState =
   | FourRowState
   | ReversiState
   | DotsState
-  | MorrisState;
+  | MorrisState
+  | VegState;
 
 /** The game picker's sections, in order. Every game is in exactly one. */
 export type GameGroup = 'cards' | 'tiles' | 'puzzles' | 'board';
 export const GAME_GROUPS: Record<GameGroup, readonly GameId[]> = {
   cards: ['klondike', 'spider', 'freecell', 'yukon', 'pyramid', 'tripeaks', 'golf', 'maze'],
-  tiles: ['mahjong', 'paths', 'pairs'],
+  tiles: ['mahjong', 'paths', 'pairs', 'veg'],
   puzzles: ['sudoku', 'nonogram', 'wordsearch', 'mines', 'peg', 'tractor', 'bales', 'sheepdog'],
   board: ['fourrow', 'reversi', 'dots', 'morris'],
 };
+
+export type SettleSound = 'place' | 'flip' | 'pop' | 'burst';
 
 export interface Rules<S extends GameState> {
   readonly id: GameId;
@@ -130,8 +136,11 @@ export interface Rules<S extends GameState> {
   stuck?(state: S): boolean;
   /** Mahjong: rearranges what is left so that it can still be cleared. */
   shuffle?(state: S, seed: number): S;
-  /** The sound of each automatic step: a card put down (the default), or cards turning over (Pairs). */
-  settleSound?: 'place' | 'flip';
+  /**
+   * The sound of each automatic step: a card put down (the default), cards turning over (Pairs), or,
+   * worked out from the step itself, a pop or a bang (Veg Patch's lines and explosions; null is silent).
+   */
+  settleSound?: SettleSound | ((state: S) => SettleSound | null);
   /** Mole Hunt and Peg Solitaire: the game can't go on (a mole dug up, no jumps left), so offer Undo. */
   deadEnd?(state: S): boolean;
 }
@@ -332,6 +341,17 @@ const morrisRules = viewRules<MorrisState>('morris', morris.isWon, {
   deadEnd: morris.deadEnd,
 });
 
+/**
+ * Veg Patch: a swap that makes a line is the move; the clearing, falling and any further lines are
+ * the automatic steps that follow, each shown in turn, and Undo takes back the lot.
+ */
+const vegRules = viewRules<VegState>('veg', veg.isWon, {
+  settle: veg.settle,
+  settlePace: { first: 230, between: 300 },
+  settleSound: veg.stepSound,
+  deadEnd: veg.deadEnd,
+});
+
 /** True when a board game against the computer ended in a draw (the banner says so). */
 export function isDraw(state: GameState): boolean {
   switch (state.game) {
@@ -419,6 +439,9 @@ export function rulesFor(state: GameState, options: PlayOptions = DEFAULT_PLAY):
       break;
     case 'morris':
       rules = morrisRules;
+      break;
+    case 'veg':
+      rules = vegRules;
       break;
   }
   return rules as Rules<GameState>;

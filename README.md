@@ -1,6 +1,6 @@
 # Farmhouse Solitaire
 
-Eight card patience games, three tile games, eight puzzles and four board games against the computer for one particular player: no adverts, no pop-ups she can get stuck in,
+Eight card patience games, four tile games, eight puzzles and four board games against the computer for one particular player: no adverts, no pop-ups she can get stuck in,
 no network calls, and nothing an accidental press can lose. It is an installable web app (PWA): it
 installs from Chrome on the tablet, opens full screen, works offline and updates itself.
 It speaks English, Brazilian Portuguese, Italian, Romanian and French, and plays gentle sounds (which can be
@@ -66,6 +66,15 @@ back. The **Rules** button beside the game button explains the current game in a
   when no pair can be joined.
 - **Pairs**: the memory game, with the farm pictures on the faces and the chosen card back on the backs. Two cards
   that don't match turn back after a moment; a pair that matches glows, then leaves the table, so it is clear at the end. Easy (8 pairs, the default), Medium (12) or Hard (18).
+- **Veg Patch**: a farm match-3. Swap two neighbouring vegetables on an 8 × 8 patch (tap one, then the other, or
+  slide one onto its neighbour) to make a line of three or more of the same; a swap that makes no line slides back.
+  Lines are picked and everything above drops, with new vegetables falling in from the top. A line of four bursts
+  the squares all round it, and five or more make a bigger bang (two squares out). Lines made by the falling
+  vegetables count double, then triple, and so on. Reach 2,500 points within the moves: Easy (5 vegetables, 25
+  moves, the default), Medium (6, 25) or Hard (7, 30), chosen from thousands of simulated games so that Easy is
+  nearly always won. After six seconds without a touch a swap that works gives a wiggle; with no swap left the patch
+  shuffles itself; out of moves, a banner offers Undo or New game. The clearing and falling are the rules' automatic
+  steps (`Rules.settle`), so each is seen in turn and Undo takes back the swap with all that followed.
 - **Sudoku**: Easy (about 40 numbers given, the default), Medium (about 32) or Hard (about 27). Easy and Medium
   never need more than the simplest reasoning. A number pad with Erase and Notes (pencil marks); tapping a square
   lights its row, column, box and every square with the same number, clashes show in red, a number disappears from
@@ -117,7 +126,7 @@ back. The **Rules** button beside the game button explains the current game in a
     lines; three in a line is a mill, which takes one of the computer's pieces (not one in a mill, unless all are). With
     three pieces left a side may jump anywhere. Fewer than three pieces, or no move, loses; 50 moves with nothing taken
     is a draw.
-- **Levels** (Mole Hunt, Pairs, Sudoku, Nonograms, Word Search, Tractor Jam, Hay Bales, Sheepdog and the board games): chosen in the game picker or in Settings. A new level starts
+- **Levels** (Mole Hunt, Pairs, Veg Patch, Sudoku, Nonograms, Word Search, Tractor Jam, Hay Bales, Sheepdog and the board games): chosen in the game picker or in Settings. A new level starts
   with the next new game, or at once if the game hasn't been touched yet.
 - **Sounds**: a soft tock for a move, a swish for dealing, undoing and turning cards over, a low bump for a move
   that isn't allowed, and a little tune for a win. Made in code (`src/ui/sound.ts`), so there are no sound files.
@@ -135,7 +144,7 @@ back. The **Rules** button beside the game button explains the current game in a
 - **Each game has its own save**, so switching between games never loses any of them.
 - **Card backs**: a red barn, a tractor, a sheep, a Friesian cow, a hen and a gingham cloth, or a photo
   ("Choose a photo…" in Settings; it is cropped to the card's shape and kept on the tablet).
-- **Version**: the foot of Settings shows the version and the day it was built, e.g. "Version 1.5.0 · 19 Dec 2026",
+- **Version**: the foot of Settings shows the version and the day it was built, e.g. "Version 1.6.0 · 19 Dec 2026",
   so you can tell whether a device has picked up the latest update. The version comes from `package.json`:
   bump it when you publish a change.
 - **Shuffling**: a Fisher–Yates shuffle driven by a seeded generator (mulberry32), with a fresh random seed for
@@ -157,7 +166,7 @@ npm run icons      # regenerate the PNG icons from public/barn-icon.svg
 The rules are pure functions in `src/core` (state in, new state out) with seeded deals for tests.
 `src/core/game.ts` gives every game the same `Rules` shape, so the app treats them all alike.
 Everything on screen lives in `src/ui`: translations in `i18n.ts`, Mahjong tile pictures in `tiles.ts`.
-The games without cards (Mole Hunt, Tile Paths, Pairs, Sudoku, Nonograms, Peg Solitaire, Word Search, Tractor Jam,
+The games without cards (Mole Hunt, Tile Paths, Pairs, Veg Patch, Sudoku, Nonograms, Peg Solitaire, Word Search, Tractor Jam,
 Hay Bales, Sheepdog, Four in a Row, Reversi, Dots and Boxes, Nine Men's Morris) each draw themselves with
 their own view (`src/ui/<game>-view.ts`, contract in `src/ui/views.ts`) in place of the cards, and keep their own
 words in `src/ui/words/<game>.ts`; `src/ui/own-games.ts` lists them. Undo, saving, New game, the banners and the

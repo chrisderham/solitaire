@@ -15,6 +15,7 @@ import { LEVELS as REVERSI_LEVELS, newReversi, type ReversiLevel, type ReversiSt
 import { LEVELS as SHEEPDOG_LEVELS, newSheepdog, type SheepdogLevel, type SheepdogState } from '../core/sheepdog';
 import { LEVELS as SUDOKU_LEVELS, newSudoku, type SudokuLevel, type SudokuState } from '../core/sudoku';
 import { LEVELS as TRACTOR_LEVELS, newTractor, type TractorLevel, type TractorState } from '../core/tractor';
+import { LEVELS as VEG_LEVELS, newVeg, type VegLevel, type VegState } from '../core/veg';
 import { LEVELS as WORD_SEARCH_LEVELS, newWordSearch, type WordSearchLevel, type WordSearchState } from '../core/wordsearch';
 import { WORD_BANKS } from '../core/wordsearch-words';
 import { BalesView } from './bales-view';
@@ -31,6 +32,7 @@ import { ReversiView } from './reversi-view';
 import { SheepdogView } from './sheepdog-view';
 import { SudokuView } from './sudoku-view';
 import { TractorView } from './tractor-view';
+import { VegView } from './veg-view';
 import type { GameView, ViewHost } from './views';
 import { WordSearchView } from './wordsearch-view';
 import type { GameWords } from './words/types';
@@ -112,6 +114,12 @@ const tractor: OwnGame<TractorState> = {
   view: (table, host) => new TractorView(table, host),
 };
 
+const veg: OwnGame<VegState> = {
+  levels: VEG_LEVELS,
+  fresh: (seed, level) => newVeg(seed, pick<VegLevel>(VEG_LEVELS, level)),
+  view: (table, host) => new VegView(table, host),
+};
+
 const sheepdog: OwnGame<SheepdogState> = {
   levels: SHEEPDOG_LEVELS,
   fresh: (seed, level) => newSheepdog(seed, pick<SheepdogLevel>(SHEEPDOG_LEVELS, level)),
@@ -147,6 +155,7 @@ export const OWN_GAMES = {
   mines,
   paths,
   pairs,
+  veg,
   sudoku,
   nonogram,
   wordsearch,

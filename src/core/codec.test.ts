@@ -20,6 +20,7 @@ import { drop as dropFourRow, newFourRow, settle as settleFourRow } from './four
 import { legalMoves, newReversi, place, settle as settleReversi } from './reversi';
 import { addRail, newDots, settle as settleDots } from './dots';
 import { newMorris, placeAt, settle as settleMorris } from './morris';
+import { newVeg, possibleMove, settle as settleVeg, swap as swapVeg } from './veg';
 
 /** A mid-game Klondike: a few draws and every tap that happens to be legal. */
 function midGameKlondike(): KlondikeState {
@@ -581,6 +582,47 @@ describe('Word Search and Hay Bales saves', () => {
 
   it('rejects Hay Bales with a damaged loft', () => {
     const saved = JSON.parse(JSON.stringify(encodeState(balesPlayed()))) as { b: string };
+    saved.b = saved.b.slice(1);
+    expect(() => decodeState(saved)).toThrow();
+  });
+});
+
+describe('Veg Patch saves', () => {
+  function vegPlayed() {
+    let state = newVeg(23, 'medium');
+    const [a, b] = possibleMove(state)!;
+    state = swapVeg(state, a, b)!;
+    for (let i = 0; i < 2; i++) {
+      state = settleVeg(state) ?? state;
+    }
+    return state;
+  }
+
+  it('round-trips a fresh game', () => {
+    const state = newVeg(24, 'hard');
+    const saved = JSON.parse(JSON.stringify(encodeState(state))) as Record<string, unknown>;
+    expect(saved.g).toBe('q');
+    expect(decodeState(saved)).toEqual(state);
+  });
+
+  it('round-trips a game after a swap and a couple of steps, in what the bed and score are', () => {
+    const state = vegPlayed();
+    expect(state.score).toBeGreaterThan(0);
+    const saved = JSON.parse(JSON.stringify(encodeState(state))) as Record<string, unknown>;
+    expect(saved.g).toBe('q');
+    const back = decodeState(saved) as typeof state;
+    expect(back.game).toBe('veg');
+    expect(back.board).toEqual(state.board);
+    expect(back.phase).toBe(state.phase);
+    expect(back.score).toBe(state.score);
+    expect(back.movesLeft).toBe(state.movesLeft);
+    expect(back.chain).toBe(state.chain);
+    expect(back.spawned).toBe(state.spawned);
+    expect(encodeState(back)).toEqual(encodeState(state));
+  });
+
+  it('rejects Veg Patch with a damaged bed', () => {
+    const saved = JSON.parse(JSON.stringify(encodeState(vegPlayed()))) as { b: string };
     saved.b = saved.b.slice(1);
     expect(() => decodeState(saved)).toThrow();
   });

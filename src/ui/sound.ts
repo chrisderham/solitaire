@@ -1,8 +1,9 @@
 // Gentle sounds, made on the spot with the Web Audio API, so there are no sound files to download.
 // Kept quiet and short: a soft tock for a move, a swish for turning cards over or dealing, a low
-// bump for a move that isn't allowed, and a little tune for a win. Switched off in Settings.
+// bump for a move that isn't allowed, a little tune for a win, and Veg Patch's pop (a line picked) and
+// soft bang (a line that explodes). Switched off in Settings.
 
-export type SoundName = 'place' | 'flip' | 'deal' | 'nope' | 'win';
+export type SoundName = 'place' | 'flip' | 'deal' | 'nope' | 'win' | 'pop' | 'burst';
 
 /** Overall loudness, 0 to 1. Every sound is well below this. */
 const VOLUME = 0.4;
@@ -119,6 +120,15 @@ export function playSound(name: SoundName): void {
     case 'win':
       WIN_NOTES.forEach((note, i) => tone(a, i * 0.13, 0.45, 0.22, note, note, 'triangle'));
       tone(a, WIN_NOTES.length * 0.13, 0.9, 0.18, WIN_NOTES[3], WIN_NOTES[3], 'sine');
+      break;
+    case 'pop':
+      tone(a, 0, 0.09, 0.26, 520, 980, 'sine');
+      tone(a, 0.035, 0.08, 0.16, 880, 1320, 'sine');
+      break;
+    case 'burst':
+      swish(a, 0, 0.32, 0.42, 700);
+      tone(a, 0, 0.26, 0.38, 180, 55, 'sine');
+      tone(a, 0.02, 0.1, 0.2, 620, 1100, 'sine');
       break;
   }
 }

@@ -17,6 +17,7 @@ import { REVERSI_WORDS } from './words/reversi';
 import { SHEEPDOG_WORDS } from './words/sheepdog';
 import { SUDOKU_WORDS } from './words/sudoku';
 import { TRACTOR_WORDS } from './words/tractor';
+import { VEG_WORDS } from './words/veg';
 import type { GameWords } from './words/types';
 import { WORD_SEARCH_WORDS } from './words/wordsearch';
 
@@ -43,6 +44,7 @@ export const WORD_BOOKS = {
   wordsearch: WORD_SEARCH_WORDS,
   bales: BALES_WORDS,
   tractor: TRACTOR_WORDS,
+  veg: VEG_WORDS,
   sheepdog: SHEEPDOG_WORDS,
   fourrow: FOUR_ROW_WORDS,
   reversi: REVERSI_WORDS,

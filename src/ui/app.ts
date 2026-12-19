@@ -33,6 +33,15 @@ const SHEET_GUARD_MS = 450;
 const WIN_GUARD_MS = 1500;
 /** Default pace of automatic steps (Klondike, FreeCell and Yukon finishing by themselves). */
 const SETTLE_PACE = { first: MOVE_MS, between: 110 };
+
+/** The sound of an automatic step: the game's own choice for that step (none at all is allowed), or a card put down. */
+function settleSoundOf(rules: Rules<GameState>, step: GameState): SoundName | null {
+  const sound = rules.settleSound;
+  if (typeof sound === 'function') {
+    return sound(step);
+  }
+  return sound ?? 'place';
+}
 /** Below this width the game picker shows its list and a game's details one at a time. */
 const NARROW_PICKER = '(max-width: 720px)';
 
@@ -186,6 +195,7 @@ export class App {
       case 'reversi':
       case 'dots':
       case 'morris':
+      case 'veg':
         return OWN_GAMES[id].fresh(seed, this.levelOf(id), isUpright(byId('board')));
     }
   }
@@ -343,7 +353,10 @@ export class App {
       while (next) {
         game.state = next;
         this.draw(next);
-        playSound(rules.settleSound ?? 'place');
+        const sound = settleSoundOf(rules, next);
+        if (sound) {
+          playSound(sound);
+        }
         this.save();
         next = rules.settle(next);
         if (next) {
@@ -406,7 +419,8 @@ export class App {
     }
     this.lostEl.hidden = !deadEnd;
     const boardGameOver = deadEnd && GAME_GROUPS.board.includes(state.game);
-    byId('lost-new-btn').hidden = !boardGameOver;
+    // Veg Patch out of moves: Undo to try the last swap another way, or start again.
+    byId('lost-new-btn').hidden = !(boardGameOver || (deadEnd && state.game === 'veg'));
     this.lostEl.classList.toggle('at-top', boardGameOver);
     if (boardGameOver) {
       this.lostEl.style.top = `${byId('board').getBoundingClientRect().top + 10}px`;

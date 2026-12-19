@@ -24,6 +24,7 @@ import { decodeSudoku, encodeSudoku } from './sudoku';
 import { spiderCard, CARDS_IN_SPIDER, type ColumnCount, type SpiderState, type SuitCount } from './spider';
 import { decodeTractor, encodeTractor } from './tractor';
 import type { TriPeaksState } from './tripeaks';
+import { decodeVeg, encodeVeg } from './veg';
 import { decodeWordSearch, encodeWordSearch } from './wordsearch';
 import type { YukonState } from './yukon';
 
@@ -122,10 +123,10 @@ interface EncodedMines {
 /**
  * The games that save themselves (each module's encodeX / decodeX): Tile Paths 'h', Pairs 'r',
  * Sudoku 'u', Nonograms 'g', Peg Solitaire 'e', Word Search 'w', Hay Bales 'b', Tractor Jam 'j',
- * Sheepdog 'd', Four in a Row 'c', Reversi 'v', Dots and Boxes 'x', Nine Men's Morris 'l'.
+ * Sheepdog 'd', Four in a Row 'c', Reversi 'v', Dots and Boxes 'x', Nine Men's Morris 'l', Veg Patch 'q'.
  */
 interface EncodedOwn {
-  g: 'h' | 'r' | 'u' | 'g' | 'e' | 'w' | 'b' | 'j' | 'd' | 'c' | 'v' | 'x' | 'l';
+  g: 'h' | 'r' | 'u' | 'g' | 'e' | 'w' | 'b' | 'j' | 'd' | 'c' | 'v' | 'x' | 'l' | 'q';
   seed: number;
   [key: string]: unknown;
 }
@@ -306,6 +307,8 @@ export function encodeState(state: GameState): EncodedState {
       return { ...encodeDots(state), g: 'x', seed: state.seed };
     case 'morris':
       return { ...encodeMorris(state), g: 'l', seed: state.seed };
+    case 'veg':
+      return { ...encodeVeg(state), g: 'q', seed: state.seed };
   }
 }
 
@@ -555,6 +558,9 @@ export function decodeState(data: unknown): GameState {
   }
   if (raw.g === 'l') {
     return decodeMorris(raw, seed);
+  }
+  if (raw.g === 'q') {
+    return decodeVeg(raw, seed);
   }
 
   throw new Error('Saved game is of an unknown kind');

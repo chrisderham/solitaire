@@ -8,6 +8,7 @@ import { morrisArt } from './icons/morris';
 import { reversiArt } from './icons/reversi';
 import { sheepdogArt } from './icons/sheepdog';
 import { tractorArt } from './icons/tractor';
+import { vegArt } from './icons/veg';
 
 const INK = '#1d2a20';
 const PAPER = '#fffdf6';
@@ -268,6 +269,7 @@ const ART: Record<GameId, () => string> = {
   wordsearch: wordSearchArt,
   bales: balesArt,
   tractor: tractorArt,
+  veg: vegArt,
   sheepdog: sheepdogArt,
   fourrow: fourRowArt,
   reversi: reversiArt,

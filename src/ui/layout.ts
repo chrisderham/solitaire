@@ -744,6 +744,7 @@ export function layoutGame(state: GameState, width: number, height: number, opti
     case 'peg':
     case 'bales':
     case 'tractor':
+    case 'veg':
     case 'sheepdog':
     case 'fourrow':
     case 'reversi':
