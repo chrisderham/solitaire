@@ -1,9 +1,11 @@
 // Sheepdog: draws the field, the dog and the sheep, runs the clock that makes the dog run, and turns the
 // arrow buttons, the keys and a swipe into turns. The rules are in src/core/sheepdog.ts. Every step goes
-// through ViewHost.step, so the game is saved without filling the undo history.
+// through ViewHost.step, so the game is saved without filling the undo history. While the dog runs, the
+// dog and the sheep glide from square to square over the time a step lasts, rather than jumping.
 
 import {
   SIZE,
+  neighbour,
   step,
   stepMs,
   turn,
@@ -59,6 +61,36 @@ const ICONS: Record<Dir, string> = {
 };
 
 const ANGLE: Record<Dir, number> = { right: 0, down: 90, left: 180, up: 270 };
+
+/** One step each way, in squares across and down. */
+const STEP: Record<Dir, readonly [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+
+/** How a sprite of the line moves during the step being drawn: from square (x, y), (dx, dy) squares by the end. */
+interface Glide {
+  readonly x: number;
+  readonly y: number;
+  readonly dx: number;
+  readonly dy: number;
+}
+
+/** A sprite standing still on `square`. */
+function still(square: number): Glide {
+  return { x: square % SIZE, y: Math.floor(square / SIZE), dx: 0, dy: 0 };
+}
+
+/**
+ * Keeps a gliding position on the field. On Easy the dog runs through the hedge: past half a square off
+ * one edge, it is drawn coming in at the other (the field clips whatever hangs over its edges).
+ */
+function onField(at: number): number {
+  if (at > SIZE - 0.5) {
+    return at - SIZE;
+  }
+  if (at < -0.5) {
+    return at + SIZE;
+  }
+  return at;
+}
 
 /** The collie seen from above, its head to the right (the sprite is turned by CSS). */
 const DOG_SVG =
@@ -124,8 +156,24 @@ export class SheepdogView implements GameView<SheepdogState> {
   private readonly coverEl: HTMLElement;
   private readonly scoreEl: HTMLElement;
   private readonly pauseBtn: HTMLButtonElement;
-  /** The dog and sheep drawn on the field, in the order of the line, and the loose sheep last. */
+  /** The dog and the sheep that follow it, in the order of the line. */
   private readonly sprites: HTMLElement[] = [];
+  /** The loose sheep, drawn apart from the line so it never slides across the field. */
+  private readonly looseEl: HTMLElement;
+  /** How each sprite of the line moves during the step being drawn. */
+  private glides: Glide[] = [];
+  /** When that step began (performance.now()) and how long it lasts; 0 when everything stands still. */
+  private glideStart = 0;
+  private glideMs = 0;
+  private frame = 0;
+  /** The line last drawn, to tell one step on from a redraw. */
+  private drawnLine: readonly number[] = [];
+  private drawnSteps = -1;
+  /** The square the loose sheep is drawn on, and the one it moves to once the dog has reached it. */
+  private looseShown = -1;
+  private looseTarget = -1;
+  /** The size of a square in pixels, as size() last set it. */
+  private cellPx = 0;
   private state: SheepdogState | null = null;
   private running = false;
   private cover: Cover = 'start';
@@ -159,6 +207,13 @@ export class SheepdogView implements GameView<SheepdogState> {
     this.coverEl = this.el.querySelector('.sheepdog-cover') as HTMLElement;
     this.scoreEl = this.el.querySelector('.sheepdog-score') as HTMLElement;
     this.pauseBtn = this.el.querySelector('.sheepdog-pause') as HTMLButtonElement;
+    this.looseEl = document.createElement('div');
+    this.looseEl.className = 'sheepdog-sprite';
+    this.looseEl.dataset.kind = 'loose';
+    this.looseEl.innerHTML = SHEEP_SVG;
+    this.looseEl.hidden = true;
+    this.turnTo(this.looseEl, 'down');
+    this.fieldEl.appendChild(this.looseEl);
 
     // The card table listens for drags too; nothing here should reach it.
     for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'click'] as const) {
@@ -227,6 +282,8 @@ export class SheepdogView implements GameView<SheepdogState> {
       return;
     }
     this.stop();
+    window.cancelAnimationFrame(this.frame);
+    this.frame = 0;
     this.el.hidden = true;
     this.state = null;
   }
@@ -293,7 +350,12 @@ export class SheepdogView implements GameView<SheepdogState> {
     if (!this.running || !this.state) {
       return;
     }
-    this.timer = window.setTimeout(() => this.tick(), stepMs(this.state));
+    // While the line glides, the next step comes when this glide ends.
+    let wait = stepMs(this.state);
+    if (this.glideMs > 0) {
+      wait = Math.max(0, this.glideStart + this.glideMs - performance.now());
+    }
+    this.timer = window.setTimeout(() => this.tick(), wait);
   }
 
   private tick(): void {
@@ -454,7 +516,8 @@ export class SheepdogView implements GameView<SheepdogState> {
     }
     const sideways = table.clientWidth >= table.clientHeight;
     this.el.classList.toggle('sideways', sideways);
-    this.el.style.setProperty('--cell', `${fitSheepdog(table.clientWidth, table.clientHeight, sideways)}px`);
+    this.cellPx = fitSheepdog(table.clientWidth, table.clientHeight, sideways);
+    this.el.style.setProperty('--cell', `${this.cellPx}px`);
   }
 
   private draw(): void {
@@ -482,58 +545,142 @@ export class SheepdogView implements GameView<SheepdogState> {
     this.drawCover(state);
   }
 
-  /** One sprite per square of the line, and one more for the loose sheep; only what changed is touched. */
+  /**
+   * One sprite per square of the line. When the state is one step on from the last one drawn and the dog
+   * is running, each sprite glides from its old square to its new one over the time the step lasts, so the
+   * line flows instead of jumping a square at a time. Otherwise (start, pause, game over) everything stands
+   * still where the state says.
+   */
   private drawField(state: SheepdogState): void {
-    const wanted = state.line.length + 1;
-    while (this.sprites.length < wanted) {
+    const line = state.line;
+    // The same state again while the dog runs (a redraw for some other reason): let the glide carry on.
+    if (this.running && line === this.drawnLine) {
+      this.paint(performance.now());
+      return;
+    }
+    while (this.sprites.length < line.length) {
       const sprite = document.createElement('div');
       sprite.className = 'sheepdog-sprite';
+      if (this.sprites.length === 0) {
+        sprite.dataset.kind = 'dog';
+        sprite.innerHTML = DOG_SVG;
+      } else {
+        sprite.dataset.kind = 'sheep';
+        sprite.innerHTML = SHEEP_SVG;
+      }
       this.fieldEl.appendChild(sprite);
       this.sprites.push(sprite);
     }
-    while (this.sprites.length > wanted) {
+    while (this.sprites.length > line.length) {
       this.sprites.pop()!.remove();
     }
-    state.line.forEach((square, i) => {
-      let kind = 'sheep';
-      let dir: Dir;
-      if (i === 0) {
-        kind = 'dog';
-        dir = state.dir;
-      } else {
-        dir = dirBetween(square, state.line[i - 1]);
+    const before = this.drawnLine;
+    const oneStep = this.running && state.steps === this.drawnSteps + 1;
+    const wrap = state.level === 'easy';
+    this.glides = line.map((square, i) => {
+      let facing: Dir = state.dir;
+      if (i > 0) {
+        facing = dirBetween(square, line[i - 1]);
       }
-      this.place(this.sprites[i], kind, square, dir);
+      let glide = still(square);
+      if (oneStep && i < before.length) {
+        const way = dirBetween(before[i], square);
+        if (neighbour(before[i], way, wrap) === square) {
+          const [dx, dy] = STEP[way];
+          glide = { ...still(before[i]), dx, dy };
+          // A sheep faces the way it is going; it turns at the corner as it sets off along the next side.
+          if (i > 0) {
+            facing = way;
+          }
+        }
+      }
+      this.turnTo(this.sprites[i], facing);
+      return glide;
     });
-    const loose = this.sprites[state.line.length];
-    loose.hidden = state.sheep < 0;
-    if (state.sheep >= 0) {
-      this.place(loose, 'loose', state.sheep, 'down');
+    this.drawnLine = line;
+    this.drawnSteps = state.steps;
+    this.looseTarget = state.sheep;
+    window.cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    const now = performance.now();
+    // A step's clock rarely fires exactly on time. Begin this glide where the last one ended, not now, so
+    // the line doesn't pause for a moment on every square.
+    const due = this.glideStart + this.glideMs;
+    let glideMs = 0;
+    if (oneStep) {
+      glideMs = stepMs(state);
+    }
+    this.glideStart = now;
+    if (glideMs > 0 && this.glideMs > 0 && now >= due && now - due < glideMs / 2) {
+      this.glideStart = due;
+    }
+    this.glideMs = glideMs;
+    this.paint(now);
+    if (this.glideMs > 0) {
+      const run = (now: number): void => {
+        this.paint(now);
+        this.frame = 0;
+        if (now - this.glideStart < this.glideMs) {
+          this.frame = window.requestAnimationFrame(run);
+        }
+      };
+      this.frame = window.requestAnimationFrame(run);
     }
     this.sprites[0].classList.toggle('crashed', state.over);
   }
 
-  private place(sprite: HTMLElement, kind: string, square: number, dir: Dir): void {
-    if (sprite.dataset.kind !== kind) {
-      sprite.dataset.kind = kind;
-      if (kind === 'dog') {
-        sprite.innerHTML = DOG_SVG;
-      } else {
-        sprite.innerHTML = SHEEP_SVG;
+  /** Draws every sprite where it is at `now` along its glide. The loose sheep moves once the dog has reached it. */
+  private paint(now: number): void {
+    let t = 1;
+    if (this.glideMs > 0) {
+      t = Math.min(1, Math.max(0, (now - this.glideStart) / this.glideMs));
+    }
+    this.glides.forEach((glide, i) => {
+      this.put(this.sprites[i], onField(glide.x + glide.dx * t), onField(glide.y + glide.dy * t));
+    });
+    if (t >= 1 && this.looseShown !== this.looseTarget) {
+      this.looseShown = this.looseTarget;
+      this.looseEl.hidden = this.looseShown < 0;
+      // While the dog runs, a new sheep grows in on its square. The picture inside is scaled, not the
+      // sprite: the sprite is placed by a transform, and scaling it would draw the sheep in from the
+      // field's top left corner.
+      const picture = this.looseEl.firstElementChild as SVGElement | null;
+      const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if (this.looseShown >= 0 && this.running && !calm) {
+        picture?.animate?.(
+          [
+            { scale: '0.2', opacity: 0 },
+            { scale: '1', opacity: 1 },
+          ],
+          { duration: 260, easing: 'ease-out' },
+        );
       }
     }
-    const left = `calc(var(--cell) * ${square % SIZE})`;
-    const top = `calc(var(--cell) * ${Math.floor(square / SIZE)})`;
-    if (sprite.style.left !== left) {
-      sprite.style.left = left;
+    if (this.looseShown >= 0) {
+      this.put(this.looseEl, this.looseShown % SIZE, Math.floor(this.looseShown / SIZE));
     }
-    if (sprite.style.top !== top) {
-      sprite.style.top = top;
-    }
-    const turned = `rotate(${ANGLE[dir]}deg)`;
+  }
+
+  /** Puts a sprite at column `x`, row `y` (in squares, not always whole ones). */
+  private put(sprite: HTMLElement, x: number, y: number): void {
+    sprite.style.transform = `translate(${(x * this.cellPx).toFixed(2)}px, ${(y * this.cellPx).toFixed(2)}px)`;
+  }
+
+  /** Turns a sprite to face `dir` the short way round, so CSS can ease the turn. */
+  private turnTo(sprite: HTMLElement, dir: Dir): void {
     const svg = sprite.firstElementChild as SVGElement | null;
-    if (svg && svg.style.transform !== turned) {
-      svg.style.transform = turned;
+    if (!svg) {
+      return;
+    }
+    let angle = ANGLE[dir];
+    const was = sprite.dataset.angle;
+    if (was !== undefined) {
+      const current = Number(was);
+      angle = current + ((((ANGLE[dir] - current) % 360) + 540) % 360) - 180;
+    }
+    if (String(angle) !== was) {
+      sprite.dataset.angle = String(angle);
+      svg.style.transform = `rotate(${angle}deg)`;
     }
   }
 
@@ -554,7 +701,11 @@ export class SheepdogView implements GameView<SheepdogState> {
     } else if (this.cover === 'paused') {
       title.textContent = words.paused;
     } else {
+      // The dog stopped at the edge facing out: it ran into the fence (there is none on Easy).
       title.textContent = words.over;
+      if (neighbour(state.line[0], state.dir, state.level === 'easy') < 0) {
+        title.textContent = words.fence;
+      }
       play.textContent = words.playAgain;
     }
   }

@@ -17,8 +17,10 @@ export interface SheepdogWords extends GameWords {
   /** Over the field before the game starts. */
   start: string;
   paused: string;
-  /** Over the field when the dog has run into the line or the fence. */
+  /** Over the field when the dog has run into its own line. */
   over: string;
+  /** Over the field when the dog has run into the fence (Medium and Hard). */
+  fence: string;
   newBest: string;
   playAgain: string;
   /** The field's name for screen readers. */
@@ -50,6 +52,7 @@ export const SHEEPDOG_WORDS: Record<Language, SheepdogWords> = {
     start: 'Ready when you are',
     paused: 'Paused',
     over: 'The line got tangled!',
+    fence: 'The dog ran into the fence!',
     newBest: 'A new best!',
     playAgain: 'Play again',
     field: 'Sheep field',
@@ -78,6 +81,7 @@ export const SHEEPDOG_WORDS: Record<Language, SheepdogWords> = {
     start: 'Pronto quando você quiser',
     paused: 'Em pausa',
     over: 'A fila se embaraçou!',
+    fence: 'O cão bateu na cerca!',
     newBest: 'Um novo recorde!',
     playAgain: 'Jogar de novo',
     field: 'Campo das ovelhas',
@@ -106,6 +110,7 @@ export const SHEEPDOG_WORDS: Record<Language, SheepdogWords> = {
     start: 'Pronti quando vuoi',
     paused: 'In pausa',
     over: 'La fila si è ingarbugliata!',
+    fence: 'Il cane è andato contro lo steccato!',
     newBest: 'Un nuovo record!',
     playAgain: 'Gioca ancora',
     field: 'Prato delle pecore',
@@ -134,6 +139,7 @@ export const SHEEPDOG_WORDS: Record<Language, SheepdogWords> = {
     start: 'Gata când vrei tu',
     paused: 'Pauză',
     over: 'Șirul s-a încurcat!',
+    fence: 'Câinele a intrat în gard!',
     newBest: 'Un record nou!',
     playAgain: 'Joacă din nou',
     field: 'Câmpul cu oi',
@@ -162,6 +168,7 @@ export const SHEEPDOG_WORDS: Record<Language, SheepdogWords> = {
     start: 'Prêt quand vous voulez',
     paused: 'En pause',
     over: 'La file s’est emmêlée !',
+    fence: 'Le chien s’est heurté à la clôture !',
     newBest: 'Un nouveau record !',
     playAgain: 'Rejouer',
     field: 'Pré des moutons',

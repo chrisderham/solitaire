@@ -139,22 +139,28 @@
   background: repeating-linear-gradient(90deg, #8cbc58 0 var(--cell), #7fb04d var(--cell) calc(var(--cell) * 2));
 }
 
+/* Placed by a transform from the top left corner, which sheepdog-view.ts moves smoothly while the dog runs. */
 .sheepdog-sprite {
   position: absolute;
+  left: 0;
+  top: 0;
   width: var(--cell);
   height: var(--cell);
   pointer-events: none;
+  will-change: transform;
 }
 
 .sheepdog-sprite[hidden] {
   display: none;
 }
 
+/* The dog and the sheep turn smoothly at a corner rather than snapping round. */
 .sheepdog-sprite svg {
   display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
+  transition: transform 120ms ease-out;
 }
 
 .sheepdog-sprite[data-kind='dog'] {
@@ -374,5 +380,9 @@
 @media (prefers-reduced-motion: reduce) {
   .sheepdog-sprite.crashed {
     animation-duration: 1ms;
+  }
+
+  .sheepdog-sprite svg {
+    transition: none;
   }
 }
