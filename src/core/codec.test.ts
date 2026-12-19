@@ -19,7 +19,17 @@ import { newSheepdog, step as stepSheepdog, turn as turnSheepdog } from './sheep
 import { drop as dropFourRow, newFourRow, settle as settleFourRow } from './fourrow';
 import { legalMoves, newReversi, place, settle as settleReversi } from './reversi';
 import { addRail, newDots, settle as settleDots } from './dots';
+import {
+  draw as drawDominoes,
+  endsFor as endsForDominoes,
+  mustDraw as mustDrawDominoes,
+  newDominoes,
+  play as playDominoes,
+  playable as playableDominoes,
+  settle as settleDominoes,
+} from './dominoes';
 import { newMorris, placeAt, settle as settleMorris } from './morris';
+import { newNoughts, place as placeNoughts, settle as settleNoughts } from './noughts';
 import {
   legalMoves as legalBackgammon,
   move as moveBackgammon,
@@ -712,6 +722,39 @@ describe('Tractor Jam, Sheepdog and the board games saves', () => {
     midTurn = settleBackgammon(midTurn)!;
     expect(midTurn.turn).toBe('c');
     roundTrip(midTurn, 'i');
+  });
+
+  it('round-trips Noughts and Crosses, with a two-letter save code', () => {
+    const start = newNoughts(40, 'hard');
+    roundTrip(start, 'nc');
+    const crossed = placeNoughts(start, 4)!;
+    roundTrip(crossed, 'nc');
+    const state = settleAll(crossed, settleNoughts);
+    expect(state.turn).toBe('player');
+    roundTrip(state, 'nc');
+  });
+
+  it('round-trips Dominoes through several turns, drawing included', () => {
+    let state = newDominoes(41, 'hard');
+    roundTrip(state, 'do');
+    let drew = false;
+    for (let turn = 0; turn < 6 && state.turn === 'player'; turn++) {
+      while (mustDrawDominoes(state)) {
+        state = drawDominoes(state)!;
+        drew = true;
+        roundTrip(state, 'do');
+      }
+      const tiles = playableDominoes(state);
+      if (tiles.length === 0) {
+        break;
+      }
+      state = playDominoes(state, tiles[0], endsForDominoes(state, tiles[0])[0])!;
+      roundTrip(state, 'do');
+      state = settleAll(state, settleDominoes);
+      roundTrip(state, 'do');
+    }
+    expect(state.line.length).toBeGreaterThan(4);
+    expect(drew || state.yard.length === 14).toBe(true);
   });
 
   it('rejects a board game save of another kind of board', () => {

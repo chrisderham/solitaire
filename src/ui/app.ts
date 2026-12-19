@@ -197,6 +197,8 @@ export class App {
       case 'dots':
       case 'morris':
       case 'backgammon':
+      case 'noughts':
+      case 'dominoes':
       case 'veg':
         return OWN_GAMES[id].fresh(seed, this.levelOf(id), isUpright(byId('board')));
     }
@@ -608,8 +610,6 @@ export class App {
     byId('game-list').querySelector('.chosen')?.scrollIntoView({ block: 'nearest' });
   }
 
-  /** Games that have been started and not finished. */
-  private gamesInProgress(): Set<GameId> {
   /**
    * Each sheet adds a history entry (so Back closes it), and a refresh keeps that entry. So open the
    * same sheet again, on the same game in the picker, rather than show the table under an entry that
@@ -639,6 +639,8 @@ export class App {
     }
   }
 
+  /** Games that have been started and not finished. */
+  private gamesInProgress(): Set<GameId> {
     const started = new Set<GameId>();
     for (const id of GAME_IDS) {
       const inMemory = this.games.get(id);

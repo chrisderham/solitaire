@@ -4,6 +4,7 @@
 import { decodeBackgammon, encodeBackgammon } from './backgammon';
 import { decodeBales, encodeBales } from './bales';
 import { CARDS_IN_DECK, standardCard, type Card, type Pile } from './cards';
+import { decodeDominoes, encodeDominoes } from './dominoes';
 import { decodeDots, encodeDots } from './dots';
 import { decodeFourRow, encodeFourRow } from './fourrow';
 import type { FreeCellState } from './freecell';
@@ -15,6 +16,7 @@ import { TILES, tileCard, type MahjongShape, type MahjongState } from './mahjong
 import { COVERED, DUG, FLAGGED, LEVEL_SIZE, MOLE, fieldFor, type MinesLevel, type MinesState } from './mines';
 import { decodeMorris, encodeMorris } from './morris';
 import { decodeNonogram, encodeNonogram } from './nonogram';
+import { decodeNoughts, encodeNoughts } from './noughts';
 import { decodePairs, encodePairs } from './pairs';
 import { decodePaths, encodePaths } from './paths';
 import { decodePeg, encodePeg } from './peg';
@@ -125,10 +127,11 @@ interface EncodedMines {
  * The games that save themselves (each module's encodeX / decodeX): Tile Paths 'h', Pairs 'r',
  * Sudoku 'u', Nonograms 'g', Peg Solitaire 'e', Word Search 'w', Hay Bales 'b', Tractor Jam 'j',
  * Sheepdog 'd', Four in a Row 'c', Reversi 'v', Dots and Boxes 'x', Nine Men's Morris 'l', Veg Patch 'q',
- * Backgammon 'i'.
+ * Backgammon 'i'. With every single letter taken, newer games have two: Noughts and Crosses 'nc',
+ * Dominoes 'do'.
  */
 interface EncodedOwn {
-  g: 'h' | 'r' | 'u' | 'g' | 'e' | 'w' | 'b' | 'j' | 'd' | 'c' | 'v' | 'x' | 'l' | 'q' | 'i';
+  g: 'h' | 'r' | 'u' | 'g' | 'e' | 'w' | 'b' | 'j' | 'd' | 'c' | 'v' | 'x' | 'l' | 'q' | 'i' | 'nc' | 'do';
   seed: number;
   [key: string]: unknown;
 }
@@ -313,6 +316,10 @@ export function encodeState(state: GameState): EncodedState {
       return { ...encodeVeg(state), g: 'q', seed: state.seed };
     case 'backgammon':
       return { ...encodeBackgammon(state), g: 'i', seed: state.seed };
+    case 'noughts':
+      return { ...encodeNoughts(state), g: 'nc', seed: state.seed };
+    case 'dominoes':
+      return { ...encodeDominoes(state), g: 'do', seed: state.seed };
   }
 }
 
@@ -568,6 +575,12 @@ export function decodeState(data: unknown): GameState {
   }
   if (raw.g === 'i') {
     return decodeBackgammon(raw, seed);
+  }
+  if (raw.g === 'nc') {
+    return decodeNoughts(raw, seed);
+  }
+  if (raw.g === 'do') {
+    return decodeDominoes(raw, seed);
   }
 
   throw new Error('Saved game is of an unknown kind');

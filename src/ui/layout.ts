@@ -751,6 +751,8 @@ export function layoutGame(state: GameState, width: number, height: number, opti
     case 'dots':
     case 'morris':
     case 'backgammon':
+    case 'noughts':
+    case 'dominoes':
       // No cards: these games are drawn by their own views (src/ui/views.ts).
       return emptyLayout(0, 0, { x: 0, y: 0 });
   }

@@ -3,9 +3,11 @@
 
 import { GAME_GROUPS, type GameGroup, type GameId } from '../core/game';
 import { backgammonArt } from './icons/backgammon';
+import { dominoesArt } from './icons/dominoes';
 import { dotsArt } from './icons/dots';
 import { fourRowArt } from './icons/fourrow';
 import { morrisArt } from './icons/morris';
+import { noughtsArt } from './icons/noughts';
 import { reversiArt } from './icons/reversi';
 import { sheepdogArt } from './icons/sheepdog';
 import { tractorArt } from './icons/tractor';
@@ -277,6 +279,8 @@ const ART: Record<GameId, () => string> = {
   dots: dotsArt,
   morris: morrisArt,
   backgammon: backgammonArt,
+  noughts: noughtsArt,
+  dominoes: dominoesArt,
 };
 
 function groupOf(id: GameId): GameGroup {

@@ -1,0 +1,406 @@
+/* Dominoes: cream tiles with dark dots on the green felt. The computer's tiles (barn-red backs) and the boneyard are
+   along the top, the line of tiles in the middle, the status and the Draw a tile button below it, her tiles along the
+   bottom. Every tile is sized from --s, the short side of the tile. */
+
+.dom-view {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  --cw: 24px;
+}
+
+.dom-view[hidden] {
+  display: none;
+}
+
+.dom-view * {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A tile: ivory, rounded, a dark line across the middle and a dot pattern on each half. */
+.dom-view .dom-tile {
+  --s: 40px;
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border: calc(var(--s) * 0.05) solid #3a2a1a;
+  border-radius: calc(var(--s) * 0.2);
+  background: linear-gradient(150deg, #fffdf6, #f0e6cc);
+  box-shadow:
+    0 3px 5px rgba(0, 0, 0, 0.45),
+    inset 0 1px 1px rgba(255, 255, 255, 0.8);
+  font: inherit;
+}
+
+.dom-view .dom-tile.v {
+  flex-direction: column;
+  width: var(--s);
+  height: calc(var(--s) * 2);
+}
+
+.dom-view .dom-tile.h {
+  flex-direction: row;
+  width: calc(var(--s) * 2);
+  height: var(--s);
+}
+
+.dom-view .dom-tile::after {
+  content: '';
+  position: absolute;
+  background: #3a2a1a;
+  pointer-events: none;
+}
+
+.dom-view .dom-tile.v::after {
+  left: 14%;
+  right: 14%;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+}
+
+.dom-view .dom-tile.h::after {
+  top: 14%;
+  bottom: 14%;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+}
+
+.dom-view .dom-half {
+  flex: 1;
+  box-sizing: border-box;
+  padding: calc(var(--s) * 0.11);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  pointer-events: none;
+}
+
+.dom-view .dom-half i {
+  place-self: center;
+  width: 82%;
+  height: 82%;
+  border-radius: 50%;
+}
+
+.dom-view .dom-half i.on {
+  background: radial-gradient(circle at 35% 30%, #4a5a4e, #1d2a20 70%);
+}
+
+/* Face down: barn-red backs. */
+.dom-view .dom-tile.facedown {
+  border-color: #7d2a1c;
+  background: repeating-linear-gradient(45deg, #b8412f 0 5px, #a53a29 5px 10px);
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 2px #e8b8a8;
+}
+
+.dom-view .dom-tile.facedown::after,
+.dom-view .dom-tile.facedown .dom-half {
+  display: none;
+}
+
+/* The computer's row: tiles overlap along it when there are many. */
+.dom-view .dom-top {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.dom-view .dom-strip {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.dom-view .dom-strip .dom-tile {
+  position: absolute;
+  top: 0;
+}
+
+.dom-view .dom-tile.theirs {
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.45),
+    inset 0 1px 1px rgba(255, 255, 255, 0.8);
+}
+
+.dom-view .dom-tile.theirs.facedown {
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 2px #e8b8a8;
+}
+
+/* The boneyard: a small face-down pile with its count; it glows when she has to draw. */
+.dom-view .dom-yard {
+  flex: none;
+  min-width: 48px;
+  margin: 0;
+  padding: 0 8px 0 4px;
+  border: 0;
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.dom-view .dom-pile {
+  position: relative;
+  box-sizing: border-box;
+  width: var(--cw);
+  height: calc(var(--cw) * 2);
+  display: grid;
+  place-items: center;
+  border: 2px solid #7d2a1c;
+  border-radius: calc(var(--cw) * 0.2);
+  background: repeating-linear-gradient(45deg, #b8412f 0 5px, #a53a29 5px 10px);
+  box-shadow:
+    2px 2px 0 #7d2a1c,
+    4px 4px 0 #b8412f,
+    6px 6px 0 #7d2a1c,
+    0 8px 10px rgba(0, 0, 0, 0.4);
+}
+
+.dom-view .dom-yard-count {
+  min-width: 1.5em;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-size: max(14px, calc(var(--cw) * 0.62));
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+  color: #fffdf6;
+  background: rgba(60, 20, 10, 0.75);
+}
+
+.dom-view .dom-yard.ready .dom-pile {
+  outline: 3px solid #ffd34d;
+  box-shadow:
+    0 0 12px 3px rgba(255, 211, 77, 0.9),
+    2px 2px 0 #7d2a1c,
+    4px 4px 0 #b8412f;
+  animation: dom-glow 1s ease-in-out infinite alternate;
+}
+
+.dom-view .dom-yard.empty .dom-pile {
+  opacity: 0.35;
+}
+
+/* The line: a darker patch of felt. */
+.dom-view .dom-line {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 14px;
+  background: rgba(0, 30, 10, 0.2);
+  box-shadow: inset 0 2px 8px rgba(0, 30, 10, 0.45);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.dom-view .dom-line .dom-tile {
+  position: absolute;
+  transition:
+    left 200ms ease-out,
+    top 200ms ease-out;
+}
+
+.dom-view .dom-line .dom-tile.arrive {
+  animation: dom-arrive 220ms ease-out;
+}
+
+@keyframes dom-arrive {
+  from {
+    transform: scale(0.6);
+    opacity: 0.4;
+  }
+}
+
+/* The computer's last tile: a soft barn-red ring. */
+.dom-view .dom-line .dom-tile.last {
+  box-shadow:
+    0 0 0 4px rgba(184, 65, 47, 0.9),
+    0 0 12px 3px rgba(184, 65, 47, 0.55),
+    0 3px 5px rgba(0, 0, 0, 0.45);
+}
+
+/* The two places a chosen tile can go. */
+.dom-view .dom-endmark {
+  --s: 30px;
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  width: calc(var(--s) * 2);
+  height: var(--s);
+  margin: 0;
+  padding: 0;
+  border: 3px dashed #ffd34d;
+  border-radius: calc(var(--s) * 0.2);
+  background: rgba(255, 211, 77, 0.3);
+  box-shadow: 0 0 10px 2px rgba(255, 211, 77, 0.8);
+  animation: dom-glow 1s ease-in-out infinite alternate;
+  cursor: pointer;
+}
+
+.dom-view .dom-endmark[hidden] {
+  display: none;
+}
+
+/* A bigger target than it looks. */
+.dom-view .dom-endmark::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+@keyframes dom-glow {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* The status row. */
+.dom-view .dom-statusrow {
+  flex: none;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #fffaf0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.dom-view .dom-statustext {
+  flex: 1;
+  min-width: 0;
+}
+
+.dom-view .dom-status {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.dom-view .dom-status.over {
+  font-size: 22px;
+}
+
+.dom-view .dom-counts {
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #ffe9b0;
+}
+
+.dom-view .dom-drawbtn {
+  flex: none;
+  min-width: 150px;
+  min-height: 48px;
+  padding: 6px 20px;
+  border: 0;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 800;
+  color: #fffdf6;
+  background: #b8412f;
+  box-shadow:
+    0 4px 0 #7d2a1c,
+    0 6px 10px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+}
+
+.dom-view .dom-drawbtn.off {
+  visibility: hidden;
+}
+
+.dom-view .dom-drawbtn:active {
+  transform: translateY(2px);
+  box-shadow:
+    0 2px 0 #7d2a1c,
+    0 3px 6px rgba(0, 0, 0, 0.4);
+}
+
+/* Her tiles. */
+.dom-view .dom-hand {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: center;
+  gap: 6px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.dom-view .dom-tile.mine {
+  cursor: pointer;
+  transition:
+    transform 150ms ease-out,
+    opacity 150ms ease-out;
+}
+
+.dom-view .dom-tile.mine.fits {
+  box-shadow:
+    0 0 0 3px rgba(255, 211, 77, 0.75),
+    0 3px 5px rgba(0, 0, 0, 0.45);
+}
+
+.dom-view .dom-tile.mine.nofit {
+  opacity: 0.6;
+}
+
+.dom-view .dom-tile.mine.sel {
+  transform: translateY(-10px);
+  box-shadow:
+    0 0 0 4px #ffd34d,
+    0 0 14px 4px rgba(255, 211, 77, 0.9),
+    0 6px 8px rgba(0, 0, 0, 0.5);
+}
+
+.dom-view .nope {
+  animation: shake 300ms ease-out;
+}
+
+@media (max-width: 560px) {
+  .dom-view .dom-status {
+    font-size: 16px;
+  }
+  .dom-view .dom-counts {
+    font-size: 13px;
+  }
+  .dom-view .dom-drawbtn {
+    min-width: 120px;
+    padding: 6px 12px;
+    font-size: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dom-view .dom-line .dom-tile,
+  .dom-view .dom-tile.mine {
+    transition: none;
+  }
+  .dom-view .dom-line .dom-tile.arrive,
+  .dom-view .dom-endmark,
+  .dom-view .dom-yard.ready .dom-pile {
+    animation: none;
+  }
+}

@@ -6,11 +6,13 @@ import type { GameId } from '../core/game';
 import type { BackId } from './backs';
 import { BACKGAMMON_WORDS } from './words/backgammon';
 import { BALES_WORDS } from './words/bales';
+import { DOMINOES_WORDS } from './words/dominoes';
 import { DOTS_WORDS } from './words/dots';
 import { FOUR_ROW_WORDS } from './words/fourrow';
 import { MAZE_WORDS } from './words/maze';
 import { MORRIS_WORDS } from './words/morris';
 import { NONOGRAM_WORDS } from './words/nonogram';
+import { NOUGHTS_WORDS } from './words/noughts';
 import { PAIRS_WORDS } from './words/pairs';
 import { PATHS_WORDS } from './words/paths';
 import { PEG_WORDS } from './words/peg';
@@ -52,6 +54,8 @@ export const WORD_BOOKS = {
   dots: DOTS_WORDS,
   morris: MORRIS_WORDS,
   backgammon: BACKGAMMON_WORDS,
+  noughts: NOUGHTS_WORDS,
+  dominoes: DOMINOES_WORDS,
 } as const satisfies Partial<Record<GameId, Readonly<Record<Language, GameWords>>>>;
 export type BookGame = keyof typeof WORD_BOOKS;
 

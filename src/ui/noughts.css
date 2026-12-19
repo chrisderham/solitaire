@@ -1,0 +1,176 @@
+/* Noughts and Crosses: a wooden board with the grid burnt into it, laid over the felt. Her crosses are barn
+   red, the computer's noughts are cream with a brown edge. */
+
+.noughts-view {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px;
+  --cell: 90px;
+}
+
+.noughts-view[hidden] {
+  display: none;
+}
+
+.noughts-view.beside {
+  flex-direction: row;
+}
+
+.noughts-status {
+  flex: none;
+  color: #fffaf0;
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.noughts-view.beside .noughts-status {
+  width: 190px;
+}
+
+.noughts-board {
+  flex: none;
+  padding: calc(var(--cell) * 0.25);
+  border-radius: calc(var(--cell) * 0.2);
+  background:
+    repeating-linear-gradient(92deg, rgba(90, 50, 15, 0.12) 0 3px, rgba(0, 0, 0, 0) 3px 11px),
+    #b97a38;
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, 0.4),
+    inset 0 2px 3px rgba(255, 235, 200, 0.5),
+    inset 0 -3px 5px rgba(70, 35, 8, 0.45);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The grid's background shows between the squares as the burnt-in lines. */
+.noughts-grid {
+  display: grid;
+  grid-template-columns: repeat(3, var(--cell));
+  grid-auto-rows: var(--cell);
+  gap: calc(var(--cell) * 0.06);
+  background: #5a3410;
+  border-radius: 4px;
+  touch-action: none;
+}
+
+.noughts-square {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(92deg, rgba(150, 100, 40, 0.1) 0 3px, rgba(0, 0, 0, 0) 3px 13px),
+    #e9cf98;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.noughts-square.taken {
+  cursor: default;
+}
+
+.noughts-square:not(.taken):hover {
+  background-color: #f1dca8;
+}
+
+.noughts-square:focus-visible {
+  outline: 3px solid #1d2a20;
+  outline-offset: -3px;
+}
+
+.noughts-square.nope {
+  animation: shake 300ms ease-out;
+}
+
+.noughts-mark {
+  position: absolute;
+  inset: 8%;
+  display: block;
+  filter: drop-shadow(0 2px 2px rgba(60, 30, 5, 0.35));
+}
+
+.noughts-mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.noughts-mark.pop {
+  animation: noughts-pop 260ms ease-out;
+}
+
+@keyframes noughts-pop {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* The soft ring round the computer's last nought, until she moves. */
+.noughts-square.last::after {
+  content: '';
+  position: absolute;
+  inset: 5%;
+  border-radius: 12%;
+  border: 4px solid #1d2a20;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* The winning three glow gold. */
+.noughts-square.winning {
+  background-color: #fbe7a0;
+}
+
+.noughts-square.winning::after {
+  content: '';
+  position: absolute;
+  inset: 4%;
+  border-radius: 12%;
+  border: 4px solid #ffd23f;
+  box-shadow:
+    0 0 10px 3px rgba(255, 210, 63, 0.9),
+    inset 0 0 8px rgba(255, 210, 63, 0.8);
+  pointer-events: none;
+  animation: noughts-glow 1.2s ease-in-out infinite;
+}
+
+@keyframes noughts-glow {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 560px) {
+  .noughts-status {
+    font-size: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .noughts-mark.pop,
+  .noughts-square.winning::after {
+    animation: none;
+  }
+}

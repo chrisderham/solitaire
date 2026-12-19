@@ -4,6 +4,7 @@ import { DEFAULT_PLAY, type Pile, type PileRef, type PlayOptions } from './cards
 import * as backgammon from './backgammon';
 import type { BackgammonState } from './backgammon';
 import type { BalesState } from './bales';
+import * as dominoes from './dominoes';
 import * as dots from './dots';
 import * as fourrow from './fourrow';
 import * as freecell from './freecell';
@@ -14,6 +15,7 @@ import * as maze from './maze';
 import * as mines from './mines';
 import * as morris from './morris';
 import * as nonogram from './nonogram';
+import * as noughts from './noughts';
 import * as pairs from './pairs';
 import * as paths from './paths';
 import * as peg from './peg';
@@ -26,6 +28,7 @@ import * as tripeaks from './tripeaks';
 import * as veg from './veg';
 import * as wordsearch from './wordsearch';
 import * as yukon from './yukon';
+import type { DominoesState } from './dominoes';
 import type { DotsState } from './dots';
 import type { FourRowState } from './fourrow';
 import type { FreeCellState } from './freecell';
@@ -36,6 +39,7 @@ import type { MazeState } from './maze';
 import type { MinesState } from './mines';
 import type { MorrisState } from './morris';
 import type { NonogramState } from './nonogram';
+import type { NoughtsState } from './noughts';
 import type { PairsState } from './pairs';
 import type { PathsState } from './paths';
 import type { PegState } from './peg';
@@ -76,6 +80,8 @@ export const GAME_IDS = [
   'dots',
   'morris',
   'backgammon',
+  'noughts',
+  'dominoes',
   'veg',
 ] as const;
 export type GameId = (typeof GAME_IDS)[number];
@@ -104,6 +110,8 @@ export type GameState =
   | DotsState
   | MorrisState
   | BackgammonState
+  | NoughtsState
+  | DominoesState
   | VegState;
 
 /** The game picker's sections, in order. Every game is in exactly one. */
@@ -112,7 +120,7 @@ export const GAME_GROUPS: Record<GameGroup, readonly GameId[]> = {
   cards: ['klondike', 'spider', 'freecell', 'yukon', 'pyramid', 'tripeaks', 'golf', 'maze'],
   tiles: ['mahjong', 'paths', 'pairs', 'veg'],
   puzzles: ['sudoku', 'nonogram', 'wordsearch', 'mines', 'peg', 'tractor', 'bales', 'sheepdog'],
-  board: ['fourrow', 'reversi', 'dots', 'morris', 'backgammon'],
+  board: ['fourrow', 'reversi', 'dots', 'morris', 'backgammon', 'noughts', 'dominoes'],
 };
 
 export type SettleSound = 'place' | 'flip' | 'pop' | 'burst';
@@ -356,6 +364,22 @@ const backgammonRules = viewRules<BackgammonState>('backgammon', backgammon.isWo
   deadEnd: backgammon.deadEnd,
 });
 
+const noughtsRules = viewRules<NoughtsState>('noughts', noughts.isWon, {
+  settle: noughts.settle,
+  settlePace: COMPUTER_PACE,
+  deadEnd: noughts.deadEnd,
+});
+
+/**
+ * Dominoes: each tile she plays or draws is her move; her pass when she can't go, and the computer's
+ * drawing and its tile, are the automatic steps, a little apart so she can read "The computer drew 2 tiles".
+ */
+const dominoesRules = viewRules<DominoesState>('dominoes', dominoes.isWon, {
+  settle: dominoes.settle,
+  settlePace: { first: 700, between: 650 },
+  deadEnd: dominoes.deadEnd,
+});
+
 /**
  * Veg Patch: a swap that makes a line is the move; the clearing, falling and any further lines are
  * the automatic steps that follow, each shown in turn, and Undo takes back the lot.
@@ -378,6 +402,10 @@ export function isDraw(state: GameState): boolean {
       return dots.isDraw(state);
     case 'morris':
       return morris.isDraw(state);
+    case 'noughts':
+      return noughts.isDraw(state);
+    case 'dominoes':
+      return dominoes.isDraw(state);
     default:
       return false;
   }
@@ -457,6 +485,12 @@ export function rulesFor(state: GameState, options: PlayOptions = DEFAULT_PLAY):
       break;
     case 'backgammon':
       rules = backgammonRules;
+      break;
+    case 'noughts':
+      rules = noughtsRules;
+      break;
+    case 'dominoes':
+      rules = dominoesRules;
       break;
     case 'veg':
       rules = vegRules;

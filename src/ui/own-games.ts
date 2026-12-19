@@ -8,12 +8,14 @@ import {
   type BackgammonState,
 } from '../core/backgammon';
 import { LEVELS as BALES_LEVELS, newBales, type BalesLevel, type BalesState } from '../core/bales';
+import { LEVELS as DOMINOES_LEVELS, newDominoes, type DominoesLevel, type DominoesState } from '../core/dominoes';
 import { LEVELS as DOTS_LEVELS, newDots, type DotsLevel, type DotsState } from '../core/dots';
 import { LEVELS as FOUR_ROW_LEVELS, newFourRow, type FourRowLevel, type FourRowState } from '../core/fourrow';
 import { isDraw, type GameId, type GameState } from '../core/game';
 import { LEVELS as MINES_LEVELS, newMines, turned as turnedMines, type MinesLevel, type MinesState } from '../core/mines';
 import { LEVELS as MORRIS_LEVELS, newMorris, type MorrisLevel, type MorrisState } from '../core/morris';
 import { LEVELS as NONOGRAM_LEVELS, newNonogram, type NonogramLevel, type NonogramState } from '../core/nonogram';
+import { LEVELS as NOUGHTS_LEVELS, newNoughts, type NoughtsLevel, type NoughtsState } from '../core/noughts';
 import { LEVELS as PAIRS_LEVELS, newPairs, type PairsLevel, type PairsState } from '../core/pairs';
 import { LEVELS as PATHS_LEVELS, newPaths, turned as turnedPaths, type PathsLevel, type PathsState } from '../core/paths';
 import { LEVELS as PEG_LEVELS, newPeg, type PegLevel, type PegState } from '../core/peg';
@@ -26,10 +28,12 @@ import { LEVELS as WORD_SEARCH_LEVELS, newWordSearch, type WordSearchLevel, type
 import { WORD_BANKS } from '../core/wordsearch-words';
 import { BackgammonView } from './backgammon-view';
 import { BalesView } from './bales-view';
+import { DominoesView } from './dominoes-view';
 import { DotsView } from './dots-view';
 import { FourRowView } from './fourrow-view';
 import { WORD_BOOKS, currentLanguage, t, wordsOf, type BookGame, type Language } from './i18n';
 import { MinesView } from './mines-view';
+import { NoughtsView } from './noughts-view';
 import { MorrisView } from './morris-view';
 import { NonogramView } from './nonogram-view';
 import { PairsView } from './pairs-view';
@@ -164,6 +168,18 @@ const backgammon: OwnGame<BackgammonState> = {
   view: (table, host) => new BackgammonView(table, host),
 };
 
+const noughts: OwnGame<NoughtsState> = {
+  levels: NOUGHTS_LEVELS,
+  fresh: (seed, level) => newNoughts(seed, pick<NoughtsLevel>(NOUGHTS_LEVELS, level)),
+  view: (table, host) => new NoughtsView(table, host),
+};
+
+const dominoes: OwnGame<DominoesState> = {
+  levels: DOMINOES_LEVELS,
+  fresh: (seed, level) => newDominoes(seed, pick<DominoesLevel>(DOMINOES_LEVELS, level)),
+  view: (table, host) => new DominoesView(table, host),
+};
+
 export const OWN_GAMES = {
   mines,
   paths,
@@ -181,6 +197,8 @@ export const OWN_GAMES = {
   dots,
   morris,
   backgammon,
+  noughts,
+  dominoes,
 } as const;
 export type OwnGameId = keyof typeof OWN_GAMES;
 
