@@ -4,6 +4,7 @@
 import type { Suit } from '../core/cards';
 import type { GameId } from '../core/game';
 import type { BackId } from './backs';
+import { BACKGAMMON_WORDS } from './words/backgammon';
 import { BALES_WORDS } from './words/bales';
 import { DOTS_WORDS } from './words/dots';
 import { FOUR_ROW_WORDS } from './words/fourrow';
@@ -50,6 +51,7 @@ export const WORD_BOOKS = {
   reversi: REVERSI_WORDS,
   dots: DOTS_WORDS,
   morris: MORRIS_WORDS,
+  backgammon: BACKGAMMON_WORDS,
 } as const satisfies Partial<Record<GameId, Readonly<Record<Language, GameWords>>>>;
 export type BookGame = keyof typeof WORD_BOOKS;
 

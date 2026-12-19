@@ -2,6 +2,7 @@
 // the farm pictures on the tile games come from the tile symbols already in the page (tiles.ts).
 
 import { GAME_GROUPS, type GameGroup, type GameId } from '../core/game';
+import { backgammonArt } from './icons/backgammon';
 import { dotsArt } from './icons/dots';
 import { fourRowArt } from './icons/fourrow';
 import { morrisArt } from './icons/morris';
@@ -275,6 +276,7 @@ const ART: Record<GameId, () => string> = {
   reversi: reversiArt,
   dots: dotsArt,
   morris: morrisArt,
+  backgammon: backgammonArt,
 };
 
 function groupOf(id: GameId): GameGroup {

@@ -1,6 +1,6 @@
 # Farmhouse Solitaire
 
-Eight card patience games, four tile games, eight puzzles and four board games against the computer for one particular player: no adverts, no pop-ups she can get stuck in,
+Eight card patience games, four tile games, eight puzzles and five board games against the computer for one particular player: no adverts, no pop-ups she can get stuck in,
 no network calls, and nothing an accidental press can lose. It is an installable web app (PWA): it
 installs from Chrome on the tablet, opens full screen, works offline and updates itself.
 It speaks English, Brazilian Portuguese, Italian, Romanian and French, and plays gentle sounds (which can be
@@ -107,7 +107,7 @@ back. The **Rules** button beside the game button explains the current game in a
   it, and a new one appears. Running into the line, or into the fence on Medium and Hard, ends the game. On Easy the
   field has no fence: off one side, back on the other. Every 5 sheep it goes a little faster. Like Hay Bales: it starts
   paused, pauses itself whenever she isn't looking, keeps the best score for each level, and has no Undo and no win.
-- **Board games against the computer**: Four in a Row, Reversi, Dots and Boxes and Nine Men's Morris. She always goes
+- **Board games against the computer**: Four in a Row, Reversi, Dots and Boxes, Nine Men's Morris and Backgammon. She always goes
   first. The computer's reply comes after a short pause (it is the rules' automatic step, `Rules.settle`, so she
   watches it happen and can't tap meanwhile), and its last move is marked. **Undo takes back her move and the
   computer's reply together.** A win shows the win screen; a loss or a draw shows a banner with Undo and New game.
@@ -126,6 +126,13 @@ back. The **Rules** button beside the game button explains the current game in a
     lines; three in a line is a mill, which takes one of the computer's pieces (not one in a mill, unless all are). With
     three pieces left a side may jump anywhere. Fewer than three pieces, or no move, loses; 50 moves with nothing taken
     is a draw.
+  - **Backgammon**: 15 checkers each; hers are red and travel round to her home at the bottom right, then off. She taps
+    Roll, then a checker, and the points it may go to glow; doubles move four times. A lone checker that is hit goes to
+    the bar and must come back in first. The game allows only legal moves (including using as many dice as possible)
+    and says when a roll can't be used. The dice come from the deal, so undoing a roll and rolling again gives the same
+    dice. Each checker she moves is one Undo step; after the computer's turn, Undo takes back its whole turn with her
+    last move. No doubling cube and no gammons: the first to bear off all 15 wins. On a tall screen the board turns a
+    quarter turn so the checkers stay big.
 - **Levels** (Mole Hunt, Pairs, Veg Patch, Sudoku, Nonograms, Word Search, Tractor Jam, Hay Bales, Sheepdog and the board games): chosen in the game picker or in Settings. A new level starts
   with the next new game, or at once if the game hasn't been touched yet.
 - **Sounds**: a soft tock for a move, a swish for dealing, undoing and turning cards over, a low bump for a move
@@ -167,7 +174,7 @@ The rules are pure functions in `src/core` (state in, new state out) with seeded
 `src/core/game.ts` gives every game the same `Rules` shape, so the app treats them all alike.
 Everything on screen lives in `src/ui`: translations in `i18n.ts`, Mahjong tile pictures in `tiles.ts`.
 The games without cards (Mole Hunt, Tile Paths, Pairs, Veg Patch, Sudoku, Nonograms, Peg Solitaire, Word Search, Tractor Jam,
-Hay Bales, Sheepdog, Four in a Row, Reversi, Dots and Boxes, Nine Men's Morris) each draw themselves with
+Hay Bales, Sheepdog, Four in a Row, Reversi, Dots and Boxes, Nine Men's Morris, Backgammon) each draw themselves with
 their own view (`src/ui/<game>-view.ts`, contract in `src/ui/views.ts`) in place of the cards, and keep their own
 words in `src/ui/words/<game>.ts`; `src/ui/own-games.ts` lists them. Undo, saving, New game, the banners and the
 win screen are shared with the card games. The game picker's pictures are drawn in `src/ui/game-icons.ts` (the

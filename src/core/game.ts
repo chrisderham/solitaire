@@ -1,6 +1,8 @@
 // One interface over every game, so the screen code never needs to know which rules are in play.
 
 import { DEFAULT_PLAY, type Pile, type PileRef, type PlayOptions } from './cards';
+import * as backgammon from './backgammon';
+import type { BackgammonState } from './backgammon';
 import type { BalesState } from './bales';
 import * as dots from './dots';
 import * as fourrow from './fourrow';
@@ -73,6 +75,7 @@ export const GAME_IDS = [
   'reversi',
   'dots',
   'morris',
+  'backgammon',
   'veg',
 ] as const;
 export type GameId = (typeof GAME_IDS)[number];
@@ -100,6 +103,7 @@ export type GameState =
   | ReversiState
   | DotsState
   | MorrisState
+  | BackgammonState
   | VegState;
 
 /** The game picker's sections, in order. Every game is in exactly one. */
@@ -108,7 +112,7 @@ export const GAME_GROUPS: Record<GameGroup, readonly GameId[]> = {
   cards: ['klondike', 'spider', 'freecell', 'yukon', 'pyramid', 'tripeaks', 'golf', 'maze'],
   tiles: ['mahjong', 'paths', 'pairs', 'veg'],
   puzzles: ['sudoku', 'nonogram', 'wordsearch', 'mines', 'peg', 'tractor', 'bales', 'sheepdog'],
-  board: ['fourrow', 'reversi', 'dots', 'morris'],
+  board: ['fourrow', 'reversi', 'dots', 'morris', 'backgammon'],
 };
 
 export type SettleSound = 'place' | 'flip' | 'pop' | 'burst';
@@ -342,6 +346,17 @@ const morrisRules = viewRules<MorrisState>('morris', morris.isWon, {
 });
 
 /**
+ * Backgammon: her roll and each checker she moves are her moves; once her dice are used up (or can't be
+ * used), the computer's roll and each checker it moves are the automatic steps. A little slower than the
+ * other board games, so she can read "No move with 6 and 5" and follow each checker the computer moves.
+ */
+const backgammonRules = viewRules<BackgammonState>('backgammon', backgammon.isWon, {
+  settle: backgammon.settle,
+  settlePace: { first: 1000, between: 550 },
+  deadEnd: backgammon.deadEnd,
+});
+
+/**
  * Veg Patch: a swap that makes a line is the move; the clearing, falling and any further lines are
  * the automatic steps that follow, each shown in turn, and Undo takes back the lot.
  */
@@ -439,6 +454,9 @@ export function rulesFor(state: GameState, options: PlayOptions = DEFAULT_PLAY):
       break;
     case 'morris':
       rules = morrisRules;
+      break;
+    case 'backgammon':
+      rules = backgammonRules;
       break;
     case 'veg':
       rules = vegRules;

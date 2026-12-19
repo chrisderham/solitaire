@@ -1,0 +1,553 @@
+/* Backgammon: a wooden board with a felt-green field, straw and dark-wood points, barn-red and cream checkers.
+   Everything is sized from --u, the width of one point. On a tall table the board is turned a quarter turn
+   (.turned) and the things that must stay readable are turned back with --unrot. */
+
+.bg-view {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px;
+  --u: 60px;
+  --unrot: 0deg;
+}
+
+.bg-view[hidden] {
+  display: none;
+}
+
+.bg-view.beside {
+  flex-direction: row;
+}
+
+.bg-view.turned {
+  --unrot: -90deg;
+}
+
+.bg-view .bg-stage {
+  position: relative;
+  flex: none;
+}
+
+.bg-view .bg-board {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  box-sizing: border-box;
+  width: calc(var(--u) * 14.9);
+  height: calc(var(--u) * 11.2);
+  padding: calc(var(--u) * 0.3);
+  border-radius: calc(var(--u) * 0.35);
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background:
+    repeating-linear-gradient(92deg, rgba(90, 50, 15, 0.1) 0 3px, rgba(0, 0, 0, 0) 3px 11px),
+    radial-gradient(circle at 35% 25%, #e0a964, #b97a38 70%, #a56a2e);
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, 0.4),
+    inset 0 2px 3px rgba(255, 235, 200, 0.5),
+    inset 0 -3px 5px rgba(70, 35, 8, 0.45);
+}
+
+.bg-view.turned .bg-board {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.bg-view .bg-field {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.bg-view .bg-half {
+  position: absolute;
+  top: 0;
+  width: calc(var(--u) * 6);
+  height: 100%;
+  background: #2f6b3d;
+  box-shadow: inset 0 2px 6px rgba(0, 40, 10, 0.55);
+}
+
+.bg-view .bg-half.left {
+  left: 0;
+}
+
+.bg-view .bg-half.right {
+  left: calc(var(--u) * 6.9);
+}
+
+/* A point: a tall triangle, its checkers stacked from the board's edge. */
+.bg-view .bg-pt {
+  position: absolute;
+  width: var(--u);
+  height: calc(var(--u) * 5);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bg-view .bg-tri {
+  position: absolute;
+  inset: 0;
+}
+
+.bg-view .bg-pt.dark .bg-tri {
+  background: #6a4426;
+}
+
+.bg-view .bg-pt.light .bg-tri {
+  background: #ecd9a6;
+}
+
+.bg-view .bg-pt.top .bg-tri {
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.bg-view .bg-pt.bot .bg-tri {
+  clip-path: polygon(0 100%, 100% 100%, 50% 0);
+}
+
+.bg-view .bg-pt.target .bg-tri {
+  filter: brightness(1.25) saturate(1.3);
+}
+
+/* The point a computer checker left: a small cream dot at the tip. */
+.bg-view .bg-pt.trail::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: calc(var(--u) * 0.3);
+  height: calc(var(--u) * 0.3);
+  margin-left: calc(var(--u) * -0.15);
+  border-radius: 50%;
+  background: rgba(255, 250, 235, 0.85);
+  box-shadow: 0 0 0 2px rgba(138, 106, 58, 0.7);
+}
+
+.bg-view .bg-pt.top.trail::before {
+  bottom: calc(var(--u) * 0.2);
+}
+
+.bg-view .bg-pt.bot.trail::before {
+  top: calc(var(--u) * 0.2);
+}
+
+/* Where a checker would land: a glowing ring in the next free place. */
+.bg-view .bg-pt.target::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--u) * 0.06);
+  width: calc(var(--u) * 0.88);
+  height: calc(var(--u) * 0.88);
+  box-sizing: border-box;
+  border: 3px dashed #ffd34d;
+  border-radius: 50%;
+  background: rgba(255, 211, 77, 0.3);
+  box-shadow: 0 0 10px 2px rgba(255, 211, 77, 0.8);
+  animation: bg-glow 1s ease-in-out infinite alternate;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.bg-view .bg-pt.top.target::after {
+  top: calc(var(--u) * var(--land, 0));
+}
+
+.bg-view .bg-pt.bot.target::after {
+  bottom: calc(var(--u) * var(--land, 0));
+}
+
+@keyframes bg-glow {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.bg-view .bg-stack,
+.bg-view .bg-barstack,
+.bg-view .bg-trayside {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+}
+
+.bg-view .bg-stack {
+  top: 0;
+  height: 100%;
+}
+
+/* A checker: barn red with a lighter rim, or cream with a brown rim. */
+.bg-view .bg-ch {
+  position: absolute;
+  left: 50%;
+  box-sizing: border-box;
+  width: calc(var(--u) * 0.88);
+  height: calc(var(--u) * 0.88);
+  margin-left: calc(var(--u) * -0.44);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.5);
+}
+
+.bg-view .from-top > .bg-ch {
+  top: calc(var(--u) * var(--off));
+}
+
+.bg-view .bg-stack:not(.from-top) > .bg-ch,
+.bg-view .bg-barstack:not(.from-top) > .bg-ch {
+  bottom: calc(var(--u) * var(--off));
+}
+
+.bg-view .bg-ch.p {
+  background: radial-gradient(circle at 36% 30%, #d9634e, #b8412f 62%, #94301f);
+  border: calc(var(--u) * 0.07) solid #e58b77;
+  color: #fff6e8;
+}
+
+.bg-view .bg-ch.c {
+  background: radial-gradient(circle at 36% 30%, #fffaf0, #f3ead2 65%, #dccfa8);
+  border: calc(var(--u) * 0.07) solid #8a6a3a;
+  color: #5a3f1c;
+}
+
+.bg-view .bg-ch.sel {
+  z-index: 2;
+  box-shadow:
+    0 0 0 3px #ffd34d,
+    0 0 12px 3px rgba(255, 211, 77, 0.9),
+    0 3px 5px rgba(0, 0, 0, 0.5);
+}
+
+/* The computer's checkers that just moved: a barn-red ring. */
+.bg-view .bg-ch.last {
+  box-shadow:
+    0 0 0 3px #b8412f,
+    0 2px 3px rgba(0, 0, 0, 0.5);
+}
+
+.bg-view .bg-ch.drop {
+  animation: bg-drop 220ms ease-out;
+}
+
+@keyframes bg-drop {
+  from {
+    transform: scale(0.6);
+    opacity: 0.4;
+  }
+}
+
+/* The number on the top checker of a tall stack, turned back upright. */
+.bg-view .bg-count {
+  font-size: calc(var(--u) * 0.5);
+  font-weight: 800;
+  line-height: 1;
+  transform: rotate(var(--unrot));
+}
+
+/* The bar: a wooden strip down the middle; hers stack below the middle, the computer's above. */
+.bg-view .bg-bar {
+  position: absolute;
+  left: calc(var(--u) * 6);
+  top: 0;
+  width: calc(var(--u) * 0.9);
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  background: linear-gradient(90deg, #8a5a2b, #b47a3a 50%, #8a5a2b);
+  box-shadow: inset 0 0 6px rgba(50, 25, 5, 0.6);
+}
+
+.bg-view .bg-barstack {
+  height: calc(var(--u) * 5);
+}
+
+.bg-view .bg-barstack.p {
+  top: calc(var(--u) * 5.45);
+}
+
+.bg-view .bg-barstack.c {
+  top: calc(var(--u) * 0.15);
+}
+
+.bg-view .bg-barstack .bg-ch {
+  margin-left: calc(var(--u) * -0.44);
+}
+
+/* The tray: borne-off checkers lie flat, hers at the bottom, the computer's at the top. */
+.bg-view .bg-tray {
+  position: absolute;
+  left: calc(var(--u) * 13);
+  top: 0;
+  width: calc(var(--u) * 1.3);
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  background: #6b4421;
+  box-shadow: inset 0 3px 8px rgba(30, 15, 3, 0.7);
+}
+
+.bg-view .bg-trayside {
+  height: calc(var(--u) * 5.2);
+}
+
+.bg-view .bg-trayside.c {
+  top: 0;
+}
+
+.bg-view .bg-trayside.p {
+  bottom: 0;
+}
+
+.bg-view .bg-off {
+  position: absolute;
+  left: calc(var(--u) * 0.15);
+  width: calc(var(--u) * 1);
+  height: calc(var(--u) * 0.26);
+  border-radius: calc(var(--u) * 0.08);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.bg-view .bg-trayside.c .bg-off {
+  top: calc(var(--u) * var(--off));
+}
+
+.bg-view .bg-trayside.p .bg-off {
+  bottom: calc(var(--u) * var(--off));
+}
+
+.bg-view .bg-off.p {
+  background: #b8412f;
+  border: 2px solid #e58b77;
+}
+
+.bg-view .bg-off.c {
+  background: #f3ead2;
+  border: 2px solid #8a6a3a;
+}
+
+.bg-view .bg-tray.target {
+  background: #8a5f2a;
+  box-shadow:
+    inset 0 0 0 3px #ffd34d,
+    0 0 12px 3px rgba(255, 211, 77, 0.8);
+  animation: bg-glow 1s ease-in-out infinite alternate;
+}
+
+/* The dice: hers in the right half, the computer's in the left, between the two rows of checkers. */
+.bg-view .bg-dice {
+  position: absolute;
+  top: calc(var(--u) * 4.75);
+  width: calc(var(--u) * 6);
+  height: calc(var(--u) * 1.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 0.2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.bg-view .bg-dice.theirs {
+  left: 0;
+}
+
+.bg-view .bg-dice.mine {
+  left: calc(var(--u) * 6.9);
+}
+
+.bg-view .bg-dice.mine.rollable {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.bg-view .bg-die {
+  flex: none;
+  box-sizing: border-box;
+  width: calc(var(--u) * 1.1);
+  height: calc(var(--u) * 1.1);
+  padding: calc(var(--u) * 0.14);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  border-radius: calc(var(--u) * 0.2);
+  background: #fffdf6;
+  border: 2px solid #3a2a1a;
+  box-shadow: 0 3px 5px rgba(0, 0, 0, 0.5);
+  transform: rotate(var(--unrot));
+}
+
+.bg-view .bg-die i {
+  place-self: center;
+  width: 80%;
+  height: 80%;
+  border-radius: 50%;
+}
+
+.bg-view .bg-die i.on {
+  background: #1d2a20;
+}
+
+.bg-view .bg-die.used {
+  opacity: 0.35;
+}
+
+.bg-view .bg-die.ghost {
+  opacity: 0.45;
+  border-style: dashed;
+  animation: bg-glow 1s ease-in-out infinite alternate;
+}
+
+.bg-view .nope {
+  animation: shake 300ms ease-out;
+}
+
+/* The status column. */
+.bg-view .bg-info {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: #fffaf0;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.bg-view.beside .bg-info {
+  width: 210px;
+}
+
+.bg-view .bg-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.bg-view .bg-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bg-view.beside .bg-score {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.bg-view.beside .bg-sep {
+  display: none;
+}
+
+.bg-view .bg-pip {
+  display: inline-block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.bg-view .bg-pip.p {
+  background: radial-gradient(circle at 36% 30%, #d9634e, #b8412f 70%);
+  border: 2px solid #e58b77;
+}
+
+.bg-view .bg-pip.c {
+  background: radial-gradient(circle at 36% 30%, #fffaf0, #e4dac0 80%);
+  border: 2px solid #8a6a3a;
+}
+
+.bg-view .bg-status {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.bg-view .bg-status.over {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.bg-view .bg-note {
+  min-height: 1.3em;
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffe9b0;
+}
+
+.bg-view .bg-roll {
+  min-width: 150px;
+  min-height: 56px;
+  padding: 8px 24px;
+  border: 0;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 24px;
+  font-weight: 800;
+  color: #fffdf6;
+  background: #b8412f;
+  box-shadow:
+    0 4px 0 #7d2a1c,
+    0 6px 10px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+}
+
+.bg-view .bg-roll.off {
+  visibility: hidden;
+}
+
+.bg-view .bg-roll:active {
+  transform: translateY(2px);
+  box-shadow:
+    0 2px 0 #7d2a1c,
+    0 3px 6px rgba(0, 0, 0, 0.4);
+}
+
+@media (max-width: 560px) {
+  .bg-view .bg-score {
+    font-size: 16px;
+  }
+  .bg-view .bg-status {
+    font-size: 16px;
+  }
+  .bg-view .bg-roll {
+    min-height: 48px;
+    font-size: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-view .bg-ch.drop,
+  .bg-view .bg-pt.target::after,
+  .bg-view .bg-tray.target,
+  .bg-view .bg-die.ghost {
+    animation: none;
+  }
+}

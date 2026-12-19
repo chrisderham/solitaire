@@ -1,6 +1,7 @@
 // Compact save format. A card is stored as one number, id * 2 + (face up ? 1 : 0), so a Spider
 // position takes about 500 characters and hundreds of undo steps fit easily in localStorage.
 
+import { decodeBackgammon, encodeBackgammon } from './backgammon';
 import { decodeBales, encodeBales } from './bales';
 import { CARDS_IN_DECK, standardCard, type Card, type Pile } from './cards';
 import { decodeDots, encodeDots } from './dots';
@@ -123,10 +124,11 @@ interface EncodedMines {
 /**
  * The games that save themselves (each module's encodeX / decodeX): Tile Paths 'h', Pairs 'r',
  * Sudoku 'u', Nonograms 'g', Peg Solitaire 'e', Word Search 'w', Hay Bales 'b', Tractor Jam 'j',
- * Sheepdog 'd', Four in a Row 'c', Reversi 'v', Dots and Boxes 'x', Nine Men's Morris 'l', Veg Patch 'q'.
+ * Sheepdog 'd', Four in a Row 'c', Reversi 'v', Dots and Boxes 'x', Nine Men's Morris 'l', Veg Patch 'q',
+ * Backgammon 'i'.
  */
 interface EncodedOwn {
-  g: 'h' | 'r' | 'u' | 'g' | 'e' | 'w' | 'b' | 'j' | 'd' | 'c' | 'v' | 'x' | 'l' | 'q';
+  g: 'h' | 'r' | 'u' | 'g' | 'e' | 'w' | 'b' | 'j' | 'd' | 'c' | 'v' | 'x' | 'l' | 'q' | 'i';
   seed: number;
   [key: string]: unknown;
 }
@@ -309,6 +311,8 @@ export function encodeState(state: GameState): EncodedState {
       return { ...encodeMorris(state), g: 'l', seed: state.seed };
     case 'veg':
       return { ...encodeVeg(state), g: 'q', seed: state.seed };
+    case 'backgammon':
+      return { ...encodeBackgammon(state), g: 'i', seed: state.seed };
   }
 }
 
@@ -561,6 +565,9 @@ export function decodeState(data: unknown): GameState {
   }
   if (raw.g === 'q') {
     return decodeVeg(raw, seed);
+  }
+  if (raw.g === 'i') {
+    return decodeBackgammon(raw, seed);
   }
 
   throw new Error('Saved game is of an unknown kind');

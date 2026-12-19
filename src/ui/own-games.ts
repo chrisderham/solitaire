@@ -1,6 +1,12 @@
 // The games that draw themselves (no cards): how to deal one, its levels, how it turns with the
 // screen, and its view. The app looks games up here instead of knowing each one.
 
+import {
+  LEVELS as BACKGAMMON_LEVELS,
+  newBackgammon,
+  type BackgammonLevel,
+  type BackgammonState,
+} from '../core/backgammon';
 import { LEVELS as BALES_LEVELS, newBales, type BalesLevel, type BalesState } from '../core/bales';
 import { LEVELS as DOTS_LEVELS, newDots, type DotsLevel, type DotsState } from '../core/dots';
 import { LEVELS as FOUR_ROW_LEVELS, newFourRow, type FourRowLevel, type FourRowState } from '../core/fourrow';
@@ -18,6 +24,7 @@ import { LEVELS as TRACTOR_LEVELS, newTractor, type TractorLevel, type TractorSt
 import { LEVELS as VEG_LEVELS, newVeg, type VegLevel, type VegState } from '../core/veg';
 import { LEVELS as WORD_SEARCH_LEVELS, newWordSearch, type WordSearchLevel, type WordSearchState } from '../core/wordsearch';
 import { WORD_BANKS } from '../core/wordsearch-words';
+import { BackgammonView } from './backgammon-view';
 import { BalesView } from './bales-view';
 import { DotsView } from './dots-view';
 import { FourRowView } from './fourrow-view';
@@ -151,6 +158,12 @@ const morris: OwnGame<MorrisState> = {
   view: (table, host) => new MorrisView(table, host),
 };
 
+const backgammon: OwnGame<BackgammonState> = {
+  levels: BACKGAMMON_LEVELS,
+  fresh: (seed, level) => newBackgammon(seed, pick<BackgammonLevel>(BACKGAMMON_LEVELS, level)),
+  view: (table, host) => new BackgammonView(table, host),
+};
+
 export const OWN_GAMES = {
   mines,
   paths,
@@ -167,6 +180,7 @@ export const OWN_GAMES = {
   reversi,
   dots,
   morris,
+  backgammon,
 } as const;
 export type OwnGameId = keyof typeof OWN_GAMES;
 

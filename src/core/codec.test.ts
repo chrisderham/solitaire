@@ -20,6 +20,13 @@ import { drop as dropFourRow, newFourRow, settle as settleFourRow } from './four
 import { legalMoves, newReversi, place, settle as settleReversi } from './reversi';
 import { addRail, newDots, settle as settleDots } from './dots';
 import { newMorris, placeAt, settle as settleMorris } from './morris';
+import {
+  legalMoves as legalBackgammon,
+  move as moveBackgammon,
+  newBackgammon,
+  roll as rollBackgammon,
+  settle as settleBackgammon,
+} from './backgammon';
 import { newVeg, possibleMove, settle as settleVeg, swap as swapVeg } from './veg';
 
 /** A mid-game Klondike: a few draws and every tap that happens to be legal. */
@@ -683,6 +690,28 @@ describe('Tractor Jam, Sheepdog and the board games saves', () => {
   it("round-trips Nine Men's Morris after a placement and the computer reply", () => {
     const state = settleAll(placeAt(newMorris(36, 'easy'), 0)!, settleMorris);
     roundTrip(state, 'l');
+  });
+
+  it('round-trips Backgammon after her turn and the computer reply', () => {
+    let state = rollBackgammon(newBackgammon(38, 'hard'))!;
+    while (legalBackgammon(state).length > 0) {
+      const next = legalBackgammon(state)[0];
+      state = moveBackgammon(state, next.from, next.to)!;
+    }
+    state = settleAll(state, settleBackgammon);
+    expect(state.turn).toBe('p');
+    expect(state.last.length).toBeGreaterThan(0);
+    roundTrip(state, 'i');
+    // Her roll part-played, and the computer half way through its turn, round-trip too.
+    roundTrip(rollBackgammon(state)!, 'i');
+    let midTurn = rollBackgammon(newBackgammon(39, 'medium'))!;
+    while (legalBackgammon(midTurn).length > 0) {
+      const next = legalBackgammon(midTurn)[0];
+      midTurn = moveBackgammon(midTurn, next.from, next.to)!;
+    }
+    midTurn = settleBackgammon(midTurn)!;
+    expect(midTurn.turn).toBe('c');
+    roundTrip(midTurn, 'i');
   });
 
   it('rejects a board game save of another kind of board', () => {

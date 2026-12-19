@@ -195,6 +195,7 @@ export class App {
       case 'reversi':
       case 'dots':
       case 'morris':
+      case 'backgammon':
       case 'veg':
         return OWN_GAMES[id].fresh(seed, this.levelOf(id), isUpright(byId('board')));
     }
