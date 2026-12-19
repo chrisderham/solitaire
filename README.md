@@ -1,6 +1,6 @@
 # Farmhouse Games
 
-Eight card patience games, four tile games, eight puzzles and seven board games against the computer for one particular player: no adverts, no pop-ups she can get stuck in,
+Eight card patience games, four tile games, nine puzzles and seven board games against the computer for one particular player: no adverts, no pop-ups she can get stuck in,
 no network calls, and nothing an accidental press can lose. It is an installable web app (PWA): it
 installs from Chrome on the tablet, opens full screen, works offline and updates itself.
 It speaks English, Brazilian Portuguese, Italian, Romanian and French, and plays gentle sounds (which can be
@@ -107,6 +107,16 @@ back. The **Rules** button beside the game button explains the current game in a
   it, and a new one appears. Running into the line, or into the fence on Medium and Hard, ends the game. On Easy the
   field has no fence: off one side, back on the other. Every 5 sheep it goes a little faster. Like Hay Bales: it starts
   paused, pauses itself whenever she isn't looking, keeps the best score for each level, and has no Undo and no win.
+- **Corn Maze**: a farm maze-chase on a 15 × 15 hedge maze of its own design (checked by its tests: every path
+  joined up, no dead ends, the two halves mirrored). The hen keeps walking; the same arrow buttons, keys or a swipe
+  turn her, and a turn asked for early is taken at the next gap in the hedge. She pecks up the 137 kernels of corn
+  (10 points each) while foxes come out of the den in the middle one at a time and hunt her, partly cleverly and
+  partly at random. A fox that meets her catches her: a cover says so, and Carry on puts her back at the start with
+  the foxes back in the den. Three hens a game. A chilli in each corner (50) makes her red-hot for a while: red
+  feathers and a glow, a shrinking bar by the score, the foxes pale and running, and any fox she meets chased home
+  (100). Pecking the last kernel wins. Easy: 2 slow foxes (the default); Medium: 3; Hard: 4 quick ones. Each animal
+  glides at its own speed on the game's own clock (`TICK_MS`); like Sheepdog it starts paused, pauses itself,
+  keeps the best score for each level and has no Undo.
 - **Board games against the computer**: Four in a Row, Reversi, Dots and Boxes, Nine Men's Morris, Backgammon, Noughts
   and Crosses and Dominoes. She always goes
   first. The computer's reply comes after a short pause (it is the rules' automatic step, `Rules.settle`, so she
@@ -142,7 +152,7 @@ back. The **Rules** button beside the game button explains the current game in a
     from the boneyard until something does, or passes when it is empty. The first to play every tile wins; if nobody can
     go, the fewer pips in hand wins. The computer only knows its own tiles and what it has seen, and the boneyard order
     comes from the deal, so undoing a draw gives the same tile.
-- **Levels** (Mole Hunt, Pairs, Veg Patch, Sudoku, Nonograms, Word Search, Tractor Jam, Hay Bales, Sheepdog and the board games): chosen in the game picker or in Settings. A new level starts
+- **Levels** (Mole Hunt, Pairs, Veg Patch, Sudoku, Nonograms, Word Search, Tractor Jam, Hay Bales, Sheepdog, Corn Maze and the board games): chosen in the game picker or in Settings. A new level starts
   with the next new game, or at once if the game hasn't been touched yet.
 - **Sounds**: a soft tock for a move, a swish for dealing, undoing and turning cards over, a low bump for a move
   that isn't allowed, and a little tune for a win. Made in code (`src/ui/sound.ts`), so there are no sound files.
@@ -160,7 +170,7 @@ back. The **Rules** button beside the game button explains the current game in a
 - **Each game has its own save**, so switching between games never loses any of them.
 - **Card backs**: a red barn, a tractor, a sheep, a Friesian cow, a hen and a gingham cloth, or a photo
   ("Choose a photo…" in Settings; it is cropped to the card's shape and kept on the tablet).
-- **Version**: the foot of Settings shows the version and the day it was built, e.g. "Version 1.6.0 · 19 Dec 2026",
+- **Version**: the foot of Settings shows the version and the day it was built, e.g. "Version 1.7.0 · 19 Dec 2026",
   so you can tell whether a device has picked up the latest update. The version comes from `package.json`:
   bump it when you publish a change.
 - **Shuffling**: a Fisher–Yates shuffle driven by a seeded generator (mulberry32), with a fresh random seed for
@@ -183,7 +193,7 @@ The rules are pure functions in `src/core` (state in, new state out) with seeded
 `src/core/game.ts` gives every game the same `Rules` shape, so the app treats them all alike.
 Everything on screen lives in `src/ui`: translations in `i18n.ts`, Mahjong tile pictures in `tiles.ts`.
 The games without cards (Mole Hunt, Tile Paths, Pairs, Veg Patch, Sudoku, Nonograms, Peg Solitaire, Word Search, Tractor Jam,
-Hay Bales, Sheepdog, Four in a Row, Reversi, Dots and Boxes, Nine Men's Morris, Backgammon, Noughts and Crosses,
+Hay Bales, Sheepdog, Corn Maze, Four in a Row, Reversi, Dots and Boxes, Nine Men's Morris, Backgammon, Noughts and Crosses,
 Dominoes) each draw themselves with
 their own view (`src/ui/<game>-view.ts`, contract in `src/ui/views.ts`) in place of the cards, and keep their own
 words in `src/ui/words/<game>.ts`; `src/ui/own-games.ts` lists them. Undo, saving, New game, the banners and the

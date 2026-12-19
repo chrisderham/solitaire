@@ -20,6 +20,7 @@ import { LEVELS as PAIRS_LEVELS, newPairs, type PairsLevel, type PairsState } fr
 import { LEVELS as PATHS_LEVELS, newPaths, turned as turnedPaths, type PathsLevel, type PathsState } from '../core/paths';
 import { LEVELS as PEG_LEVELS, newPeg, type PegLevel, type PegState } from '../core/peg';
 import { LEVELS as REVERSI_LEVELS, newReversi, type ReversiLevel, type ReversiState } from '../core/reversi';
+import { LEVELS as CORN_LEVELS, isWon as cornWon, newCorn, type CornLevel, type CornState } from '../core/corn';
 import { LEVELS as SHEEPDOG_LEVELS, newSheepdog, type SheepdogLevel, type SheepdogState } from '../core/sheepdog';
 import { LEVELS as SUDOKU_LEVELS, newSudoku, type SudokuLevel, type SudokuState } from '../core/sudoku';
 import { LEVELS as TRACTOR_LEVELS, newTractor, type TractorLevel, type TractorState } from '../core/tractor';
@@ -41,6 +42,7 @@ import { PathsView } from './paths-view';
 import { PegView } from './peg-view';
 import { ReversiView } from './reversi-view';
 import { SheepdogView } from './sheepdog-view';
+import { CornView } from './corn-view';
 import { SudokuView } from './sudoku-view';
 import { TractorView } from './tractor-view';
 import { VegView } from './veg-view';
@@ -138,6 +140,13 @@ const sheepdog: OwnGame<SheepdogState> = {
   view: (table, host) => new SheepdogView(table, host),
 };
 
+const corn: OwnGame<CornState> = {
+  levels: CORN_LEVELS,
+  fresh: (seed, level) => newCorn(seed, pick<CornLevel>(CORN_LEVELS, level)),
+  started: (state) => state.tick > 0 && !state.over && !cornWon(state),
+  view: (table, host) => new CornView(table, host),
+};
+
 const fourrow: OwnGame<FourRowState> = {
   levels: FOUR_ROW_LEVELS,
   fresh: (seed, level) => newFourRow(seed, pick<FourRowLevel>(FOUR_ROW_LEVELS, level)),
@@ -192,6 +201,7 @@ export const OWN_GAMES = {
   tractor,
   bales,
   sheepdog,
+  corn,
   fourrow,
   reversi,
   dots,
@@ -206,7 +216,7 @@ export function isOwnGame(id: GameId): id is OwnGameId {
   return id in OWN_GAMES;
 }
 
-/** True when a game that keeps no undo history (Hay Bales) is under way. */
+/** True when a game that keeps no undo history (Hay Bales, Sheepdog, Corn Maze) is under way. */
 export function playedOn(state: GameState): boolean {
   if (!isOwnGame(state.game)) {
     return false;

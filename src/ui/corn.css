@@ -1,0 +1,622 @@
+/* Corn Maze: a straw-coloured maze with hedges, the corn and chillies to peck, the hen and the foxes, and
+   big arrow buttons. --cell (a square's size) is set by corn-view.ts. Upright, the score
+   line sits above the maze and the four buttons in a row under it; sideways (.sideways), Left and Right
+   sit to the left of the maze, and the score, the hens, Pause, Up and Down to the right. */
+.corn-view {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: calc(var(--cell) * 15 + 10px);
+  grid-template-rows: auto auto auto;
+  grid-template-areas:
+    'head'
+    'field'
+    'pad';
+  justify-content: center;
+  align-content: center;
+  gap: 10px;
+  padding: 8px;
+  --btn: 76px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.corn-view[hidden] {
+  display: none;
+}
+
+.corn-view.sideways {
+  grid-template-columns: calc(var(--btn) * 2 + 24px) auto calc(var(--btn) * 2 + 24px);
+  grid-template-rows: 1fr auto;
+  grid-template-areas:
+    'move field head'
+    'move field act';
+}
+
+/* ---- The score line ---- */
+
+.corn-head {
+  grid-area: head;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-height: 44px;
+}
+
+.corn-view.sideways .corn-head {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  align-self: start;
+  justify-self: start;
+  width: 160px;
+}
+
+.corn-score {
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: #fffaf0;
+  color: #1d2a20;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.corn-view.sideways .corn-score {
+  align-self: stretch;
+}
+
+/* Sideways the score is in a narrow column: each part on its own line, no dot. */
+.corn-view.sideways .corn-sep {
+  display: none;
+}
+
+.corn-view.sideways .corn-part {
+  display: block;
+}
+
+.corn-hens {
+  display: flex;
+  gap: 2px;
+}
+
+.corn-life svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+
+/* While the hen is red-hot: a red hen, and how long she has left. */
+.corn-hot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.corn-hot[hidden] {
+  display: none;
+}
+
+.corn-hot svg {
+  width: 30px;
+  height: 30px;
+}
+
+.corn-hot-time {
+  width: 56px;
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+}
+
+.corn-hot-bar {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: #ff6a3d;
+  transition: width 200ms linear;
+}
+
+.corn-pause {
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 16px;
+  border: 2px solid #fffaf0;
+  border-radius: 12px;
+  background: transparent;
+  color: #fffaf0;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.corn-view.sideways .corn-pause {
+  margin-left: 0;
+}
+
+.corn-pause[hidden] {
+  display: none;
+}
+
+/* ---- The maze ---- */
+
+.corn-wrap {
+  grid-area: field;
+  position: relative;
+  align-self: center;
+  padding: 5px;
+  border-radius: 8px;
+  background: #2c5a20;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+.corn-field {
+  position: relative;
+  width: calc(var(--cell) * 15);
+  height: calc(var(--cell) * 15);
+  border-radius: 3px;
+  overflow: hidden;
+  touch-action: none;
+  /* Straw on the paths. */
+  background:
+    repeating-linear-gradient(35deg, rgba(255, 255, 255, 0.07) 0 3px, transparent 3px 9px),
+    #d9c08a;
+}
+
+.corn-maze {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.corn-kernel {
+  fill: #f5c542;
+  stroke: #b8860b;
+  stroke-width: 0.035;
+}
+
+/* The chillies wobble now and then, so they're easy to spot. */
+.corn-chilli > g {
+  transform-box: fill-box;
+  transform-origin: 50% 15%;
+  animation: corn-wobble 2.4s ease-in-out infinite;
+}
+
+@keyframes corn-wobble {
+  0%,
+  60%,
+  100% {
+    rotate: 0deg;
+  }
+  70% {
+    rotate: 14deg;
+  }
+  80% {
+    rotate: -12deg;
+  }
+  90% {
+    rotate: 6deg;
+  }
+}
+
+/* Placed by a transform from the top left corner, which corn-view.ts moves smoothly. */
+.corn-sprite {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--cell);
+  height: var(--cell);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.corn-sprite[hidden] {
+  display: none;
+}
+
+.corn-sprite svg {
+  display: block;
+  width: 116%;
+  height: 116%;
+  margin: -8%;
+  overflow: visible;
+}
+
+.corn-sprite.left .corn-face {
+  transform: scaleX(-1);
+}
+
+.corn-sprite[data-kind='fox'] {
+  z-index: 1;
+}
+
+.corn-sprite[data-kind='hen'] {
+  z-index: 3;
+}
+
+/* Caught: the fox stands over the hen, so it's plain which fox it was. */
+.corn-sprite[data-kind='hen'].caught {
+  z-index: 0;
+}
+
+/* After a chilli the hen is red-hot: red feathers and a warm glow, the same on her badge by the score.
+   Near the end her feathers flash back to white, and the foxes flash too. */
+.corn-sprite.fierce .corn-feather,
+.corn-hot .corn-feather {
+  fill: #e8432f;
+}
+
+.corn-sprite.fierce .corn-wing,
+.corn-hot .corn-wing {
+  fill: #b8281b;
+}
+
+.corn-sprite.fierce svg {
+  filter: drop-shadow(0 0 3px rgba(255, 120, 40, 0.95)) drop-shadow(0 0 7px rgba(255, 60, 20, 0.6));
+}
+
+.corn-sprite.fierce.ending .corn-feather {
+  animation: corn-cool 400ms steps(2, jump-none) infinite;
+}
+
+.corn-sprite.fierce.ending .corn-wing {
+  animation: corn-cool-wing 400ms steps(2, jump-none) infinite;
+}
+
+@keyframes corn-cool {
+  0% {
+    fill: #e8432f;
+  }
+  100% {
+    fill: #fffdf6;
+  }
+}
+
+@keyframes corn-cool-wing {
+  0% {
+    fill: #b8281b;
+  }
+  100% {
+    fill: #ece3cf;
+  }
+}
+
+/* While she is red-hot the foxes go pale and tremble. */
+.corn-sprite.scared svg {
+  filter: saturate(0.3) brightness(1.2);
+  animation: corn-tremble 260ms ease-in-out infinite;
+}
+
+.corn-sprite.scared.ending svg {
+  animation:
+    corn-tremble 260ms ease-in-out infinite,
+    corn-flash 400ms steps(2, jump-none) infinite;
+}
+
+@keyframes corn-tremble {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 1px 0;
+  }
+}
+
+@keyframes corn-flash {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.35;
+  }
+}
+
+.corn-sprite.caught svg {
+  animation: corn-shake 300ms ease-in-out 2;
+}
+
+@keyframes corn-shake {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: -3px 0;
+  }
+  75% {
+    translate: 3px 0;
+  }
+}
+
+/* "Woof! The foxes run for it" over the maze, and "+100" where a fox was chased home. */
+.corn-note {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 4;
+  width: max-content;
+  max-width: 80%;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(29, 42, 32, 0.85);
+  color: #fffaf0;
+  font-size: clamp(16px, calc(var(--cell) * 0.6), 22px);
+  font-weight: 800;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.corn-note[hidden] {
+  display: none;
+}
+
+.corn-note.show {
+  animation: corn-note 1800ms ease-out forwards;
+}
+
+@keyframes corn-note {
+  0% {
+    opacity: 0;
+    scale: 0.8;
+  }
+  12%,
+  75% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1;
+  }
+}
+
+.corn-gain {
+  position: absolute;
+  z-index: 4;
+  color: #fffaf0;
+  font-size: clamp(14px, calc(var(--cell) * 0.6), 22px);
+  font-weight: 800;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.8),
+    0 0 6px rgba(0, 0, 0, 0.5);
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: corn-gain 1000ms ease-out forwards;
+}
+
+@keyframes corn-gain {
+  0% {
+    opacity: 0;
+    translate: 0 4px;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 calc(var(--cell) * -1.2);
+  }
+}
+
+/* ---- Over the maze: ready, paused, caught, over ---- */
+
+.corn-cover {
+  position: absolute;
+  inset: 5px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 4px;
+  background: rgba(30, 40, 20, 0.72);
+  color: #fffaf0;
+  text-align: center;
+}
+
+.corn-cover[hidden] {
+  display: none;
+}
+
+.corn-cover p {
+  margin: 0;
+}
+
+.corn-cover p[hidden] {
+  display: none;
+}
+
+.corn-cover-title {
+  font-size: clamp(20px, calc(var(--cell) * 0.75), 30px);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.corn-cover-score {
+  font-size: clamp(17px, calc(var(--cell) * 0.55), 24px);
+  font-weight: 700;
+}
+
+.corn-cover-best {
+  font-size: clamp(17px, calc(var(--cell) * 0.55), 24px);
+  font-weight: 800;
+  color: #ffd23f;
+}
+
+.corn-play {
+  min-width: 140px;
+  min-height: 56px;
+  padding: 10px 26px;
+  border: none;
+  border-radius: 999px;
+  background: #ffd23f;
+  color: #2a1d0e;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #b8901c;
+  cursor: pointer;
+}
+
+.corn-play:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #b8901c;
+}
+
+/* ---- The buttons ---- */
+
+.corn-pad {
+  grid-area: pad;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Upright: one row, Left, Up, Down, Right. */
+.corn-move,
+.corn-act {
+  display: contents;
+}
+
+.corn-btn[data-dir='left'] {
+  order: 1;
+}
+
+.corn-btn[data-dir='up'] {
+  order: 2;
+}
+
+.corn-btn[data-dir='down'] {
+  order: 3;
+}
+
+.corn-btn[data-dir='right'] {
+  order: 4;
+}
+
+.corn-view.sideways .corn-pad {
+  display: contents;
+}
+
+.corn-view.sideways .corn-move,
+.corn-view.sideways .corn-act {
+  display: flex;
+  gap: 8px;
+}
+
+.corn-view.sideways .corn-move {
+  grid-area: move;
+  align-self: end;
+  justify-content: flex-end;
+}
+
+.corn-view.sideways .corn-act {
+  grid-area: act;
+  align-self: end;
+  justify-content: flex-start;
+}
+
+.corn-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex: 1;
+  max-width: 120px;
+  min-height: 72px;
+  padding: 6px 4px;
+  border: none;
+  border-radius: 16px;
+  background: #fffaf0;
+  color: #1d2a20;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.1;
+  box-shadow: 0 4px 0 #b9ad8f;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.corn-view.sideways .corn-btn {
+  flex: none;
+  width: var(--btn);
+  height: var(--btn);
+  min-height: 0;
+}
+
+.corn-btn svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.corn-btn span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.corn-btn.pressed {
+  transform: translateY(3px);
+  background: #ffe9a8;
+  box-shadow: 0 1px 0 #b9ad8f;
+}
+
+/* Low screens held sideways (a phone): smaller buttons. */
+@media (max-height: 500px) {
+  .corn-view {
+    --btn: 64px;
+  }
+
+  .corn-score {
+    font-size: 17px;
+  }
+
+  .corn-life svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .corn-btn svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .corn-btn span {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .corn-chilli > g,
+  .corn-sprite.fierce.ending .corn-feather,
+  .corn-sprite.fierce.ending .corn-wing,
+  .corn-sprite.scared svg,
+  .corn-sprite.scared.ending svg,
+  .corn-sprite.caught svg {
+    animation: none;
+  }
+
+  .corn-note.show,
+  .corn-gain {
+    animation-duration: 1ms;
+  }
+}

@@ -37,6 +37,7 @@ import {
   roll as rollBackgammon,
   settle as settleBackgammon,
 } from './backgammon';
+import { carryOn as carryOnCorn, newCorn, step as stepCorn } from './corn';
 import { newVeg, possibleMove, settle as settleVeg, swap as swapVeg } from './veg';
 
 /** A mid-game Klondike: a few draws and every tap that happens to be legal. */
@@ -641,6 +642,41 @@ describe('Veg Patch saves', () => {
   it('rejects Veg Patch with a damaged bed', () => {
     const saved = JSON.parse(JSON.stringify(encodeState(vegPlayed()))) as { b: string };
     saved.b = saved.b.slice(1);
+    expect(() => decodeState(saved)).toThrow();
+  });
+});
+
+describe('Corn Maze saves', () => {
+  function cornPlayed() {
+    let state = newCorn(25, 'medium');
+    for (let i = 0; i < 400; i++) {
+      state = stepCorn(state);
+      state = carryOnCorn(state) ?? state;
+    }
+    return state;
+  }
+
+  it('round-trips a fresh game', () => {
+    const state = newCorn(26, 'hard');
+    const saved = JSON.parse(JSON.stringify(encodeState(state))) as Record<string, unknown>;
+    expect(saved.g).toBe('a');
+    expect(decodeState(saved)).toEqual(state);
+  });
+
+  it('round-trips a game after many steps, in what the corn, foxes and score are', () => {
+    const state = cornPlayed();
+    expect(state.score).toBeGreaterThan(0);
+    const saved = JSON.parse(JSON.stringify(encodeState(state))) as Record<string, unknown>;
+    expect(saved.g).toBe('a');
+    const back = decodeState(saved) as typeof state;
+    expect(back.game).toBe('corn');
+    expect(back).toEqual(state);
+    expect(encodeState(back)).toEqual(encodeState(state));
+  });
+
+  it('rejects Corn Maze with damaged corn', () => {
+    const saved = JSON.parse(JSON.stringify(encodeState(cornPlayed()))) as { c: string };
+    saved.c = saved.c.slice(1);
     expect(() => decodeState(saved)).toThrow();
   });
 });

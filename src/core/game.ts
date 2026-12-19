@@ -25,9 +25,11 @@ import * as spider from './spider';
 import * as sudoku from './sudoku';
 import * as tractor from './tractor';
 import * as tripeaks from './tripeaks';
+import * as corn from './corn';
 import * as veg from './veg';
 import * as wordsearch from './wordsearch';
 import * as yukon from './yukon';
+import type { CornState } from './corn';
 import type { DominoesState } from './dominoes';
 import type { DotsState } from './dots';
 import type { FourRowState } from './fourrow';
@@ -83,6 +85,7 @@ export const GAME_IDS = [
   'noughts',
   'dominoes',
   'veg',
+  'corn',
 ] as const;
 export type GameId = (typeof GAME_IDS)[number];
 export type GameState =
@@ -112,14 +115,15 @@ export type GameState =
   | BackgammonState
   | NoughtsState
   | DominoesState
-  | VegState;
+  | VegState
+  | CornState;
 
 /** The game picker's sections, in order. Every game is in exactly one. */
 export type GameGroup = 'cards' | 'tiles' | 'puzzles' | 'board';
 export const GAME_GROUPS: Record<GameGroup, readonly GameId[]> = {
   cards: ['klondike', 'spider', 'freecell', 'yukon', 'pyramid', 'tripeaks', 'golf', 'maze'],
   tiles: ['mahjong', 'paths', 'pairs', 'veg'],
-  puzzles: ['sudoku', 'nonogram', 'wordsearch', 'mines', 'peg', 'tractor', 'bales', 'sheepdog'],
+  puzzles: ['sudoku', 'nonogram', 'wordsearch', 'mines', 'peg', 'tractor', 'bales', 'sheepdog', 'corn'],
   board: ['fourrow', 'reversi', 'dots', 'morris', 'backgammon', 'noughts', 'dominoes'],
 };
 
@@ -322,6 +326,9 @@ const tractorRules = viewRules<TractorState>('tractor', tractor.isWon);
 /** Sheepdog, like Hay Bales, goes on until the dog runs into something. */
 const sheepdogRules = viewRules<SheepdogState>('sheepdog', () => false);
 
+/** Corn Maze is won when the last corn is pecked; a catch is not an undoable move, the view carries on from it. */
+const cornRules = viewRules<CornState>('corn', corn.isWon);
+
 /**
  * The board games against the computer: the computer's replies are automatic steps, so each one
  * shows in turn and Undo takes back her move together with the reply. A loss or a draw shows the
@@ -470,6 +477,9 @@ export function rulesFor(state: GameState, options: PlayOptions = DEFAULT_PLAY):
       break;
     case 'sheepdog':
       rules = sheepdogRules;
+      break;
+    case 'corn':
+      rules = cornRules;
       break;
     case 'fourrow':
       rules = fourRowRules;

@@ -12,6 +12,7 @@ import { reversiArt } from './icons/reversi';
 import { sheepdogArt } from './icons/sheepdog';
 import { tractorArt } from './icons/tractor';
 import { vegArt } from './icons/veg';
+import { cornArt } from './icons/corn';
 
 const INK = '#1d2a20';
 const PAPER = '#fffdf6';
@@ -274,6 +275,7 @@ const ART: Record<GameId, () => string> = {
   tractor: tractorArt,
   veg: vegArt,
   sheepdog: sheepdogArt,
+  corn: cornArt,
   fourrow: fourRowArt,
   reversi: reversiArt,
   dots: dotsArt,

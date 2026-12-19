@@ -22,6 +22,7 @@ import { decodePaths, encodePaths } from './paths';
 import { decodePeg, encodePeg } from './peg';
 import type { PyramidState } from './pyramid';
 import { decodeReversi, encodeReversi } from './reversi';
+import { decodeCorn, encodeCorn } from './corn';
 import { decodeSheepdog, encodeSheepdog } from './sheepdog';
 import { decodeSudoku, encodeSudoku } from './sudoku';
 import { spiderCard, CARDS_IN_SPIDER, type ColumnCount, type SpiderState, type SuitCount } from './spider';
@@ -127,11 +128,11 @@ interface EncodedMines {
  * The games that save themselves (each module's encodeX / decodeX): Tile Paths 'h', Pairs 'r',
  * Sudoku 'u', Nonograms 'g', Peg Solitaire 'e', Word Search 'w', Hay Bales 'b', Tractor Jam 'j',
  * Sheepdog 'd', Four in a Row 'c', Reversi 'v', Dots and Boxes 'x', Nine Men's Morris 'l', Veg Patch 'q',
- * Backgammon 'i'. With every single letter taken, newer games have two: Noughts and Crosses 'nc',
+ * Backgammon 'i', Corn Maze 'a'. With every single letter taken, newer games have two: Noughts and Crosses 'nc',
  * Dominoes 'do'.
  */
 interface EncodedOwn {
-  g: 'h' | 'r' | 'u' | 'g' | 'e' | 'w' | 'b' | 'j' | 'd' | 'c' | 'v' | 'x' | 'l' | 'q' | 'i' | 'nc' | 'do';
+  g: 'h' | 'r' | 'u' | 'g' | 'e' | 'w' | 'b' | 'j' | 'd' | 'c' | 'v' | 'x' | 'l' | 'q' | 'i' | 'a' | 'nc' | 'do';
   seed: number;
   [key: string]: unknown;
 }
@@ -320,6 +321,8 @@ export function encodeState(state: GameState): EncodedState {
       return { ...encodeNoughts(state), g: 'nc', seed: state.seed };
     case 'dominoes':
       return { ...encodeDominoes(state), g: 'do', seed: state.seed };
+    case 'corn':
+      return { ...encodeCorn(state), g: 'a', seed: state.seed };
   }
 }
 
@@ -581,6 +584,9 @@ export function decodeState(data: unknown): GameState {
   }
   if (raw.g === 'do') {
     return decodeDominoes(raw, seed);
+  }
+  if (raw.g === 'a') {
+    return decodeCorn(raw, seed);
   }
 
   throw new Error('Saved game is of an unknown kind');

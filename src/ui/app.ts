@@ -200,6 +200,7 @@ export class App {
       case 'noughts':
       case 'dominoes':
       case 'veg':
+      case 'corn':
         return OWN_GAMES[id].fresh(seed, this.levelOf(id), isUpright(byId('board')));
     }
   }
@@ -261,6 +262,10 @@ export class App {
     this.draw(next, { instant: true });
     if (save) {
       this.save();
+    }
+    // A game that runs on its own clock (Corn Maze) can be won on one of these steps.
+    if (this.rules(next).isWon(next)) {
+      this.showWin();
     }
     return true;
   }

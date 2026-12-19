@@ -3,7 +3,7 @@
 // bump for a move that isn't allowed, a little tune for a win, and Veg Patch's pop (a line picked) and
 // soft bang (a line that explodes). Switched off in Settings.
 
-export type SoundName = 'place' | 'flip' | 'deal' | 'nope' | 'win' | 'pop' | 'burst';
+export type SoundName = 'place' | 'flip' | 'deal' | 'nope' | 'win' | 'pop' | 'burst' | 'peck' | 'hot';
 
 /** Overall loudness, 0 to 1. Every sound is well below this. */
 const VOLUME = 0.4;
@@ -129,6 +129,14 @@ export function playSound(name: SoundName): void {
       swish(a, 0, 0.32, 0.42, 700);
       tone(a, 0, 0.26, 0.38, 180, 55, 'sine');
       tone(a, 0.02, 0.1, 0.2, 620, 1100, 'sine');
+      break;
+    case 'peck':
+      tone(a, 0, 0.035, 0.1, 2200, 1500, 'triangle');
+      break;
+    case 'hot':
+      swish(a, 0, 0.35, 0.3, 2600);
+      tone(a, 0, 0.3, 0.22, 330, 990, 'triangle');
+      tone(a, 0.08, 0.25, 0.12, 660, 1320, 'sine');
       break;
   }
 }
