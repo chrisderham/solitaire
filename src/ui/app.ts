@@ -117,6 +117,7 @@ export class App {
     this.wireWin();
     this.applyBack();
     this.switchTo(this.settings.lastGame);
+    this.restoreSheet();
 
     const resize = new ResizeObserver(() => {
       this.reshapeUntouched();
@@ -598,17 +599,46 @@ export class App {
     });
   }
 
-  /** Opens the game picker on the game being played, with the list showing. */
-  private openPicker(): void {
-    this.pickerChoice = this.game;
+  /** Opens the game picker on the game being played (or, after a refresh, the one chosen), with the list showing. */
+  private openPicker(choice: GameId = this.game, push = true): void {
+    this.pickerChoice = choice;
     this.gamesSheet.classList.remove('show-details');
     this.refreshGames();
-    this.showSheet(this.gamesSheet);
+    this.showSheet(this.gamesSheet, push);
     byId('game-list').querySelector('.chosen')?.scrollIntoView({ block: 'nearest' });
   }
 
   /** Games that have been started and not finished. */
   private gamesInProgress(): Set<GameId> {
+  /**
+   * Each sheet adds a history entry (so Back closes it), and a refresh keeps that entry. So open the
+   * same sheet again, on the same game in the picker, rather than show the table under an entry that
+   * the next Back would seem to ignore.
+   */
+  private restoreSheet(): void {
+    const saved = history.state as { sheet?: unknown; details?: unknown; game?: unknown } | null;
+    if (!saved || typeof saved.sheet !== 'string') {
+      return;
+    }
+    if (saved.sheet === this.gamesSheet.id) {
+      let choice = this.game;
+      if (typeof saved.game === 'string' && (GAME_IDS as readonly string[]).includes(saved.game)) {
+        choice = saved.game as GameId;
+      }
+      this.openPicker(choice, false);
+      if (saved.details === true) {
+        this.gamesSheet.classList.add('show-details');
+      }
+    } else if (saved.sheet === this.rulesSheet.id) {
+      this.showRules(false);
+    } else if (saved.sheet === this.settingsSheet.id) {
+      this.refreshSettings();
+      this.showSheet(this.settingsSheet, false);
+    } else if (saved.sheet === this.newSheet.id) {
+      this.showSheet(this.newSheet, false);
+    }
+  }
+
     const started = new Set<GameId>();
     for (const id of GAME_IDS) {
       const inMemory = this.games.get(id);
@@ -693,7 +723,10 @@ export class App {
     if (window.matchMedia(NARROW_PICKER).matches && !this.gamesSheet.classList.contains('show-details')) {
       this.gamesSheet.classList.add('show-details');
       // So that the Android Back button goes back to the list rather than closing the picker.
-      history.pushState({ sheet: this.gamesSheet.id, details: true }, '');
+      history.pushState({ sheet: this.gamesSheet.id, details: true, game: id }, '');
+    } else if (history.state?.sheet === this.gamesSheet.id) {
+      // So that a refresh opens the picker on this game again.
+      history.replaceState({ ...history.state, game: id }, '');
     }
   }
 
@@ -707,7 +740,7 @@ export class App {
   }
 
   /** Fills the rules sheet with the current game's rules, in the current language, and opens it. */
-  private showRules(): void {
+  private showRules(push = true): void {
     const words = t();
     byId('rules-title').textContent = words.howToPlay(words.games[this.game].name);
     const list = byId('rules-list');
@@ -718,7 +751,7 @@ export class App {
         return item;
       }),
     );
-    this.showSheet(this.rulesSheet);
+    this.showSheet(this.rulesSheet, push);
     this.rulesSheet.querySelector('.panel')?.scrollTo(0, 0);
   }
 
@@ -802,14 +835,17 @@ export class App {
     return performance.now() - this.sheetOpenedAt > SHEET_GUARD_MS;
   }
 
-  private showSheet(sheet: HTMLElement): void {
+  /** Opens a sheet, adding a history entry for Back to close it (unless a refresh kept the entry). */
+  private showSheet(sheet: HTMLElement, push = true): void {
     if (this.openSheet) {
       return;
     }
     sheet.hidden = false;
     this.openSheet = sheet;
     this.sheetOpenedAt = performance.now();
-    history.pushState({ sheet: sheet.id }, '');
+    if (push) {
+      history.pushState({ sheet: sheet.id }, '');
+    }
   }
 
   private hideSheet(): void {
