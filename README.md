@@ -1,6 +1,6 @@
 # Farmhouse Solitaire
 
-Eight card patience games, three tile games and six puzzles for one particular player: no adverts, no pop-ups she can get stuck in,
+Eight card patience games, three tile games, eight puzzles and four board games against the computer for one particular player: no adverts, no pop-ups she can get stuck in,
 no network calls, and nothing an accidental press can lose. It is an installable web app (PWA): it
 installs from Chrome on the tablet, opens full screen, works offline and updates itself.
 It speaks English, Brazilian Portuguese, Italian, Romanian and French, and plays gentle sounds (which can be
@@ -87,7 +87,37 @@ back. The **Rules** button beside the game button explains the current game in a
   up ends the game, with the best score kept for each level. It starts paused (Play), and pauses itself whenever a
   sheet opens or the app is put away. Easy (slow, the default), Medium or Hard (fast). No Undo, and no win: it goes
   on until the loft is full. The falling steps are saved without going into the undo history (`ViewHost.step`).
-- **Levels** (Mole Hunt, Pairs, Sudoku, Nonograms, Word Search, Hay Bales): chosen in the game picker or in Settings. A new level starts
+- **Tractor Jam**: a sliding puzzle in a 6 × 6 farmyard. Farm vehicles (2 or 3 squares long) slide only the way they
+  face; get the red tractor out through the gate on the right. Drag a vehicle, or tap it (the squares it can reach
+  show dots) and then tap where it should go. One slide is one move, whatever the distance. Below the yard: the moves
+  made and the fewest possible, and a **Hint** button that lights the next vehicle to move and shows which way (it
+  doesn't move it). Every puzzle is made fresh and checked by a solver: Easy needs 5–9 moves, Medium 10–16, Hard 17
+  or more (Hard picks the longest puzzle on the board it makes, so some need 30+).
+- **Sheepdog**: steer a collie round a 15 × 15 field with the four arrow buttons (at the thumbs when sideways,
+  underneath when upright), the arrow keys, or a swipe on the field. Each sheep the dog reaches joins the line behind
+  it, and a new one appears. Running into the line, or into the fence on Medium and Hard, ends the game. On Easy the
+  field has no fence: off one side, back on the other. Every 5 sheep it goes a little faster. Like Hay Bales: it starts
+  paused, pauses itself whenever she isn't looking, keeps the best score for each level, and has no Undo and no win.
+- **Board games against the computer**: Four in a Row, Reversi, Dots and Boxes and Nine Men's Morris. She always goes
+  first. The computer's reply comes after a short pause (it is the rules' automatic step, `Rules.settle`, so she
+  watches it happen and can't tap meanwhile), and its last move is marked. **Undo takes back her move and the
+  computer's reply together.** A win shows the win screen; a loss or a draw shows a banner with Undo and New game.
+  Easy, Medium or Hard set how well the computer plays: Easy takes a win when it sees one but otherwise makes
+  human-looking mistakes, Hard searches several moves ahead. Its replies are worked out from the position alone, so
+  the same position always gets the same reply.
+  - **Four in a Row**: an oak rack of 7 columns and 6 rows. Tap a column (or drag a counter over it) and her red
+    counter drops in. Four in a line across, up and down or diagonally wins; a full rack is a draw.
+  - **Reversi**: 8 × 8 on a field-green board; she plays dark. Dots show where she can play. Discs trapped in a straight
+    line between the new disc and another of hers turn over. A side with no move is skipped (a note says so). Most discs
+    at the end wins.
+  - **Dots and Boxes**: fence posts and rails. Tap between two posts to add a rail; whoever adds the fourth side of a
+    pen claims it (a sheep for her, a hen for the computer) and goes again. Easy is 3 × 3 pens, Medium 4 × 4 (a draw is
+    possible), Hard 5 × 5 with a computer that knows the endgame trick of handing over the last two pens of a chain.
+  - **Nine Men's Morris**: nine pieces each on the three-square board. Place them in turn, then move them along the
+    lines; three in a line is a mill, which takes one of the computer's pieces (not one in a mill, unless all are). With
+    three pieces left a side may jump anywhere. Fewer than three pieces, or no move, loses; 50 moves with nothing taken
+    is a draw.
+- **Levels** (Mole Hunt, Pairs, Sudoku, Nonograms, Word Search, Tractor Jam, Hay Bales, Sheepdog and the board games): chosen in the game picker or in Settings. A new level starts
   with the next new game, or at once if the game hasn't been touched yet.
 - **Sounds**: a soft tock for a move, a swish for dealing, undoing and turning cards over, a low bump for a move
   that isn't allowed, and a little tune for a win. Made in code (`src/ui/sound.ts`), so there are no sound files.
@@ -105,7 +135,7 @@ back. The **Rules** button beside the game button explains the current game in a
 - **Each game has its own save**, so switching between games never loses any of them.
 - **Card backs**: a red barn, a tractor, a sheep, a Friesian cow, a hen and a gingham cloth, or a photo
   ("Choose a photo…" in Settings; it is cropped to the card's shape and kept on the tablet).
-- **Version**: the foot of Settings shows the version and the day it was built, e.g. "Version 1.4.1 · 19 Dec 2026",
+- **Version**: the foot of Settings shows the version and the day it was built, e.g. "Version 1.5.0 · 19 Dec 2026",
   so you can tell whether a device has picked up the latest update. The version comes from `package.json`:
   bump it when you publish a change.
 - **Shuffling**: a Fisher–Yates shuffle driven by a seeded generator (mulberry32), with a fresh random seed for
@@ -127,11 +157,13 @@ npm run icons      # regenerate the PNG icons from public/barn-icon.svg
 The rules are pure functions in `src/core` (state in, new state out) with seeded deals for tests.
 `src/core/game.ts` gives every game the same `Rules` shape, so the app treats them all alike.
 Everything on screen lives in `src/ui`: translations in `i18n.ts`, Mahjong tile pictures in `tiles.ts`.
-The games without cards (Mole Hunt, Tile Paths, Pairs, Sudoku, Nonograms, Peg Solitaire, Word Search, Hay Bales)
-each draw themselves with
+The games without cards (Mole Hunt, Tile Paths, Pairs, Sudoku, Nonograms, Peg Solitaire, Word Search, Tractor Jam,
+Hay Bales, Sheepdog, Four in a Row, Reversi, Dots and Boxes, Nine Men's Morris) each draw themselves with
 their own view (`src/ui/<game>-view.ts`, contract in `src/ui/views.ts`) in place of the cards, and keep their own
 words in `src/ui/words/<game>.ts`; `src/ui/own-games.ts` lists them. Undo, saving, New game, the banners and the
-win screen are shared with the card games. The game picker's pictures are drawn in `src/ui/game-icons.ts`.
+win screen are shared with the card games. The game picker's pictures are drawn in `src/ui/game-icons.ts` (the
+newer games' in `src/ui/icons/<game>.ts`). The board games' computer players live in their rules modules
+(`settle`), so they are tested like any other rule.
 
 ## Hosting
 

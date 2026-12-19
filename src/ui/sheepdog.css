@@ -1,0 +1,378 @@
+/* Sheepdog: a mown field with a fence (or a hedge on Easy), the collie and the sheep, and big arrow buttons.
+   --cell (a square's size) is set by sheepdog-view.ts. Upright, the score line sits above the field and the
+   four buttons in a row under it; sideways (.sideways), Left and Right sit to the left of the field, and
+   the score, Pause, Up and Down to the right. */
+.sheepdog-view {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: calc(var(--cell) * 15 + 10px);
+  grid-template-rows: auto auto auto;
+  grid-template-areas:
+    'head'
+    'field'
+    'pad';
+  justify-content: center;
+  align-content: center;
+  gap: 10px;
+  padding: 8px;
+  --btn: 76px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.sheepdog-view[hidden] {
+  display: none;
+}
+
+.sheepdog-view.sideways {
+  grid-template-columns: calc(var(--btn) * 2 + 24px) auto calc(var(--btn) * 2 + 24px);
+  grid-template-rows: 1fr auto;
+  grid-template-areas:
+    'move field head'
+    'move field act';
+}
+
+/* ---- The score line ---- */
+
+.sheepdog-head {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.sheepdog-view.sideways .sheepdog-head {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  align-self: start;
+  justify-self: start;
+  width: 160px;
+}
+
+.sheepdog-score {
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: #fffaf0;
+  color: #1d2a20;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* Sideways the score is in a narrow column: each part on its own line, no dot. */
+.sheepdog-view.sideways .sheepdog-sep {
+  display: none;
+}
+
+.sheepdog-view.sideways .sheepdog-part {
+  display: block;
+}
+
+.sheepdog-pause {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid #fffaf0;
+  border-radius: 12px;
+  background: transparent;
+  color: #fffaf0;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sheepdog-pause[hidden] {
+  display: none;
+}
+
+/* ---- The field ---- */
+
+.sheepdog-wrap {
+  grid-area: field;
+  position: relative;
+  align-self: center;
+  padding: 5px;
+  border-radius: 8px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+/* Medium and hard: a wooden fence all round. */
+.sheepdog-wrap.fence {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 230, 180, 0.22) 0 2px, transparent 2px 22px),
+    linear-gradient(#8a5a2e, #5e3d22);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 2px rgba(255, 230, 180, 0.2);
+}
+
+/* Easy: a low hedge with gaps, which shows the dog can go through. */
+.sheepdog-wrap.hedge {
+  background: #4f7a37;
+}
+
+.sheepdog-wrap.hedge::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  border: 5px dashed #8fc25f;
+  border-color: #8fc25f #4f7a37;
+  pointer-events: none;
+}
+
+.sheepdog-field {
+  position: relative;
+  width: calc(var(--cell) * 15);
+  height: calc(var(--cell) * 15);
+  border-radius: 3px;
+  overflow: hidden;
+  touch-action: none;
+  /* Mown stripes. */
+  background: repeating-linear-gradient(90deg, #8cbc58 0 var(--cell), #7fb04d var(--cell) calc(var(--cell) * 2));
+}
+
+.sheepdog-sprite {
+  position: absolute;
+  width: var(--cell);
+  height: var(--cell);
+  pointer-events: none;
+}
+
+.sheepdog-sprite[hidden] {
+  display: none;
+}
+
+.sheepdog-sprite svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sheepdog-sprite[data-kind='dog'] {
+  z-index: 2;
+}
+
+.sheepdog-sprite.crashed {
+  animation: sheepdog-shake 300ms ease-in-out;
+}
+
+@keyframes sheepdog-shake {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: -3px 0;
+  }
+  75% {
+    translate: 3px 0;
+  }
+}
+
+/* ---- Over the field: ready, paused, tangled ---- */
+
+.sheepdog-cover {
+  position: absolute;
+  inset: 5px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 4px;
+  background: rgba(30, 40, 20, 0.72);
+  color: #fffaf0;
+  text-align: center;
+}
+
+.sheepdog-cover[hidden] {
+  display: none;
+}
+
+.sheepdog-cover p {
+  margin: 0;
+}
+
+.sheepdog-cover p[hidden] {
+  display: none;
+}
+
+.sheepdog-cover-title {
+  font-size: clamp(20px, calc(var(--cell) * 0.75), 30px);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.sheepdog-cover-score {
+  font-size: clamp(17px, calc(var(--cell) * 0.55), 24px);
+  font-weight: 700;
+}
+
+.sheepdog-cover-best {
+  font-size: clamp(17px, calc(var(--cell) * 0.55), 24px);
+  font-weight: 800;
+  color: #ffd23f;
+}
+
+.sheepdog-play {
+  min-width: 140px;
+  min-height: 56px;
+  padding: 10px 26px;
+  border: none;
+  border-radius: 999px;
+  background: #ffd23f;
+  color: #2a1d0e;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #b8901c;
+  cursor: pointer;
+}
+
+.sheepdog-play:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #b8901c;
+}
+
+/* ---- The buttons ---- */
+
+.sheepdog-pad {
+  grid-area: pad;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Upright: one row, Left, Up, Down, Right. */
+.sheepdog-move,
+.sheepdog-act {
+  display: contents;
+}
+
+.sheepdog-btn[data-dir='left'] {
+  order: 1;
+}
+
+.sheepdog-btn[data-dir='up'] {
+  order: 2;
+}
+
+.sheepdog-btn[data-dir='down'] {
+  order: 3;
+}
+
+.sheepdog-btn[data-dir='right'] {
+  order: 4;
+}
+
+.sheepdog-view.sideways .sheepdog-pad {
+  display: contents;
+}
+
+.sheepdog-view.sideways .sheepdog-move,
+.sheepdog-view.sideways .sheepdog-act {
+  display: flex;
+  gap: 8px;
+}
+
+.sheepdog-view.sideways .sheepdog-move {
+  grid-area: move;
+  align-self: end;
+  justify-content: flex-end;
+}
+
+.sheepdog-view.sideways .sheepdog-act {
+  grid-area: act;
+  align-self: end;
+  justify-content: flex-start;
+}
+
+.sheepdog-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex: 1;
+  max-width: 120px;
+  min-height: 72px;
+  padding: 6px 4px;
+  border: none;
+  border-radius: 16px;
+  background: #fffaf0;
+  color: #1d2a20;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.1;
+  box-shadow: 0 4px 0 #b9ad8f;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.sheepdog-view.sideways .sheepdog-btn {
+  flex: none;
+  width: var(--btn);
+  height: var(--btn);
+  min-height: 0;
+}
+
+.sheepdog-btn svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sheepdog-btn span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheepdog-btn.pressed {
+  transform: translateY(3px);
+  background: #ffe9a8;
+  box-shadow: 0 1px 0 #b9ad8f;
+}
+
+/* Low screens held sideways (a phone): smaller buttons. */
+@media (max-height: 500px) {
+  .sheepdog-view {
+    --btn: 64px;
+  }
+
+  .sheepdog-score {
+    font-size: 17px;
+  }
+
+  .sheepdog-btn svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .sheepdog-btn span {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheepdog-sprite.crashed {
+    animation-duration: 1ms;
+  }
+}

@@ -1,0 +1,261 @@
+/* Four in a Row: an upright oak rack with round holes and a pale sky behind them, laid over the felt.
+   Her counters are barn red, the computer's are cream. */
+
+.fourrow-view {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px;
+  --cell: 60px;
+}
+
+.fourrow-view[hidden] {
+  display: none;
+}
+
+.fourrow-view.beside {
+  flex-direction: row;
+}
+
+.fourrow-status {
+  flex: none;
+  color: #fffaf0;
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.fourrow-view.beside .fourrow-status {
+  width: 190px;
+}
+
+.fourrow-rack {
+  flex: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The arrows above the columns: the lit one shows where her counter would go. */
+.fourrow-arrows {
+  display: grid;
+  grid-template-columns: repeat(7, var(--cell));
+  height: calc(var(--cell) * 0.7);
+  padding: 0 calc(var(--cell) * 0.3);
+}
+
+.fourrow-arrow {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fourrow-arrow::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  width: 0;
+  height: 0;
+  margin-left: calc(var(--cell) * -0.17);
+  border-left: calc(var(--cell) * 0.17) solid transparent;
+  border-right: calc(var(--cell) * 0.17) solid transparent;
+  border-top: calc(var(--cell) * 0.18) solid rgba(255, 250, 240, 0.5);
+}
+
+.fourrow-arrow.hot::before {
+  display: none;
+}
+
+/* The counter waiting above the column. */
+.fourrow-arrow.hot::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--cell) * 0.6);
+  height: calc(var(--cell) * 0.6);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #b8412f;
+  box-shadow:
+    inset 0 0 0 3px #e2876f,
+    0 3px 5px rgba(0, 0, 0, 0.4);
+}
+
+.fourrow-board {
+  position: relative;
+  padding: calc(var(--cell) * 0.3);
+  border-radius: calc(var(--cell) * 0.35);
+  background:
+    repeating-linear-gradient(92deg, rgba(90, 50, 15, 0.12) 0 3px, rgba(0, 0, 0, 0) 3px 11px),
+    #b97a38;
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, 0.4),
+    inset 0 2px 3px rgba(255, 235, 200, 0.5),
+    inset 0 -3px 5px rgba(70, 35, 8, 0.45);
+}
+
+.fourrow-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, var(--cell));
+  grid-auto-rows: var(--cell);
+  overflow: hidden;
+  /* The sky is drawn 2px smaller all round: the holes never reach the edge, and this stops a pale hairline
+     showing at the rack's edge where the oak front and the sky round to different pixels. */
+  background: linear-gradient(#e2f2fa, #bcdcee) center / calc(100% - 2px) calc(100% - 2px) no-repeat;
+}
+
+/* The front of the rack: oak with a round hole at every space, so the counters show through and drop behind it. */
+.fourrow-grid::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    radial-gradient(circle closest-side at 50% 50%, rgba(0, 0, 0, 0) 80%, rgba(60, 30, 5, 0.55) 84%, rgba(0, 0, 0, 0) 94%)
+      0 0 / var(--cell) var(--cell),
+    repeating-linear-gradient(92deg, rgba(90, 50, 15, 0.12) 0 3px, rgba(0, 0, 0, 0) 3px 11px)
+      calc(var(--cell) * -0.3) calc(var(--cell) * -0.3) / calc(var(--cell) * 7.6) calc(var(--cell) * 6.6) no-repeat,
+    #b97a38;
+  -webkit-mask: radial-gradient(circle closest-side at 50% 50%, transparent 82%, #000 83%) 0 0 / var(--cell) var(--cell);
+  mask: radial-gradient(circle closest-side at 50% 50%, transparent 82%, #000 83%) 0 0 / var(--cell) var(--cell);
+}
+
+/* A soft light down the column under her finger. */
+.fourrow-glow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 0;
+  width: var(--cell);
+  background: rgba(255, 255, 255, 0.4);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fourrow-glow.on {
+  opacity: 1;
+}
+
+.fourrow-cell {
+  position: relative;
+}
+
+.fourrow-cell.nope {
+  animation: shake 300ms ease-out;
+}
+
+.fourrow-disc {
+  position: absolute;
+  inset: 7%;
+  z-index: 1;
+  border-radius: 50%;
+}
+
+.fourrow-disc::before {
+  content: '';
+  position: absolute;
+  inset: 20%;
+  border-radius: 50%;
+}
+
+.fourrow-disc.mine {
+  background: radial-gradient(circle at 38% 32%, #cf5a45, #b8412f 65%);
+  box-shadow:
+    inset 0 0 0 3px #e2876f,
+    inset 0 -3px 5px rgba(60, 0, 0, 0.35);
+}
+
+.fourrow-disc.mine::before {
+  border: 2px solid rgba(255, 220, 205, 0.4);
+}
+
+.fourrow-disc.theirs {
+  background: radial-gradient(circle at 38% 32%, #fffaea, #f3ead2 65%);
+  box-shadow:
+    inset 0 0 0 3px #a98355,
+    inset 0 -3px 5px rgba(90, 60, 20, 0.25);
+}
+
+.fourrow-disc.theirs::before {
+  border: 2px solid rgba(140, 100, 50, 0.4);
+}
+
+/* The ring round the computer's last counter. */
+.fourrow-disc.last::after {
+  content: '';
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  border: 3px solid #1d2a20;
+}
+
+/* The winning four glow. */
+.fourrow-disc.win::after {
+  content: '';
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  border: 4px solid #ffd23f;
+  box-shadow:
+    0 0 10px 3px rgba(255, 210, 63, 0.9),
+    inset 0 0 8px rgba(255, 210, 63, 0.8);
+  animation: fourrow-glow 1.2s ease-in-out infinite;
+}
+
+@keyframes fourrow-glow {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.fourrow-disc.fall {
+  animation: fourrow-fall 320ms linear;
+}
+
+@keyframes fourrow-fall {
+  0% {
+    transform: translateY(var(--fall, 0));
+    animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.6);
+  }
+  68% {
+    transform: translateY(0);
+    animation-timing-function: ease-out;
+  }
+  82% {
+    transform: translateY(-9%);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 560px) {
+  .fourrow-status {
+    font-size: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fourrow-disc.fall,
+  .fourrow-disc.win::after {
+    animation: none;
+  }
+}

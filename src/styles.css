@@ -300,15 +300,20 @@ button:focus-visible {
   transform: translateY(-50%);
 }
 
-/* Mahjong: no two free tiles match. */
+/* Mahjong: no two free tiles match. Also Mole Hunt's dug-up mole, Peg Solitaire's last jump and a
+   board game lost or drawn, which can have two buttons: on a narrow phone they wrap under the words. */
 .stuck {
   position: fixed;
   left: 50%;
   bottom: calc(16px + env(safe-area-inset-bottom));
   z-index: 4000;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 18px;
+  gap: 12px 18px;
+  /* Fixed at 50% from the left, it would otherwise shrink to half the screen and wrap for no reason. */
+  width: max-content;
   max-width: calc(100vw - 24px);
   padding: 12px 12px 12px 24px;
   border-radius: 22px;
@@ -323,6 +328,12 @@ button:focus-visible {
 
 .stuck[hidden] {
   display: none;
+}
+
+/* A board game's end: the last moves are often along the bottom, so the banner sits just under the
+   toolbar instead (app.ts sets its top). */
+.stuck.at-top {
+  bottom: auto;
 }
 
 .stuck .big {

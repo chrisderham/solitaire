@@ -2,35 +2,46 @@
 
 import { DEFAULT_PLAY, type Pile, type PileRef, type PlayOptions } from './cards';
 import type { BalesState } from './bales';
+import * as dots from './dots';
+import * as fourrow from './fourrow';
 import * as freecell from './freecell';
 import * as golf from './golf';
 import * as klondike from './klondike';
 import * as mahjong from './mahjong';
 import * as maze from './maze';
 import * as mines from './mines';
+import * as morris from './morris';
 import * as nonogram from './nonogram';
 import * as pairs from './pairs';
 import * as paths from './paths';
 import * as peg from './peg';
 import * as pyramid from './pyramid';
+import * as reversi from './reversi';
 import * as spider from './spider';
 import * as sudoku from './sudoku';
+import * as tractor from './tractor';
 import * as tripeaks from './tripeaks';
 import * as wordsearch from './wordsearch';
 import * as yukon from './yukon';
+import type { DotsState } from './dots';
+import type { FourRowState } from './fourrow';
 import type { FreeCellState } from './freecell';
 import type { GolfState } from './golf';
 import type { KlondikeState } from './klondike';
 import type { MahjongState } from './mahjong';
 import type { MazeState } from './maze';
 import type { MinesState } from './mines';
+import type { MorrisState } from './morris';
 import type { NonogramState } from './nonogram';
 import type { PairsState } from './pairs';
 import type { PathsState } from './paths';
 import type { PegState } from './peg';
 import type { PyramidState } from './pyramid';
+import type { ReversiState } from './reversi';
+import type { SheepdogState } from './sheepdog';
 import type { SpiderState } from './spider';
 import type { SudokuState } from './sudoku';
+import type { TractorState } from './tractor';
 import type { TriPeaksState } from './tripeaks';
 import type { WordSearchState } from './wordsearch';
 import type { YukonState } from './yukon';
@@ -53,7 +64,13 @@ export const GAME_IDS = [
   'wordsearch',
   'mines',
   'peg',
+  'tractor',
   'bales',
+  'sheepdog',
+  'fourrow',
+  'reversi',
+  'dots',
+  'morris',
 ] as const;
 export type GameId = (typeof GAME_IDS)[number];
 export type GameState =
@@ -73,14 +90,21 @@ export type GameState =
   | NonogramState
   | PegState
   | WordSearchState
-  | BalesState;
+  | BalesState
+  | TractorState
+  | SheepdogState
+  | FourRowState
+  | ReversiState
+  | DotsState
+  | MorrisState;
 
 /** The game picker's sections, in order. Every game is in exactly one. */
-export type GameGroup = 'cards' | 'tiles' | 'puzzles';
+export type GameGroup = 'cards' | 'tiles' | 'puzzles' | 'board';
 export const GAME_GROUPS: Record<GameGroup, readonly GameId[]> = {
   cards: ['klondike', 'spider', 'freecell', 'yukon', 'pyramid', 'tripeaks', 'golf', 'maze'],
   tiles: ['mahjong', 'paths', 'pairs'],
-  puzzles: ['sudoku', 'nonogram', 'wordsearch', 'mines', 'peg', 'bales'],
+  puzzles: ['sudoku', 'nonogram', 'wordsearch', 'mines', 'peg', 'tractor', 'bales', 'sheepdog'],
+  board: ['fourrow', 'reversi', 'dots', 'morris'],
 };
 
 export interface Rules<S extends GameState> {
@@ -272,6 +296,58 @@ const wordSearchRules = viewRules<WordSearchState>('wordsearch', wordsearch.isWo
 /** Hay Bales has no winning: it goes on until the loft is full, and the view shows the score. */
 const balesRules = viewRules<BalesState>('bales', () => false);
 
+const tractorRules = viewRules<TractorState>('tractor', tractor.isWon);
+
+/** Sheepdog, like Hay Bales, goes on until the dog runs into something. */
+const sheepdogRules = viewRules<SheepdogState>('sheepdog', () => false);
+
+/**
+ * The board games against the computer: the computer's replies are automatic steps, so each one
+ * shows in turn and Undo takes back her move together with the reply. A loss or a draw shows the
+ * banner beside Undo; a win shows the win screen.
+ */
+const COMPUTER_PACE = { first: 700, between: 500 };
+
+const fourRowRules = viewRules<FourRowState>('fourrow', fourrow.isWon, {
+  settle: fourrow.settle,
+  settlePace: COMPUTER_PACE,
+  deadEnd: fourrow.deadEnd,
+});
+
+const reversiRules = viewRules<ReversiState>('reversi', reversi.isWon, {
+  settle: reversi.settle,
+  settlePace: COMPUTER_PACE,
+  deadEnd: reversi.deadEnd,
+});
+
+const dotsRules = viewRules<DotsState>('dots', dots.isWon, {
+  settle: dots.settle,
+  settlePace: COMPUTER_PACE,
+  deadEnd: dots.deadEnd,
+});
+
+const morrisRules = viewRules<MorrisState>('morris', morris.isWon, {
+  settle: morris.settle,
+  settlePace: COMPUTER_PACE,
+  deadEnd: morris.deadEnd,
+});
+
+/** True when a board game against the computer ended in a draw (the banner says so). */
+export function isDraw(state: GameState): boolean {
+  switch (state.game) {
+    case 'fourrow':
+      return fourrow.isDraw(state);
+    case 'reversi':
+      return reversi.isDraw(state);
+    case 'dots':
+      return dots.isDraw(state);
+    case 'morris':
+      return morris.isDraw(state);
+    default:
+      return false;
+  }
+}
+
 export function rulesFor(state: GameState, options: PlayOptions = DEFAULT_PLAY): Rules<GameState> {
   let rules: unknown;
   switch (state.game) {
@@ -325,6 +401,24 @@ export function rulesFor(state: GameState, options: PlayOptions = DEFAULT_PLAY):
       break;
     case 'bales':
       rules = balesRules;
+      break;
+    case 'tractor':
+      rules = tractorRules;
+      break;
+    case 'sheepdog':
+      rules = sheepdogRules;
+      break;
+    case 'fourrow':
+      rules = fourRowRules;
+      break;
+    case 'reversi':
+      rules = reversiRules;
+      break;
+    case 'dots':
+      rules = dotsRules;
+      break;
+    case 'morris':
+      rules = morrisRules;
       break;
   }
   return rules as Rules<GameState>;

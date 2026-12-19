@@ -12,4 +12,6 @@ export interface GameWords {
   levels: Readonly<Record<string, string>>;
   /** Shown in the banner when the game can't go on (no moves left), next to Undo. */
   deadEnd?: string;
+  /** The board games against the computer: shown in the same banner when the game ends in a draw. */
+  draw?: string;
 }

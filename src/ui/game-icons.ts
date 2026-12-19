@@ -2,6 +2,12 @@
 // the farm pictures on the tile games come from the tile symbols already in the page (tiles.ts).
 
 import { GAME_GROUPS, type GameGroup, type GameId } from '../core/game';
+import { dotsArt } from './icons/dots';
+import { fourRowArt } from './icons/fourrow';
+import { morrisArt } from './icons/morris';
+import { reversiArt } from './icons/reversi';
+import { sheepdogArt } from './icons/sheepdog';
+import { tractorArt } from './icons/tractor';
 
 const INK = '#1d2a20';
 const PAPER = '#fffdf6';
@@ -11,6 +17,7 @@ const GROUP_COLOURS: Record<GameGroup, string> = {
   cards: '#2e7d4f',
   tiles: '#b5652e',
   puzzles: '#3a74a8',
+  board: '#7b5aa6',
 };
 
 type Suit = 'heart' | 'spade' | 'diamond';
@@ -260,6 +267,12 @@ const ART: Record<GameId, () => string> = {
   peg: pegArt,
   wordsearch: wordSearchArt,
   bales: balesArt,
+  tractor: tractorArt,
+  sheepdog: sheepdogArt,
+  fourrow: fourRowArt,
+  reversi: reversiArt,
+  dots: dotsArt,
+  morris: morrisArt,
 };
 
 function groupOf(id: GameId): GameGroup {

@@ -1,0 +1,213 @@
+/* Reversi: a field-green board in a wooden frame, dark charcoal and cream-white discs, laid over the felt. */
+
+.reversi-view {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px;
+  --cell: 60px;
+}
+
+.reversi-view[hidden] {
+  display: none;
+}
+
+.reversi-view.beside {
+  flex-direction: row;
+}
+
+.reversi-view .reversi-board {
+  flex: none;
+  padding: calc(var(--cell) * 0.3);
+  border-radius: calc(var(--cell) * 0.4);
+  background:
+    repeating-linear-gradient(92deg, rgba(90, 50, 15, 0.1) 0 3px, rgba(0, 0, 0, 0) 3px 11px),
+    radial-gradient(circle at 35% 25%, #e0a964, #b97a38 70%, #a56a2e);
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, 0.4),
+    inset 0 2px 3px rgba(255, 235, 200, 0.5),
+    inset 0 -3px 5px rgba(70, 35, 8, 0.45);
+}
+
+.reversi-view .reversi-grid {
+  display: grid;
+  grid-template-columns: repeat(8, var(--cell));
+  grid-auto-rows: var(--cell);
+  border-radius: 4px;
+  background: #3f8a4a;
+  box-shadow: inset 0 2px 6px rgba(0, 40, 10, 0.55);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* A square: field green, with a thin darker line between neighbours. */
+.reversi-view .reversi-sq {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 0 0 0.5px rgba(10, 60, 25, 0.75);
+  background: radial-gradient(circle at 40% 35%, #4a9a55, #3b8247 80%);
+}
+
+/* A square she can play: a small dot. */
+.reversi-view .reversi-sq.legal::after {
+  content: '';
+  position: absolute;
+  width: 24%;
+  height: 24%;
+  border-radius: 50%;
+  background: rgba(255, 253, 246, 0.8);
+  box-shadow: 0 0 0 2px rgba(20, 60, 30, 0.35);
+}
+
+.reversi-view .reversi-disc {
+  position: absolute;
+  z-index: 1;
+  width: 82%;
+  height: 82%;
+  border-radius: 50%;
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.5),
+    inset 0 -3px 4px rgba(0, 0, 0, 0.25);
+}
+
+.reversi-view .reversi-disc.dark {
+  background: radial-gradient(circle at 36% 30%, #6a6a72 0 8%, #34343a 30%, #1d1d21 75%);
+  border: 2px solid #0f0f12;
+}
+
+.reversi-view .reversi-disc.light {
+  background: radial-gradient(circle at 36% 30%, #ffffff 0 8%, #fbf6e6 30%, #e4dac0 80%);
+  border: 2px solid #b9ad8c;
+}
+
+/* The computer's latest disc: a barn-red ring so she can see what it did. */
+.reversi-view .reversi-disc.last {
+  box-shadow:
+    0 0 0 3px #b8412f,
+    0 2px 4px rgba(0, 0, 0, 0.5),
+    inset 0 -3px 4px rgba(0, 0, 0, 0.25);
+}
+
+.reversi-view .reversi-disc.drop {
+  animation: reversi-drop 180ms ease-out;
+}
+
+.reversi-view .reversi-disc.flip {
+  z-index: 2;
+  animation: reversi-flip 250ms ease-in-out both;
+}
+
+@keyframes reversi-drop {
+  from {
+    transform: scale(0.5);
+    opacity: 0.3;
+  }
+}
+
+@keyframes reversi-flip {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(0.06) scale(1.08);
+  }
+}
+
+.reversi-view .reversi-sq.nope {
+  animation: shake 300ms ease-out;
+}
+
+.reversi-view .reversi-info {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: #fffaf0;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.reversi-view.beside .reversi-info {
+  width: 200px;
+}
+
+.reversi-view .reversi-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.reversi-view .reversi-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Beside the board the column is narrow: each side on its own line, no dot. */
+.reversi-view.beside .reversi-score {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.reversi-view.beside .reversi-sep {
+  display: none;
+}
+
+.reversi-view .reversi-pip {
+  display: inline-block;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.reversi-view .reversi-pip.dark {
+  background: radial-gradient(circle at 36% 30%, #6a6a72, #1d1d21 70%);
+  border: 2px solid #0f0f12;
+}
+
+.reversi-view .reversi-pip.light {
+  background: radial-gradient(circle at 36% 30%, #ffffff, #e4dac0 80%);
+  border: 2px solid #b9ad8c;
+}
+
+.reversi-view .reversi-status {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.reversi-view .reversi-status.over {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .reversi-view .reversi-score {
+    font-size: 18px;
+  }
+  .reversi-view .reversi-status {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reversi-view .reversi-disc.drop,
+  .reversi-view .reversi-disc.flip {
+    animation: none;
+  }
+}

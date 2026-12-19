@@ -3,6 +3,8 @@
 
 import { decodeBales, encodeBales } from './bales';
 import { CARDS_IN_DECK, standardCard, type Card, type Pile } from './cards';
+import { decodeDots, encodeDots } from './dots';
+import { decodeFourRow, encodeFourRow } from './fourrow';
 import type { FreeCellState } from './freecell';
 import type { GameState } from './game';
 import type { GolfState } from './golf';
@@ -10,13 +12,17 @@ import { klondikeCard, type DrawCount, type KlondikeState } from './klondike';
 import { CELLS, GAPS, type MazeState } from './maze';
 import { TILES, tileCard, type MahjongShape, type MahjongState } from './mahjong';
 import { COVERED, DUG, FLAGGED, LEVEL_SIZE, MOLE, fieldFor, type MinesLevel, type MinesState } from './mines';
+import { decodeMorris, encodeMorris } from './morris';
 import { decodeNonogram, encodeNonogram } from './nonogram';
 import { decodePairs, encodePairs } from './pairs';
 import { decodePaths, encodePaths } from './paths';
 import { decodePeg, encodePeg } from './peg';
 import type { PyramidState } from './pyramid';
+import { decodeReversi, encodeReversi } from './reversi';
+import { decodeSheepdog, encodeSheepdog } from './sheepdog';
 import { decodeSudoku, encodeSudoku } from './sudoku';
 import { spiderCard, CARDS_IN_SPIDER, type ColumnCount, type SpiderState, type SuitCount } from './spider';
+import { decodeTractor, encodeTractor } from './tractor';
 import type { TriPeaksState } from './tripeaks';
 import { decodeWordSearch, encodeWordSearch } from './wordsearch';
 import type { YukonState } from './yukon';
@@ -115,10 +121,11 @@ interface EncodedMines {
 
 /**
  * The games that save themselves (each module's encodeX / decodeX): Tile Paths 'h', Pairs 'r',
- * Sudoku 'u', Nonograms 'g', Peg Solitaire 'e', Word Search 'w', Hay Bales 'b'.
+ * Sudoku 'u', Nonograms 'g', Peg Solitaire 'e', Word Search 'w', Hay Bales 'b', Tractor Jam 'j',
+ * Sheepdog 'd', Four in a Row 'c', Reversi 'v', Dots and Boxes 'x', Nine Men's Morris 'l'.
  */
 interface EncodedOwn {
-  g: 'h' | 'r' | 'u' | 'g' | 'e' | 'w' | 'b';
+  g: 'h' | 'r' | 'u' | 'g' | 'e' | 'w' | 'b' | 'j' | 'd' | 'c' | 'v' | 'x' | 'l';
   seed: number;
   [key: string]: unknown;
 }
@@ -287,6 +294,18 @@ export function encodeState(state: GameState): EncodedState {
       return { ...encodeWordSearch(state), g: 'w', seed: state.seed };
     case 'bales':
       return { ...encodeBales(state), g: 'b', seed: state.seed };
+    case 'tractor':
+      return { ...encodeTractor(state), g: 'j', seed: state.seed };
+    case 'sheepdog':
+      return { ...encodeSheepdog(state), g: 'd', seed: state.seed };
+    case 'fourrow':
+      return { ...encodeFourRow(state), g: 'c', seed: state.seed };
+    case 'reversi':
+      return { ...encodeReversi(state), g: 'v', seed: state.seed };
+    case 'dots':
+      return { ...encodeDots(state), g: 'x', seed: state.seed };
+    case 'morris':
+      return { ...encodeMorris(state), g: 'l', seed: state.seed };
   }
 }
 
@@ -518,6 +537,24 @@ export function decodeState(data: unknown): GameState {
   }
   if (raw.g === 'b') {
     return decodeBales(raw, seed);
+  }
+  if (raw.g === 'j') {
+    return decodeTractor(raw, seed);
+  }
+  if (raw.g === 'd') {
+    return decodeSheepdog(raw, seed);
+  }
+  if (raw.g === 'c') {
+    return decodeFourRow(raw, seed);
+  }
+  if (raw.g === 'v') {
+    return decodeReversi(raw, seed);
+  }
+  if (raw.g === 'x') {
+    return decodeDots(raw, seed);
+  }
+  if (raw.g === 'l') {
+    return decodeMorris(raw, seed);
   }
 
   throw new Error('Saved game is of an unknown kind');

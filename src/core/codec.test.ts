@@ -14,6 +14,12 @@ import { drop, land, newBales, shift } from './bales';
 import { cellsOf, find, newWordSearch } from './wordsearch';
 import { WORD_BANKS } from './wordsearch-words';
 import { DUG, FLAGGED, MOLE, dig as digMines, fieldFor, newMines, toggleFlag as flagMines, type MinesState } from './mines';
+import { hint, newTractor, slide } from './tractor';
+import { newSheepdog, step as stepSheepdog, turn as turnSheepdog } from './sheepdog';
+import { drop as dropFourRow, newFourRow, settle as settleFourRow } from './fourrow';
+import { legalMoves, newReversi, place, settle as settleReversi } from './reversi';
+import { addRail, newDots, settle as settleDots } from './dots';
+import { newMorris, placeAt, settle as settleMorris } from './morris';
 
 /** A mid-game Klondike: a few draws and every tap that happens to be legal. */
 function midGameKlondike(): KlondikeState {
@@ -576,6 +582,70 @@ describe('Word Search and Hay Bales saves', () => {
   it('rejects Hay Bales with a damaged loft', () => {
     const saved = JSON.parse(JSON.stringify(encodeState(balesPlayed()))) as { b: string };
     saved.b = saved.b.slice(1);
+    expect(() => decodeState(saved)).toThrow();
+  });
+});
+
+/** Runs the computer's automatic steps until it is her turn again, as the app does. */
+function settleAll<S>(state: S, settle: (state: S) => S | null): S {
+  let next = settle(state);
+  let current = state;
+  while (next) {
+    current = next;
+    next = settle(current);
+  }
+  return current;
+}
+
+describe('Tractor Jam, Sheepdog and the board games saves', () => {
+  function roundTrip(state: GameState, letter: string): void {
+    const saved = JSON.parse(JSON.stringify(encodeState(state))) as Record<string, unknown>;
+    expect(saved.g).toBe(letter);
+    expect(decodeState(saved)).toEqual(state);
+  }
+
+  it('round-trips Tractor Jam after a slide', () => {
+    let state = newTractor(31, 'easy');
+    const first = hint(state)!;
+    state = slide(state, first.piece, first.row, first.col)!;
+    expect(state.moves).toBe(1);
+    roundTrip(state, 'j');
+  });
+
+  it('round-trips Sheepdog after a turn and some steps', () => {
+    let state = newSheepdog(32, 'medium');
+    state = turnSheepdog(state, 'up') ?? state;
+    for (let i = 0; i < 3; i++) {
+      state = stepSheepdog(state);
+    }
+    expect(state.steps).toBe(3);
+    roundTrip(state, 'd');
+  });
+
+  it('round-trips Four in a Row after a move and the computer reply', () => {
+    const state = settleAll(dropFourRow(newFourRow(33, 'hard'), 3)!, settleFourRow);
+    roundTrip(state, 'c');
+  });
+
+  it('round-trips Reversi after a move and the computer reply', () => {
+    const start = newReversi(34, 'medium');
+    const state = settleAll(place(start, legalMoves(start)[0])!, settleReversi);
+    roundTrip(state, 'v');
+  });
+
+  it('round-trips Dots and Boxes after a rail and the computer reply', () => {
+    const state = settleAll(addRail(newDots(35, 'medium'), 0)!, settleDots);
+    roundTrip(state, 'x');
+  });
+
+  it("round-trips Nine Men's Morris after a placement and the computer reply", () => {
+    const state = settleAll(placeAt(newMorris(36, 'easy'), 0)!, settleMorris);
+    roundTrip(state, 'l');
+  });
+
+  it('rejects a board game save of another kind of board', () => {
+    const saved = JSON.parse(JSON.stringify(encodeState(newFourRow(37, 'easy')))) as Record<string, unknown>;
+    saved.g = 'v';
     expect(() => decodeState(saved)).toThrow();
   });
 });

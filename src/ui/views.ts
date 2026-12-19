@@ -1,8 +1,10 @@
 // Games without cards (Mole Hunt, Tile Paths, Pairs, Sudoku, Nonograms, Peg Solitaire, Word Search,
-// Hay Bales) draw themselves with a view of their own, laid over the card table in place of the
-// cards. The app still owns the game: every move goes through `ViewHost.play`, so undo, saving, the
-// win screen and New game work exactly as they do for the card games. Hay Bales's falling shapes go
-// through `ViewHost.step` instead, which saves without adding to the undo history.
+// Tractor Jam, Hay Bales, Sheepdog and the board games) draw themselves with a view of their own,
+// laid over the card table in place of the cards. The app still owns the game: every move goes
+// through `ViewHost.play`, so undo, saving, the win screen and New game work exactly as they do for
+// the card games. Hay Bales's falling shapes and Sheepdog's steps go through `ViewHost.step` instead,
+// which saves without adding to the undo history. The computer's replies in the board games are the
+// rules' automatic steps (`Rules.settle`), so Undo takes back her move and the reply together.
 
 import type { GameState } from '../core/game';
 

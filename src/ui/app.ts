@@ -179,7 +179,13 @@ export class App {
       case 'nonogram':
       case 'wordsearch':
       case 'peg':
+      case 'tractor':
       case 'bales':
+      case 'sheepdog':
+      case 'fourrow':
+      case 'reversi':
+      case 'dots':
+      case 'morris':
         return OWN_GAMES[id].fresh(seed, this.levelOf(id), isUpright(byId('board')));
     }
   }
@@ -386,8 +392,9 @@ export class App {
   }
 
   /**
-   * The banners along the bottom: Mahjong offers a shuffle when no two free tiles match, and Mole
-   * Hunt offers Undo after a mole is dug up.
+   * The banners along the bottom: Mahjong offers a shuffle when no two free tiles match, Mole
+   * Hunt offers Undo after a mole is dug up, and a board game lost or drawn against the computer
+   * offers Undo or a new game straight away (the game is over, so there is nothing to lose).
    */
   private updateStuck(): void {
     const state = this.current.state;
@@ -395,9 +402,17 @@ export class App {
     this.stuckEl.hidden = !stuck;
     const deadEnd = this.rules(state).deadEnd?.(state) ?? false;
     if (deadEnd) {
-      byId('lost-text').textContent = deadEndText(state.game);
+      byId('lost-text').textContent = deadEndText(state);
     }
     this.lostEl.hidden = !deadEnd;
+    const boardGameOver = deadEnd && GAME_GROUPS.board.includes(state.game);
+    byId('lost-new-btn').hidden = !boardGameOver;
+    this.lostEl.classList.toggle('at-top', boardGameOver);
+    if (boardGameOver) {
+      this.lostEl.style.top = `${byId('board').getBoundingClientRect().top + 10}px`;
+    } else {
+      this.lostEl.style.top = '';
+    }
   }
 
   private shuffle(): void {
@@ -554,6 +569,7 @@ export class App {
     this.undoBtn.addEventListener('click', () => this.undo());
     byId('shuffle-btn').addEventListener('click', () => this.shuffle());
     byId('lost-undo-btn').addEventListener('click', () => this.undo());
+    byId('lost-new-btn').addEventListener('click', () => this.newGame());
     byId('new-btn').addEventListener('click', () => {
       if (!this.animating) {
         this.showSheet(this.newSheet);

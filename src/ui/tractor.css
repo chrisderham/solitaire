@@ -1,0 +1,314 @@
+/* Tractor Jam: a straw-floored farmyard inside a wooden fence, with a gate on the right of the third row. */
+
+.tractor-view {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px;
+  --cell: 60px;
+}
+
+.tractor-view[hidden] {
+  display: none;
+}
+
+.tractor-view.beside {
+  flex-direction: row;
+}
+
+/* The fence: a wooden frame round the yard, 0.45 of a square wide. */
+.tractor-yard {
+  position: relative;
+  flex: none;
+  padding: calc(var(--cell) * 0.45);
+  border-radius: calc(var(--cell) * 0.3);
+  background:
+    repeating-linear-gradient(90deg, rgba(60, 30, 5, 0.18) 0 2px, rgba(0, 0, 0, 0) 2px 9px),
+    linear-gradient(#a8743a, #8a5a2b);
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, 0.4),
+    inset 0 2px 3px rgba(255, 235, 200, 0.45),
+    inset 0 -3px 5px rgba(60, 30, 5, 0.5);
+}
+
+.tractor-field {
+  position: relative;
+  width: calc(var(--cell) * 6);
+  height: calc(var(--cell) * 6);
+  border-radius: 4px;
+  background-color: #dcc47c;
+  background-image:
+    linear-gradient(rgba(120, 85, 30, 0.2) 1.5px, rgba(0, 0, 0, 0) 1.5px),
+    linear-gradient(90deg, rgba(120, 85, 30, 0.2) 1.5px, rgba(0, 0, 0, 0) 1.5px),
+    radial-gradient(circle at 30% 20%, rgba(255, 240, 180, 0.5), rgba(0, 0, 0, 0) 60%);
+  background-size:
+    var(--cell) var(--cell),
+    var(--cell) var(--cell),
+    100% 100%;
+  box-shadow: inset 0 3px 8px rgba(60, 40, 10, 0.45);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The open gate: a gap in the right-hand fence on the third row, with a post each side and an arrow on the ground. */
+.tractor-gate {
+  position: absolute;
+  right: 0;
+  top: calc(var(--cell) * (0.45 + 2));
+  width: calc(var(--cell) * 0.45);
+  height: var(--cell);
+  background: linear-gradient(90deg, #dcc47c, #cdb46c);
+  box-shadow: inset 0 3px 6px rgba(60, 40, 10, 0.35);
+  pointer-events: none;
+}
+
+.tractor-gate::before,
+.tractor-gate::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  width: calc(var(--cell) * 0.45);
+  height: calc(var(--cell) * 0.16);
+  border-radius: 3px;
+  background: #5f3a17;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.4);
+}
+
+.tractor-gate::before {
+  top: calc(var(--cell) * -0.08);
+}
+
+.tractor-gate::after {
+  bottom: calc(var(--cell) * -0.08);
+}
+
+.tractor-gate svg {
+  position: absolute;
+  inset: 20% 0;
+  width: 100%;
+  height: 60%;
+}
+
+.tractor-car {
+  position: absolute;
+  left: calc(var(--c) * var(--cell));
+  top: calc(var(--r) * var(--cell));
+  width: calc(var(--w) * var(--cell));
+  height: calc(var(--h) * var(--cell));
+  z-index: 1;
+  transition:
+    left 180ms ease-out,
+    top 180ms ease-out,
+    transform 180ms ease-out,
+    opacity 180ms,
+    filter 150ms;
+}
+
+.tractor-car svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(40, 25, 5, 0.45));
+}
+
+.tractor-car.dragging {
+  z-index: 4;
+  transition: none;
+}
+
+/* Picked up by a tap: lifted and glowing. */
+.tractor-car.selected {
+  z-index: 3;
+  transform: scale(1.06);
+  filter: drop-shadow(0 0 4px #ffd23f) drop-shadow(0 0 10px rgba(255, 210, 63, 0.85));
+}
+
+.tractor-car.hint {
+  z-index: 3;
+  animation: tractor-hint 700ms ease-in-out infinite;
+}
+
+@keyframes tractor-hint {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 3px #ffd23f) drop-shadow(0 0 6px rgba(255, 210, 63, 0.6));
+  }
+  50% {
+    filter: drop-shadow(0 0 5px #fff1a8) drop-shadow(0 0 16px rgba(255, 210, 63, 1));
+  }
+}
+
+.tractor-car.nope {
+  animation: shake 300ms ease-out;
+}
+
+/* The tractor drives out of the gate. */
+.tractor-car.leaving {
+  z-index: 4;
+  opacity: 0;
+  transform: translateX(calc(var(--cell) * 3));
+  transition:
+    left 150ms ease-out,
+    transform 400ms ease-in 120ms,
+    opacity 300ms ease-in 220ms;
+}
+
+/* Squares the picked-up vehicle can slide to. */
+.tractor-dot {
+  position: absolute;
+  left: calc(var(--c) * var(--cell));
+  top: calc(var(--r) * var(--cell));
+  width: var(--cell);
+  height: var(--cell);
+  pointer-events: none;
+}
+
+.tractor-dot::after {
+  content: '';
+  position: absolute;
+  inset: 30%;
+  border-radius: 50%;
+  background: rgba(255, 210, 63, 0.55);
+  box-shadow:
+    0 0 0 2px rgba(255, 210, 63, 0.95),
+    0 0 10px 2px rgba(255, 210, 63, 0.6);
+}
+
+/* The Hint arrow, over the middle of the vehicle to move. */
+.tractor-arrow {
+  position: absolute;
+  left: calc(var(--x) * var(--cell));
+  top: calc(var(--y) * var(--cell));
+  width: calc(var(--cell) * 0.9);
+  height: calc(var(--cell) * 0.9);
+  margin: calc(var(--cell) * -0.45) 0 0 calc(var(--cell) * -0.45);
+  z-index: 5;
+  pointer-events: none;
+  animation: tractor-nudge 700ms ease-in-out infinite;
+}
+
+.tractor-arrow svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+}
+
+.tractor-arrow[data-dir='right'] svg {
+  transform: rotate(0deg);
+}
+
+.tractor-arrow[data-dir='down'] svg {
+  transform: rotate(90deg);
+}
+
+.tractor-arrow[data-dir='left'] svg {
+  transform: rotate(180deg);
+}
+
+.tractor-arrow[data-dir='up'] svg {
+  transform: rotate(270deg);
+}
+
+@keyframes tractor-nudge {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.tractor-left {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 16px;
+  color: #fffaf0;
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.tractor-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 8px;
+}
+
+.tractor-hint {
+  min-width: 96px;
+  min-height: 52px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: #fffaf0;
+  color: #1d2a20;
+  font-size: 20px;
+  font-weight: 700;
+  text-shadow: none;
+}
+
+.tractor-hint:active {
+  background: #ffe9a8;
+}
+
+.tractor-view.beside .tractor-left {
+  width: 190px;
+  flex-direction: column;
+  font-size: 18px;
+}
+
+.tractor-view.beside .tractor-label {
+  flex-direction: column;
+}
+
+.tractor-view.beside .tractor-sep {
+  display: none;
+}
+
+.tractor-view.beside .tractor-hint {
+  font-size: 18px;
+}
+
+@media (max-width: 560px) {
+  .tractor-left {
+    font-size: 17px;
+  }
+
+  .tractor-hint {
+    min-height: 48px;
+    font-size: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tractor-car,
+  .tractor-car.leaving {
+    transition-duration: 1ms;
+    transition-delay: 0s;
+  }
+
+  .tractor-car.hint,
+  .tractor-car.nope,
+  .tractor-arrow {
+    animation: none;
+  }
+
+  .tractor-car.hint {
+    filter: drop-shadow(0 0 6px #ffd23f) drop-shadow(0 0 12px rgba(255, 210, 63, 0.9));
+  }
+}

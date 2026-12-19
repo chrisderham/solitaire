@@ -743,6 +743,12 @@ export function layoutGame(state: GameState, width: number, height: number, opti
     case 'wordsearch':
     case 'peg':
     case 'bales':
+    case 'tractor':
+    case 'sheepdog':
+    case 'fourrow':
+    case 'reversi':
+    case 'dots':
+    case 'morris':
       // No cards: these games are drawn by their own views (src/ui/views.ts).
       return emptyLayout(0, 0, { x: 0, y: 0 });
   }

@@ -27,7 +27,8 @@ export default defineConfig({
         id: './',
         name: 'Farmhouse Solitaire',
         short_name: 'Solitaire',
-        description: 'Card patience games, Mahjong patience, Tile Paths, Pairs, Sudoku, Nonograms, Word Search, Mole Hunt, Peg Solitaire and Hay Bales. No adverts, no pop-ups.',
+        description:
+          "Card patience games, Mahjong patience, Tile Paths, Pairs, Sudoku, Nonograms, Word Search, Mole Hunt, Peg Solitaire, Tractor Jam, Hay Bales, Sheepdog, and board games against the computer: Four in a Row, Reversi, Dots and Boxes and Nine Men's Morris. No adverts, no pop-ups.",
         start_url: './',
         scope: './',
         display: 'standalone',

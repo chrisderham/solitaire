@@ -2,23 +2,35 @@
 // screen, and its view. The app looks games up here instead of knowing each one.
 
 import { LEVELS as BALES_LEVELS, newBales, type BalesLevel, type BalesState } from '../core/bales';
-import type { GameId, GameState } from '../core/game';
+import { LEVELS as DOTS_LEVELS, newDots, type DotsLevel, type DotsState } from '../core/dots';
+import { LEVELS as FOUR_ROW_LEVELS, newFourRow, type FourRowLevel, type FourRowState } from '../core/fourrow';
+import { isDraw, type GameId, type GameState } from '../core/game';
 import { LEVELS as MINES_LEVELS, newMines, turned as turnedMines, type MinesLevel, type MinesState } from '../core/mines';
+import { LEVELS as MORRIS_LEVELS, newMorris, type MorrisLevel, type MorrisState } from '../core/morris';
 import { LEVELS as NONOGRAM_LEVELS, newNonogram, type NonogramLevel, type NonogramState } from '../core/nonogram';
 import { LEVELS as PAIRS_LEVELS, newPairs, type PairsLevel, type PairsState } from '../core/pairs';
 import { LEVELS as PATHS_LEVELS, newPaths, turned as turnedPaths, type PathsLevel, type PathsState } from '../core/paths';
 import { LEVELS as PEG_LEVELS, newPeg, type PegLevel, type PegState } from '../core/peg';
+import { LEVELS as REVERSI_LEVELS, newReversi, type ReversiLevel, type ReversiState } from '../core/reversi';
+import { LEVELS as SHEEPDOG_LEVELS, newSheepdog, type SheepdogLevel, type SheepdogState } from '../core/sheepdog';
 import { LEVELS as SUDOKU_LEVELS, newSudoku, type SudokuLevel, type SudokuState } from '../core/sudoku';
+import { LEVELS as TRACTOR_LEVELS, newTractor, type TractorLevel, type TractorState } from '../core/tractor';
 import { LEVELS as WORD_SEARCH_LEVELS, newWordSearch, type WordSearchLevel, type WordSearchState } from '../core/wordsearch';
 import { WORD_BANKS } from '../core/wordsearch-words';
 import { BalesView } from './bales-view';
+import { DotsView } from './dots-view';
+import { FourRowView } from './fourrow-view';
 import { WORD_BOOKS, currentLanguage, t, wordsOf, type BookGame, type Language } from './i18n';
 import { MinesView } from './mines-view';
+import { MorrisView } from './morris-view';
 import { NonogramView } from './nonogram-view';
 import { PairsView } from './pairs-view';
 import { PathsView } from './paths-view';
 import { PegView } from './peg-view';
+import { ReversiView } from './reversi-view';
+import { SheepdogView } from './sheepdog-view';
 import { SudokuView } from './sudoku-view';
+import { TractorView } from './tractor-view';
 import type { GameView, ViewHost } from './views';
 import { WordSearchView } from './wordsearch-view';
 import type { GameWords } from './words/types';
@@ -94,7 +106,59 @@ const bales: OwnGame<BalesState> = {
   view: (table, host) => new BalesView(table, host),
 };
 
-export const OWN_GAMES = { mines, paths, pairs, sudoku, nonogram, wordsearch, peg, bales } as const;
+const tractor: OwnGame<TractorState> = {
+  levels: TRACTOR_LEVELS,
+  fresh: (seed, level) => newTractor(seed, pick<TractorLevel>(TRACTOR_LEVELS, level)),
+  view: (table, host) => new TractorView(table, host),
+};
+
+const sheepdog: OwnGame<SheepdogState> = {
+  levels: SHEEPDOG_LEVELS,
+  fresh: (seed, level) => newSheepdog(seed, pick<SheepdogLevel>(SHEEPDOG_LEVELS, level)),
+  started: (state) => state.steps > 0 && !state.over,
+  view: (table, host) => new SheepdogView(table, host),
+};
+
+const fourrow: OwnGame<FourRowState> = {
+  levels: FOUR_ROW_LEVELS,
+  fresh: (seed, level) => newFourRow(seed, pick<FourRowLevel>(FOUR_ROW_LEVELS, level)),
+  view: (table, host) => new FourRowView(table, host),
+};
+
+const reversi: OwnGame<ReversiState> = {
+  levels: REVERSI_LEVELS,
+  fresh: (seed, level) => newReversi(seed, pick<ReversiLevel>(REVERSI_LEVELS, level)),
+  view: (table, host) => new ReversiView(table, host),
+};
+
+const dots: OwnGame<DotsState> = {
+  levels: DOTS_LEVELS,
+  fresh: (seed, level) => newDots(seed, pick<DotsLevel>(DOTS_LEVELS, level)),
+  view: (table, host) => new DotsView(table, host),
+};
+
+const morris: OwnGame<MorrisState> = {
+  levels: MORRIS_LEVELS,
+  fresh: (seed, level) => newMorris(seed, pick<MorrisLevel>(MORRIS_LEVELS, level)),
+  view: (table, host) => new MorrisView(table, host),
+};
+
+export const OWN_GAMES = {
+  mines,
+  paths,
+  pairs,
+  sudoku,
+  nonogram,
+  wordsearch,
+  peg,
+  tractor,
+  bales,
+  sheepdog,
+  fourrow,
+  reversi,
+  dots,
+  morris,
+} as const;
 export type OwnGameId = keyof typeof OWN_GAMES;
 
 export function isOwnGame(id: GameId): id is OwnGameId {
@@ -120,13 +184,18 @@ export function levelLabel(id: OwnGameId, level: string): string {
   return bookWords(id as BookGame).levels[level] ?? level;
 }
 
-/** What to say in the "can't go on" banner beside Undo. */
-export function deadEndText(id: GameId): string {
+/** What to say in the "can't go on" banner beside Undo: no moves left, or a board game lost or drawn. */
+export function deadEndText(state: GameState): string {
+  const id: GameId = state.game;
   if (id === 'mines') {
     return t().moleFound;
   }
   if (id in WORD_BOOKS) {
-    return bookWords(id as BookGame).deadEnd ?? '';
+    const words = bookWords(id as BookGame);
+    if (isDraw(state) && words.draw) {
+      return words.draw;
+    }
+    return words.deadEnd ?? '';
   }
   return '';
 }
