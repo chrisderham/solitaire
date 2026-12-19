@@ -111,6 +111,13 @@ export interface Strings {
   soundOff: string;
   /** Small print at the foot of Settings, before the version number. */
   version: string;
+  /** "About this app", under the version: what it is, that nothing leaves the tablet, and the licences. */
+  about: string;
+  aboutMade: string;
+  aboutPrivate: string;
+  aboutMadeFor: string;
+  licences: string;
+  licencesNote: string;
   done: string;
   wellDone: string;
   tapForNew: string;
@@ -143,7 +150,7 @@ export interface Strings {
 }
 
 const EN: Strings = {
-  appTitle: 'Farmhouse Solitaire',
+  appTitle: 'Farmhouse Games',
   undo: 'Undo',
   newGame: 'New game',
   settings: 'Settings',
@@ -180,6 +187,12 @@ const EN: Strings = {
   soundOn: 'On',
   soundOff: 'Off',
   version: 'Version',
+  about: 'About this app',
+  aboutMade: 'Farmhouse Games was made for one special player. It has no adverts and nothing to buy.',
+  aboutPrivate: 'Nothing leaves this tablet: your games, scores and photo stay here, and it works without the internet.',
+  aboutMadeFor: 'The cards, pictures, sounds and words were all made for this app.',
+  licences: 'Licences',
+  licencesNote: 'To work without the internet it uses Workbox and vite-plugin-pwa, both under the MIT licence:',
   done: 'Done',
   wellDone: 'Well done!',
   tapForNew: 'Tap anywhere for a new game',
@@ -223,7 +236,7 @@ const EN: Strings = {
 };
 
 const PT_BR: Strings = {
-  appTitle: 'Paciência da Fazenda',
+  appTitle: 'Jogos da Fazenda',
   undo: 'Desfazer',
   newGame: 'Novo jogo',
   settings: 'Configurações',
@@ -260,6 +273,12 @@ const PT_BR: Strings = {
   soundOn: 'Ligados',
   soundOff: 'Desligados',
   version: 'Versão',
+  about: 'Sobre o aplicativo',
+  aboutMade: 'Este aplicativo foi feito para uma jogadora muito especial. Não tem anúncios nem nada para comprar.',
+  aboutPrivate: 'Nada sai deste tablet: seus jogos, pontuações e foto ficam aqui, e ele funciona sem internet.',
+  aboutMadeFor: 'As cartas, as imagens, os sons e as palavras foram todos feitos para este aplicativo.',
+  licences: 'Licenças',
+  licencesNote: 'Para funcionar sem internet, ele usa o Workbox e o vite-plugin-pwa, ambos sob a licença MIT:',
   done: 'Pronto',
   wellDone: 'Parabéns!',
   tapForNew: 'Toque em qualquer lugar para um novo jogo',
@@ -303,7 +322,7 @@ const PT_BR: Strings = {
 };
 
 const IT: Strings = {
-  appTitle: 'Solitario della Fattoria',
+  appTitle: 'Giochi della Fattoria',
   undo: 'Annulla',
   newGame: 'Nuova partita',
   settings: 'Impostazioni',
@@ -340,6 +359,12 @@ const IT: Strings = {
   soundOn: 'Sì',
   soundOff: 'No',
   version: 'Versione',
+  about: 'Informazioni sull’app',
+  aboutMade: 'Quest’app è stata fatta per una giocatrice speciale. Non ha pubblicità e non c’è niente da comprare.',
+  aboutPrivate: 'Niente esce da questo tablet: le tue partite, i punteggi e la foto restano qui, e funziona senza internet.',
+  aboutMadeFor: 'Le carte, le immagini, i suoni e le parole sono stati fatti tutti per quest’app.',
+  licences: 'Licenze',
+  licencesNote: 'Per funzionare senza internet usa Workbox e vite-plugin-pwa, entrambi con licenza MIT:',
   done: 'Fatto',
   wellDone: 'Complimenti!',
   tapForNew: 'Tocca ovunque per una nuova partita',
@@ -383,7 +408,7 @@ const IT: Strings = {
 };
 
 const RO: Strings = {
-  appTitle: 'Pasiențe de la fermă',
+  appTitle: 'Jocuri de la fermă',
   undo: 'Anulează',
   newGame: 'Joc nou',
   settings: 'Setări',
@@ -420,6 +445,12 @@ const RO: Strings = {
   soundOn: 'Pornite',
   soundOff: 'Oprite',
   version: 'Versiunea',
+  about: 'Despre aplicație',
+  aboutMade: 'Această aplicație a fost făcută pentru o jucătoare specială. Nu are reclame și nimic de cumpărat.',
+  aboutPrivate: 'Nimic nu pleacă de pe această tabletă: jocurile, scorurile și fotografia ta rămân aici, iar aplicația merge fără internet.',
+  aboutMadeFor: 'Cărțile, imaginile, sunetele și cuvintele au fost făcute toate pentru această aplicație.',
+  licences: 'Licențe',
+  licencesNote: 'Ca să meargă fără internet, folosește Workbox și vite-plugin-pwa, amândouă sub licența MIT:',
   done: 'Gata',
   wellDone: 'Bravo!',
   tapForNew: 'Atinge oriunde pentru un joc nou',
@@ -468,7 +499,7 @@ const RO: Strings = {
 };
 
 const FR: Strings = {
-  appTitle: 'Patiences de la ferme',
+  appTitle: 'Jeux de la ferme',
   undo: 'Annuler',
   newGame: 'Nouvelle partie',
   settings: 'Réglages',
@@ -505,6 +536,12 @@ const FR: Strings = {
   soundOn: 'Activés',
   soundOff: 'Désactivés',
   version: 'Version',
+  about: 'À propos',
+  aboutMade: 'Cette application a été faite pour une joueuse bien spéciale. Pas de publicité, rien à acheter.',
+  aboutPrivate: 'Rien ne quitte cette tablette : vos parties, vos scores et votre photo restent ici, et elle marche sans internet.',
+  aboutMadeFor: 'Les cartes, les images, les sons et les mots ont tous été faits pour cette application.',
+  licences: 'Licences',
+  licencesNote: 'Pour marcher sans internet, elle utilise Workbox et vite-plugin-pwa, tous deux sous licence MIT :',
   done: 'Terminé',
   wellDone: 'Bravo !',
   tapForNew: 'Touchez n’importe où pour une nouvelle partie',

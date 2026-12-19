@@ -691,6 +691,63 @@ button:focus-visible {
   text-align: center;
 }
 
+/* "About this app": small print under the version, opened with a tap. */
+.about {
+  margin: 6px 0 0;
+  color: #5d5a50;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.about summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #8a877c;
+  font-size: 14px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.about summary::-webkit-details-marker {
+  display: none;
+}
+
+.about summary::after {
+  content: '›';
+  font-size: 18px;
+  transition: transform 150ms ease-out;
+}
+
+.about[open] > summary::after,
+.about .licences[open] > summary::after {
+  transform: rotate(90deg);
+}
+
+.about p {
+  margin: 0 0 10px;
+}
+
+.about pre {
+  margin: 8px 0 0;
+  padding: 10px;
+  border-radius: 8px;
+  background: #f1ede1;
+  color: #5d5a50;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about summary::after {
+    transition: none;
+  }
+}
+
 .settings section[hidden] {
   display: none;
 }

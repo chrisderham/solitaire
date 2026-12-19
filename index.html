@@ -7,12 +7,12 @@
     <meta name="description" content="Card patience games (Klondike, Spider, FreeCell, Yukon, Pyramid, TriPeaks, Golf, Maze), tile games (Mahjong patience, Tile Paths, Pairs, Veg Patch), puzzles (Sudoku, Nonograms, Word Search, Mole Hunt, Peg Solitaire, Tractor Jam, Hay Bales, Sheepdog) and board games against the computer (Four in a Row, Reversi, Dots and Boxes, Nine Men's Morris, Backgammon, Noughts and Crosses, Dominoes). No adverts, no pop-ups." />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Solitaire" />
+    <meta name="apple-mobile-web-app-title" content="Farm Games" />
     <!-- ?v=2: a fresh address, so browsers drop any tab icon they saved for this address before (localhost:5173 is shared by every dev project). -->
     <link rel="icon" href="./favicon.ico?v=2" sizes="48x48" />
     <link rel="icon" href="./barn-icon.svg?v=2" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./apple-touch-icon-180x180.png" />
-    <title>Farmhouse Solitaire</title>
+    <title>Farmhouse Games</title>
     <!-- Plain felt until the stylesheet is in, so the page never shows unstyled. styles.css shows the body. -->
     <style>html { background: #1d5c37; } body { visibility: hidden; }</style>
   </head>
@@ -157,6 +157,41 @@
         </section>
         <button type="button" class="big primary done" data-action="close" data-i18n="done">Done</button>
         <p class="version" id="version"></p>
+        <details class="about">
+          <summary data-i18n="about">About this app</summary>
+          <p data-i18n="aboutMade"></p>
+          <p data-i18n="aboutPrivate"></p>
+          <p data-i18n="aboutMadeFor"></p>
+          <details class="licences">
+            <summary data-i18n="licences">Licences</summary>
+            <p data-i18n="licencesNote"></p>
+            <!-- The notices the MIT licence asks for: Workbox runs in the service worker (sw.js and
+                 workbox-*.js), and vite-plugin-pwa writes registerSW.js. Kept in English, as written. -->
+            <pre lang="en">Workbox
+Copyright 2018 Google LLC
+
+vite-plugin-pwa
+Copyright (c) 2020-PRESENT Anthony Fu &lt;https://github.com/antfu&gt;
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.</pre>
+          </details>
+        </details>
       </div>
     </div>
 

@@ -25,8 +25,8 @@ export default defineConfig({
       includeManifestIcons: false,
       manifest: {
         id: './',
-        name: 'Farmhouse Solitaire',
-        short_name: 'Solitaire',
+        name: 'Farmhouse Games',
+        short_name: 'Farm Games',
         description:
           "Card patience games, Mahjong patience, Tile Paths, Pairs, Veg Patch, Sudoku, Nonograms, Word Search, Mole Hunt, Peg Solitaire, Tractor Jam, Hay Bales, Sheepdog, and board games against the computer: Four in a Row, Reversi, Dots and Boxes, Nine Men's Morris, Backgammon, Noughts and Crosses and Dominoes. No adverts, no pop-ups.",
         start_url: './',

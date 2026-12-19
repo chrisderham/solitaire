@@ -1,4 +1,4 @@
-# Farmhouse Solitaire
+# Farmhouse Games
 
 Eight card patience games, four tile games, eight puzzles and seven board games against the computer for one particular player: no adverts, no pop-ups she can get stuck in,
 no network calls, and nothing an accidental press can lose. It is an installable web app (PWA): it
@@ -215,7 +215,7 @@ straight from this PC without git.
 1. On the tablet, open the site's address in **Chrome**. The first visit has to be online.
 2. Tap Chrome's **⋮** menu, then **Add to Home screen**, then **Install**. (Samsung Internet: **≡** menu, then
    **Add page to**, then **Home screen**.)
-3. A barn icon called **Solitaire** appears on the home screen. It opens full screen with no address bar,
+3. A barn icon called **Farm Games** appears on the home screen. It opens full screen with no address bar,
    and works offline from then on.
 4. Put the icon where her old game used to be, and uninstall or hide the old app so she doesn't open
    it by habit.
@@ -226,6 +226,16 @@ never looks for a new version; `src/ui/updates.ts` looks each time the app comes
 minute) and hourly while it stays open. A new version downloads in a second or two. If she hasn't touched anything
 since opening the app, it reloads straight away (a quick blink); otherwise it waits until she next puts the app away.
 Either way her game carries on where it was.
+
+**The name:** it was called Farmhouse Solitaire (icon "Solitaire") until it grew board games and puzzles. The web
+address, the repository and the saves' storage names (`farmhouse-solitaire:…`) keep the old name on purpose:
+changing them would lose the installed app or her games. When a renamed version reaches the tablet, Chrome may ask
+once whether to accept the app's new name.
+
+**Licences:** the app's own code, pictures, sounds and word lists were all written for it. The only third-party code
+it ships is Workbox (in the service worker) and vite-plugin-pwa's small register script, both MIT; their notices are
+under Settings → About this app → Licences (in `index.html`). If a library is ever bundled into the app, add its
+notice there too. Nothing is fetched from elsewhere: no fonts, images or scripts from other sites.
 
 ## Worth tuning once she's tried it
 
