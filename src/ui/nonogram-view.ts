@@ -323,8 +323,8 @@ export class NonogramView implements GameView<NonogramState> {
       }
     }
     for (let i = 0; i < n; i++) {
-      this.rowEls[i].classList.toggle('done', lineSatisfied(rowOf(state.marks, n, i), this.rowClueList[i]));
-      this.colEls[i].classList.toggle('done', lineSatisfied(colOf(state.marks, n, i), this.colClueList[i]));
+      this.rowEls[i].classList.toggle('satisfied', lineSatisfied(rowOf(state.marks, n, i), this.rowClueList[i]));
+      this.colEls[i].classList.toggle('satisfied', lineSatisfied(colOf(state.marks, n, i), this.colClueList[i]));
     }
   }
 

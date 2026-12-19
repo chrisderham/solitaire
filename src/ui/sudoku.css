@@ -167,7 +167,7 @@
 }
 
 /* All nine of this number are on the board. */
-.sd-digit.done {
+.sd-digit.allplaced {
   opacity: 0.35;
 }
 

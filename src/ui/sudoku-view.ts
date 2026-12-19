@@ -269,7 +269,7 @@ export class SudokuView implements GameView<SudokuState> {
 
     const counts = digitCounts(state);
     for (let d = 1; d <= 9; d++) {
-      this.digitButtons[d - 1].classList.toggle('done', counts[d] >= 9);
+      this.digitButtons[d - 1].classList.toggle('allplaced', counts[d] >= 9);
     }
 
     const bad = clashes(state);

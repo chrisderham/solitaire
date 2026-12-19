@@ -89,7 +89,7 @@
 }
 
 /* A line that already matches its numbers goes faint: nothing more to do there. */
-.ng-clue.done {
+.ng-clue.satisfied {
   color: #9a9a8c;
   font-weight: 600;
 }

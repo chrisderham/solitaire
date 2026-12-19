@@ -254,7 +254,7 @@ export class FourRowView implements GameView<FourRowState> {
         disc.classList.add('last');
       }
       if (winning?.includes(i)) {
-        disc.classList.add('win');
+        disc.classList.add('winning');
       }
     }
     this.labelArrows();

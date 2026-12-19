@@ -203,7 +203,7 @@
 }
 
 /* The winning four glow. */
-.fourrow-disc.win::after {
+.fourrow-disc.winning::after {
   content: '';
   position: absolute;
   inset: 8%;
@@ -255,7 +255,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .fourrow-disc.fall,
-  .fourrow-disc.win::after {
+  .fourrow-disc.winning::after {
     animation: none;
   }
 }
