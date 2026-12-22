@@ -25,7 +25,7 @@ import { LEVELS as SHEEPDOG_LEVELS, newSheepdog, type SheepdogLevel, type Sheepd
 import { LEVELS as SUDOKU_LEVELS, newSudoku, type SudokuLevel, type SudokuState } from '../core/sudoku';
 import { LEVELS as TRACTOR_LEVELS, newTractor, type TractorLevel, type TractorState } from '../core/tractor';
 import { LEVELS as VEG_LEVELS, newVeg, type VegLevel, type VegState } from '../core/veg';
-import { LEVELS as WORD_SEARCH_LEVELS, newWordSearch, type WordSearchLevel, type WordSearchState } from '../core/wordsearch';
+import { LEVELS as WORD_SEARCH_LEVELS, dealtFrom, newWordSearch, type WordSearchLevel, type WordSearchState } from '../core/wordsearch';
 import { WORD_BANKS } from '../core/wordsearch-words';
 import { BackgammonView } from './backgammon-view';
 import { BalesView } from './bales-view';
@@ -59,6 +59,8 @@ export interface OwnGame<S extends GameState> {
   turned?(state: S, upright: boolean): S | null;
   /** Hay Bales keeps no undo history, so it says itself whether a game is under way. */
   started?(state: S): boolean;
+  /** Word Search is dealt in one language, so it says whether that is still the one in use. */
+  inLanguage?(state: S): boolean;
   view(table: HTMLElement, host: ViewHost): GameView<S>;
 }
 
@@ -111,6 +113,7 @@ const peg: OwnGame<PegState> = {
 const wordsearch: OwnGame<WordSearchState> = {
   levels: WORD_SEARCH_LEVELS,
   fresh: (seed, level) => newWordSearch(seed, pick<WordSearchLevel>(WORD_SEARCH_LEVELS, level), WORD_BANKS[currentLanguage()]),
+  inLanguage: (state) => dealtFrom(state, WORD_BANKS[currentLanguage()]),
   view: (table, host) => new WordSearchView(table, host),
 };
 
@@ -223,6 +226,15 @@ export function playedOn(state: GameState): boolean {
   }
   const own = OWN_GAMES[state.game] as { started?(state: GameState): boolean };
   return own.started?.(state) ?? false;
+}
+
+/** False when a game's own words are in another language than the one in use now (only Word Search has any). */
+export function inLanguage(state: GameState): boolean {
+  if (!isOwnGame(state.game)) {
+    return true;
+  }
+  const own = OWN_GAMES[state.game] as { inLanguage?(state: GameState): boolean };
+  return own.inLanguage?.(state) ?? true;
 }
 
 /** A level's name in the current language. */

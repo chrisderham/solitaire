@@ -160,6 +160,13 @@ back. The **Rules** button beside the game button explains the current game in a
 - **Empty columns** (Klondike and Yukon): Kings only (the usual rule), or any card, in Settings.
 - **Language**: chosen from the tablet's language the first time (Portuguese → Brazilian Portuguese, Italian,
   Romanian and French as themselves, anything else → English), and changeable in Settings. Card faces keep A, J, Q, K in every language.
+  A word search not yet started is dealt again in the new language; one under way keeps its words until the next new game.
+- **Settings, Share and About** are one page with three tabs, opened from the toolbar or from the game picker (closing it
+  goes back to whichever it was). Settings shows one game's own options (the game on the table, or the one chosen in the
+  picker) beside the ones for every game.
+- **Share** shows a QR code of the app's address for another phone or tablet to scan, a short address to read out
+  (tinyurl.com/farmhousegames, which forwards to the real one) and, where the device has a share menu, a button to send
+  the link. The code is kept ready-made in `src/ui/share.ts`, so it works offline and doesn't rely on TinyURL.
 - **Phones**: on a phone held sideways, the stock and foundations move to strips at the sides so the cards are
   bigger.
 - **Harmless presses**: tapping a card moves it to the best place, and a short shake means it has nowhere to go.
@@ -170,7 +177,7 @@ back. The **Rules** button beside the game button explains the current game in a
 - **Each game has its own save**, so switching between games never loses any of them.
 - **Card backs**: a red barn, a tractor, a sheep, a Friesian cow, a hen and a gingham cloth, or a photo
   ("Choose a photo…" in Settings; it is cropped to the card's shape and kept on the tablet).
-- **Version**: the foot of Settings shows the version and the day it was built, e.g. "Version 1.7.0 · 19 Dec 2026",
+- **Version**: the About page shows the version and the day it was built, e.g. "Version 1.8.0 · 22 Dec 2026",
   so you can tell whether a device has picked up the latest update. The version comes from `package.json`:
   bump it when you publish a change.
 - **Shuffling**: a Fisher–Yates shuffle driven by a seeded generator (mulberry32), with a fresh random seed for
@@ -244,7 +251,7 @@ once whether to accept the app's new name.
 
 **Licences:** the app's own code, pictures, sounds and word lists were all written for it. The only third-party code
 it ships is Workbox (in the service worker) and vite-plugin-pwa's small register script, both MIT; their notices are
-under Settings → About this app → Licences (in `index.html`). If a library is ever bundled into the app, add its
+on the About page (in `index.html`). If a library is ever bundled into the app, add its
 notice there too. Nothing is fetched from elsewhere: no fonts, images or scripts from other sites.
 
 ## Worth tuning once she's tried it

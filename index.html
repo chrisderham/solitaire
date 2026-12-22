@@ -64,6 +64,14 @@
           <span data-i18n="allGames">All games</span>
         </button>
         <h2 id="games-title" data-i18n="chooseGame">Choose a game</h2>
+        <button type="button" class="games-tool" data-open-tab="settings" data-i18n-label="settings">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7zm7.4-2.5a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1l-.4-2.6h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L4.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5z"/></svg>
+          <span data-i18n="settings">Settings</span>
+        </button>
+        <button type="button" class="games-tool" data-open-tab="share" data-i18n-label="share">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path fill="currentColor" d="M13.5 13.5h3v3h-3zM18 13.5h2.6v2.6H18zM13.5 18h2.6v2.6h-2.6zM17.6 17.6h3v3h-3z"/></svg>
+          <span data-i18n="share">Share</span>
+        </button>
         <button type="button" class="games-close" data-action="close">
           <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
           <span data-i18n="keepPlaying">Keep playing</span>
@@ -94,76 +102,125 @@
       </div>
     </div>
 
-    <div id="settings-sheet" class="sheet" hidden>
-      <div class="panel settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-        <h2 id="settings-title" data-i18n="settings">Settings</h2>
-        <section data-not-for="mines">
-          <h3 data-i18n="backTitle">Back of the cards</h3>
-          <div class="backs" id="back-choices"></div>
-          <input type="file" accept="image/*" id="photo-input" hidden />
-          <button type="button" class="photo-btn" data-action="photo">Choose a photo…</button>
-          <p class="note" id="photo-note" hidden></p>
-        </section>
-        <section data-for="klondike">
-          <h3 data-i18n-game="klondike">Klondike</h3>
-          <div class="choice" data-setting="klondikeDraw">
-            <button type="button" data-value="1" data-i18n="turn1">Turn 1 card</button>
-            <button type="button" data-value="3" data-i18n="turn3">Turn 3 cards</button>
+    <!-- Settings, Share and About: one page with three tabs, laid out like the game picker. It opens over
+         the table or over the picker, and closing it goes back to whichever it was. -->
+    <div id="settings-sheet" class="games-page app-page" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+      <header class="games-bar">
+        <h2 id="settings-title" data-i18n="appTitle">Farmhouse Games</h2>
+        <div class="app-tabs" role="tablist">
+          <button type="button" role="tab" id="tab-settings" data-tab="settings" aria-controls="page-settings">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7zm7.4-2.5a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1l-.4-2.6h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L4.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5z"/></svg>
+            <span data-i18n="settings">Settings</span>
+          </button>
+          <button type="button" role="tab" id="tab-share" data-tab="share" aria-controls="page-share">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path fill="currentColor" d="M13.5 13.5h3v3h-3zM18 13.5h2.6v2.6H18zM13.5 18h2.6v2.6h-2.6zM17.6 17.6h3v3h-3z"/></svg>
+            <span data-i18n="share">Share</span>
+          </button>
+          <button type="button" role="tab" id="tab-about" data-tab="about" aria-controls="page-about">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="7.4" r="1.5" fill="currentColor"/><path d="M12 11v6.2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+            <span data-i18n="about">About</span>
+          </button>
+        </div>
+        <button type="button" class="games-close" data-action="close" data-i18n-label="done">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+          <span data-i18n="done">Done</span>
+        </button>
+      </header>
+      <div class="app-body" id="app-body">
+        <div class="app-cards settings" id="page-settings" role="tabpanel" aria-labelledby="tab-settings">
+          <!-- The options of one game: the one on the table, or the one chosen in the picker. -->
+          <div class="app-card" id="game-settings">
+            <div class="game-settings-head" id="game-settings-head"></div>
+            <section data-for="klondike">
+              <div class="choice" data-setting="klondikeDraw">
+                <button type="button" data-value="1" data-i18n="turn1">Turn 1 card</button>
+                <button type="button" data-value="3" data-i18n="turn3">Turn 3 cards</button>
+              </div>
+              <p class="note" data-i18n="nextGameNote">Starts with your next new game.</p>
+            </section>
+            <section data-for="spider">
+              <div class="choice" data-setting="spiderSuits">
+                <button type="button" data-value="1" data-i18n="suits1">1 suit</button>
+                <button type="button" data-value="2" data-i18n="suits2">2 suits</button>
+                <button type="button" data-value="4" data-i18n="suits4">4 suits</button>
+              </div>
+              <div class="choice" data-setting="spiderColumns">
+                <button type="button" data-value="8" data-i18n="columns8">8 columns</button>
+                <button type="button" data-value="10" data-i18n="columns10">10 columns</button>
+              </div>
+              <p class="note" data-i18n="nextGameNote">Starts with your next new game.</p>
+            </section>
+            <!-- Levels, for a game that has them (Mole Hunt, Sudoku…), filled in by app.ts. -->
+            <section id="level-section" hidden>
+              <h4 data-i18n="level">Level</h4>
+              <div class="choice" data-setting="level" id="level-choices"></div>
+              <p class="note" data-i18n="nextGameNote">Starts with your next new game.</p>
+            </section>
+            <section data-for="klondike yukon">
+              <h4 data-i18n="emptyColumns">Empty columns</h4>
+              <div class="choice" data-setting="anyCardToEmpty">
+                <button type="button" data-value="0" data-i18n="kingsOnly">Kings only</button>
+                <button type="button" data-value="1" data-i18n="anyCard">Any card</button>
+              </div>
+            </section>
           </div>
-          <p class="note" data-i18n="nextGameNote">Starts with your next new game.</p>
-        </section>
-        <section data-for="spider">
-          <h3 data-i18n-game="spider">Spider</h3>
-          <div class="choice" data-setting="spiderSuits">
-            <button type="button" data-value="1" data-i18n="suits1">1 suit</button>
-            <button type="button" data-value="2" data-i18n="suits2">2 suits</button>
-            <button type="button" data-value="4" data-i18n="suits4">4 suits</button>
+          <div class="app-card">
+            <h3 data-i18n="everyGame">For every game</h3>
+            <section>
+              <h4 data-i18n="language">Language</h4>
+              <div class="choice languages" data-setting="language">
+                <button type="button" data-value="en" lang="en">English</button>
+                <button type="button" data-value="pt-BR" lang="pt-BR">Português (Brasil)</button>
+                <button type="button" data-value="it" lang="it">Italiano</button>
+                <button type="button" data-value="ro" lang="ro">Română</button>
+                <button type="button" data-value="fr" lang="fr">Français</button>
+              </div>
+              <p class="note" id="language-note" data-i18n="languageNote" hidden></p>
+            </section>
+            <section>
+              <h4 data-i18n="sounds">Sounds</h4>
+              <div class="choice" data-setting="sound">
+                <button type="button" data-value="1" data-i18n="soundOn">On</button>
+                <button type="button" data-value="0" data-i18n="soundOff">Off</button>
+              </div>
+            </section>
+            <section>
+              <h4 data-i18n="backTitle">Back of the cards</h4>
+              <div class="backs" id="back-choices"></div>
+              <input type="file" accept="image/*" id="photo-input" hidden />
+              <button type="button" class="photo-btn" data-action="photo">Choose a photo…</button>
+              <p class="note" id="photo-note" hidden></p>
+            </section>
           </div>
-          <div class="choice" data-setting="spiderColumns">
-            <button type="button" data-value="8" data-i18n="columns8">8 columns</button>
-            <button type="button" data-value="10" data-i18n="columns10">10 columns</button>
+        </div>
+        <div class="share-page" id="page-share" role="tabpanel" aria-labelledby="tab-share" hidden>
+          <div class="share-code" id="share-code" role="img" data-i18n-label="shareCode"></div>
+          <div class="share-text">
+            <h3 data-i18n="shareTitle">Play on another phone or tablet</h3>
+            <ol class="share-steps">
+              <li data-i18n="shareOpen"></li>
+              <li data-i18n="shareScan"></li>
+              <li data-i18n="shareKeep"></li>
+            </ol>
+            <p class="share-address" id="share-address"></p>
+            <button type="button" class="big primary share-send" id="share-send" data-action="send" data-i18n="shareSend" hidden>Send the link</button>
           </div>
-          <p class="note" data-i18n="nextGameNote">Starts with your next new game.</p>
-        </section>
-        <!-- Levels for the game on the table (Mole Hunt, Sudoku…), filled in by app.ts. -->
-        <section id="level-section" hidden>
-          <h3 id="level-title"></h3>
-          <div class="choice" data-setting="level" id="level-choices"></div>
-          <p class="note" data-i18n="nextGameNote">Starts with your next new game.</p>
-        </section>
-        <section data-for="klondike yukon">
-          <h3 data-i18n="emptyColumns">Empty columns</h3>
-          <div class="choice" data-setting="anyCardToEmpty">
-            <button type="button" data-value="0" data-i18n="kingsOnly">Kings only</button>
-            <button type="button" data-value="1" data-i18n="anyCard">Any card</button>
+        </div>
+        <div class="app-cards about" id="page-about" role="tabpanel" aria-labelledby="tab-about" hidden>
+          <div class="app-card">
+            <div class="about-head">
+              <img src="./barn-icon.svg" alt="" width="96" height="96" draggable="false" />
+              <div>
+                <h3 data-i18n="appTitle">Farmhouse Games</h3>
+                <p class="version" id="version"></p>
+              </div>
+            </div>
+            <p data-i18n="aboutMade"></p>
+            <p data-i18n="aboutPrivate"></p>
+            <p data-i18n="aboutMadeFor"></p>
           </div>
-        </section>
-        <section>
-          <h3 data-i18n="sounds">Sounds</h3>
-          <div class="choice" data-setting="sound">
-            <button type="button" data-value="1" data-i18n="soundOn">On</button>
-            <button type="button" data-value="0" data-i18n="soundOff">Off</button>
-          </div>
-        </section>
-        <section>
-          <h3 data-i18n="language">Language</h3>
-          <div class="choice languages" data-setting="language">
-            <button type="button" data-value="en" lang="en">English</button>
-            <button type="button" data-value="pt-BR" lang="pt-BR">Português (Brasil)</button>
-            <button type="button" data-value="it" lang="it">Italiano</button>
-            <button type="button" data-value="ro" lang="ro">Română</button>
-            <button type="button" data-value="fr" lang="fr">Français</button>
-          </div>
-        </section>
-        <button type="button" class="big primary done" data-action="close" data-i18n="done">Done</button>
-        <p class="version" id="version"></p>
-        <details class="about">
-          <summary data-i18n="about">About this app</summary>
-          <p data-i18n="aboutMade"></p>
-          <p data-i18n="aboutPrivate"></p>
-          <p data-i18n="aboutMadeFor"></p>
-          <details class="licences">
-            <summary data-i18n="licences">Licences</summary>
+          <div class="app-card licences">
+            <h3 data-i18n="licences">Licences</h3>
             <p data-i18n="licencesNote"></p>
             <!-- The notices the MIT licence asks for: Workbox runs in the service worker (sw.js and
                  workbox-*.js), and vite-plugin-pwa writes registerSW.js. Kept in English, as written. -->
@@ -173,25 +230,13 @@ Copyright 2018 Google LLC
 vite-plugin-pwa
 Copyright (c) 2020-PRESENT Anthony Fu &lt;https://github.com/antfu&gt;
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.</pre>
-          </details>
-        </details>
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</pre>
+          </div>
+        </div>
       </div>
     </div>
 

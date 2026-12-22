@@ -6,7 +6,7 @@ import pkg from './package.json';
 export default defineConfig({
   // Relative base so the built app works from any sub-path, e.g. GitHub Pages /solitaire/.
   base: './',
-  // Shown in small print at the foot of Settings.
+  // Shown on the About page.
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),

@@ -6,6 +6,7 @@ import {
   SIZE,
   WORD_COUNT,
   cellsOf,
+  dealtFrom,
   decodeWordSearch,
   encodeWordSearch,
   find,
@@ -129,6 +130,17 @@ describe('every word bank', () => {
         expect(word.length, `${label} ${word}`).toBeLessThanOrEqual(10);
       }
       expect(theme.words.filter((word) => word.length <= 8).length, label).toBeGreaterThanOrEqual(10);
+    }
+  });
+
+  it.each(LANGUAGES)('%s games are known by their theme, before and after saving', (language) => {
+    for (let seed = 1; seed <= 25; seed++) {
+      const state = newWordSearch(seed * 7919, 'easy', WORD_BANKS[language]);
+      const saved = decodeWordSearch(encodeWordSearch(state), state.seed);
+      for (const other of LANGUAGES) {
+        expect(dealtFrom(state, WORD_BANKS[other]), other).toBe(other === language);
+        expect(dealtFrom(saved, WORD_BANKS[other]), other).toBe(other === language);
+      }
     }
   });
 

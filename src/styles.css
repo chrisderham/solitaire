@@ -684,70 +684,6 @@ button:focus-visible {
   margin-top: 18px;
 }
 
-.version {
-  margin: 14px 0 0;
-  color: #8a877c;
-  font-size: 13px;
-  text-align: center;
-}
-
-/* "About this app": small print under the version, opened with a tap. */
-.about {
-  margin: 6px 0 0;
-  color: #5d5a50;
-  font-size: 15px;
-  line-height: 1.45;
-}
-
-.about summary {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  color: #8a877c;
-  font-size: 14px;
-  cursor: pointer;
-  list-style: none;
-}
-
-.about summary::-webkit-details-marker {
-  display: none;
-}
-
-.about summary::after {
-  content: '›';
-  font-size: 18px;
-  transition: transform 150ms ease-out;
-}
-
-.about[open] > summary::after,
-.about .licences[open] > summary::after {
-  transform: rotate(90deg);
-}
-
-.about p {
-  margin: 0 0 10px;
-}
-
-.about pre {
-  margin: 8px 0 0;
-  padding: 10px;
-  border-radius: 8px;
-  background: #f1ede1;
-  color: #5d5a50;
-  font-size: 11px;
-  line-height: 1.4;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .about summary::after {
-    transition: none;
-  }
-}
-
 .settings section[hidden] {
   display: none;
 }
@@ -791,6 +727,7 @@ button:focus-visible {
 }
 
 .games-back,
+.games-tool,
 .games-close {
   display: inline-flex;
   align-items: center;
@@ -806,6 +743,7 @@ button:focus-visible {
 }
 
 .games-back svg,
+.games-tool svg,
 .games-close svg {
   flex: 0 0 auto;
   width: 24px;
@@ -818,6 +756,7 @@ button:focus-visible {
 }
 
 .games-back:active,
+.games-tool:active,
 .games-close:active,
 .game-row:active {
   transform: scale(0.97);
@@ -991,6 +930,10 @@ button:focus-visible {
   .games-page.show-details .games-bar h2 {
     visibility: hidden;
   }
+  /* They stay with the list: a game's own page only has room for All games and the close button. */
+  .games-page.show-details .games-tool {
+    display: none;
+  }
   .games-bar h2 {
     font-size: 24px;
   }
@@ -1006,17 +949,40 @@ button:focus-visible {
   }
 }
 
+/* Tablets held upright: Settings and Share are just their icons, so the title keeps its room. */
+@media (max-width: 980px) {
+  .games-tool span {
+    display: none;
+  }
+  .games-tool {
+    justify-content: center;
+    min-width: 54px;
+    padding: 0;
+  }
+}
+
 /* Small phones: the close button is just its cross. */
 @media (max-width: 560px) {
+  .games-bar {
+    gap: 8px;
+  }
+  .games-bar h2 {
+    font-size: 21px;
+    line-height: 1.15;
+  }
   .games-close span {
     display: none;
   }
   .games-close {
     justify-content: center;
-    min-width: 54px;
+    min-width: 48px;
     padding: 0;
   }
+  .games-tool {
+    min-width: 48px;
+  }
   .games-back,
+  .games-tool,
   .games-close {
     min-height: 48px;
     font-size: 18px;
@@ -1033,6 +999,7 @@ button:focus-visible {
     font-size: 22px;
   }
   .games-back,
+  .games-tool,
   .games-close {
     min-height: 44px;
   }
@@ -1052,6 +1019,330 @@ button:focus-visible {
   }
   .details-play {
     min-height: 64px;
+  }
+}
+
+/* ---- Settings, Share and About ---------------------------------------------------------- */
+
+/* One page with three tabs, laid out like the game picker. The tabs sit in the bar, on a row of their own
+   when it is too narrow. */
+.app-page .games-bar {
+  flex-wrap: wrap;
+}
+
+.app-tabs {
+  display: flex;
+  flex: 0 1 auto;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.24);
+}
+
+.app-tabs button {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.app-tabs button svg {
+  flex: 0 0 auto;
+}
+
+.app-tabs button[aria-selected='true'] {
+  background: #fffdf6;
+  color: var(--toolbar);
+}
+
+.app-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 20px max(20px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  background: #f3eedf;
+}
+
+/* Side by side where there's room, one under the other where there isn't. */
+.app-cards {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 18px;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.app-cards[hidden],
+.app-card[hidden],
+.share-page[hidden] {
+  display: none;
+}
+
+.app-card {
+  flex: 1 1 400px;
+  min-width: 0;
+  padding: 20px 24px;
+  border-radius: 20px;
+  background: #fffdf6;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+}
+
+.app-page h3 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.15;
+}
+
+.app-page h4 {
+  margin: 0 0 10px;
+  font-size: 20px;
+}
+
+.app-page p {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.45;
+}
+
+.app-page .note {
+  color: #55534a;
+  font-size: 17px;
+}
+
+.game-settings-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.game-settings-head .game-icon {
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+}
+
+.app-card section:last-child {
+  margin-bottom: 0;
+}
+
+/* The code is what matters here: as big as the screen allows, so it scans from arm's length. */
+.share-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  max-width: 1120px;
+  min-height: 100%;
+  margin: 0 auto;
+}
+
+.share-code {
+  flex: 0 0 auto;
+  width: min(480px, 46vw, calc(100dvh - 150px));
+  padding: 6px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+}
+
+.share-code svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.share-text {
+  flex: 0 1 480px;
+  min-width: 0;
+}
+
+.share-steps {
+  margin: 16px 0 0;
+  padding: 0 0 0 1.3em;
+  font-size: 21px;
+  line-height: 1.4;
+}
+
+.share-steps li + li {
+  margin-top: 8px;
+}
+
+.share-steps li::marker {
+  color: #2e7d32;
+  font-weight: 800;
+}
+
+.app-page .share-address {
+  margin-top: 18px;
+  font-size: 20px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.share-send {
+  width: 100%;
+  min-height: 68px;
+  margin-top: 18px;
+}
+
+.share-send[hidden] {
+  display: none;
+}
+
+.about-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.about-head img {
+  flex: 0 0 auto;
+  width: 84px;
+  height: 84px;
+  border-radius: 18px;
+}
+
+.app-page .version {
+  margin-top: 6px;
+  color: #6b6450;
+  font-size: 17px;
+}
+
+.about .app-card > p + p {
+  margin-top: 12px;
+}
+
+.licences h3 {
+  margin-bottom: 12px;
+}
+
+.licences pre {
+  margin: 14px 0 0;
+  padding: 14px;
+  border-radius: 12px;
+  background: #f1ede1;
+  color: #5d5a50;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Tablets held upright and phones: the tabs drop under the title, across the whole width. */
+@media (max-width: 980px) and (min-height: 501px) {
+  .app-page .games-close {
+    order: 1;
+  }
+  .app-tabs {
+    flex: 1 0 100%;
+    order: 2;
+  }
+  .share-code {
+    width: min(480px, 100%, calc(100dvh - 420px));
+    min-width: 230px;
+  }
+  .share-page {
+    flex-direction: column;
+    gap: 24px;
+  }
+  .share-text {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 560px;
+  }
+}
+
+@media (max-width: 560px) {
+  /* The icon over the word, so the longer languages fit. */
+  .app-tabs {
+    gap: 4px;
+    padding: 4px;
+  }
+  .app-tabs button {
+    flex-direction: column;
+    gap: 2px;
+    min-height: 54px;
+    padding: 0 4px;
+    font-size: 15px;
+  }
+  .app-tabs button svg {
+    width: 22px;
+    height: 22px;
+  }
+  .app-body {
+    padding: 14px 14px 24px;
+  }
+  .app-card {
+    flex-basis: 100%;
+    padding: 18px 16px;
+  }
+  .share-steps {
+    font-size: 19px;
+  }
+  .app-page .share-address {
+    font-size: 18px;
+  }
+}
+
+/* Phones held sideways: the tabs stand in for the title, so the bar stays one row. */
+@media (max-height: 500px) {
+  .app-page .games-bar h2 {
+    display: none;
+  }
+  .app-tabs {
+    flex: 1 1 auto;
+    padding: 3px;
+  }
+  .app-tabs button {
+    min-height: 40px;
+    font-size: 17px;
+  }
+  .app-body {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  /* The code stays put if the words beside it need to scroll. */
+  .share-page {
+    align-items: flex-start;
+    gap: 24px;
+  }
+  .share-code {
+    position: sticky;
+    top: 0;
+    width: min(46vw, calc(100dvh - 82px));
+  }
+  .app-page h3 {
+    font-size: 22px;
+  }
+  .share-steps {
+    margin-top: 8px;
+    font-size: 17px;
+  }
+  .app-page .share-address {
+    margin-top: 10px;
+    font-size: 16px;
+  }
+  .share-send {
+    min-height: 52px;
+    margin-top: 10px;
+    font-size: 20px;
   }
 }
 

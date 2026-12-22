@@ -317,6 +317,11 @@ function attempt(seed: number, number: number, level: WordSearchLevel, bank: Wor
   };
 }
 
+/** True when a game's words came from `bank`. The save doesn't name its language; no two languages share a theme's title. */
+export function dealtFrom(state: WordSearchState, bank: WordBank): boolean {
+  return bank.themes.some((theme) => theme.title === state.title);
+}
+
 /** Deals a game: the seed picks the theme, the words, where each goes and the filler letters. */
 export function newWordSearch(seed: number, level: WordSearchLevel, bank: WordBank): WordSearchState {
   if (!/^[A-Z]+$/.test(bank.letters)) {

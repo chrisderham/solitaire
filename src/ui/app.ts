@@ -16,10 +16,11 @@ import { BACK_DESIGNS, backUrl, photoToBack, svgUrl, type BackId } from './backs
 import { Board, MOVE_MS, type ShowOptions } from './board';
 import { gameIcon } from './game-icons';
 import { bestMahjongShape } from './layout';
-import { OWN_GAMES, deadEndText, isOwnGame, levelLabel, playedOn, type OwnGameId } from './own-games';
+import { OWN_GAMES, deadEndText, inLanguage, isOwnGame, levelLabel, playedOn, type OwnGameId } from './own-games';
 import { isUpright, type GameView } from './views';
 import { LANGUAGES, currentLanguage, setLanguage, t, translatePage, type Language } from './i18n';
 import { rulesText } from './rules';
+import { SHARE_ADDRESS, SHARE_URL, qrSvg } from './share';
 import { playSound, setSoundOn, type SoundName } from './sound';
 import { loadGame, loadPhoto, loadSettings, peekGame, saveGame, savePhoto, saveSettings, type SavedGame, type Settings } from './storage';
 import { WIN_SCENE } from './win';
@@ -44,6 +45,31 @@ function settleSoundOf(rules: Rules<GameState>, step: GameState): SoundName | nu
 }
 /** Below this width the game picker shows its list and a game's details one at a time. */
 const NARROW_PICKER = '(max-width: 720px)';
+
+/** The three tabs of the page that Settings opens. */
+const TABS = ['settings', 'share', 'about'] as const;
+type Tab = (typeof TABS)[number];
+
+/** What an open sheet leaves in the browser's history, so Back closes it and a refresh opens it again. */
+interface SheetEntry {
+  sheet: string;
+  /** The picker on a phone, showing a game's details in place of the list. */
+  details?: boolean;
+  /** The game chosen in the picker. */
+  game?: GameId;
+  /** The Settings page's tab, and whether it was opened over the picker rather than the table. */
+  tab?: Tab;
+  over?: boolean;
+}
+
+/** The sheet the browser's history says is open now, if any. */
+function sheetEntry(): SheetEntry | null {
+  const saved = history.state as Partial<SheetEntry> | null;
+  if (!saved || typeof saved.sheet !== 'string') {
+    return null;
+  }
+  return saved as SheetEntry;
+}
 
 function byId<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -74,6 +100,8 @@ export class App {
   private winShownAt = 0;
   /** The game whose details the game picker is showing. */
   private pickerChoice: GameId = this.settings.lastGame;
+  /** True while Settings, Share and About lie over the game picker, so closing them goes back to it. */
+  private overPicker = false;
 
   private readonly undoBtn = byId<HTMLButtonElement>('undo-btn');
   private readonly gamesSheet = byId<HTMLElement>('games-sheet');
@@ -284,7 +312,7 @@ export class App {
 
     let saved = this.games.get(id) ?? loadGame(id);
     let fresh = false;
-    if (!saved || this.atOldLevel(id, saved)) {
+    if (!saved || this.outOfDate(id, saved)) {
       saved = { state: this.freshState(id), history: [] };
       fresh = true;
     }
@@ -305,13 +333,23 @@ export class App {
     void this.settle();
   }
 
-  /** An untouched game at a level other than the one chosen since: it is dealt again at the new level. */
-  private atOldLevel(id: GameId, saved: SavedGame): boolean {
+  /** An untouched game at another level, or with words in another language, than the one chosen since: it is dealt again. */
+  private outOfDate(id: GameId, saved: SavedGame): boolean {
     if (!isOwnGame(id) || saved.history.length > 0 || playedOn(saved.state)) {
       return false;
     }
+    if (!inLanguage(saved.state)) {
+      return true;
+    }
     const level = (saved.state as { level?: string }).level;
     return level !== undefined && level !== this.levelOf(id);
+  }
+
+  /** Back at the table after a change of level or language: a game not yet touched is dealt again to match. */
+  private renewUntouched(): void {
+    if (!this.animating && this.outOfDate(this.game, this.current)) {
+      this.newGame();
+    }
   }
 
   private newGame(): void {
@@ -600,8 +638,7 @@ export class App {
     });
     byId('settings-btn').addEventListener('click', () => {
       if (!this.animating) {
-        this.refreshSettings();
-        this.showSheet(this.settingsSheet);
+        this.openSettings();
       }
     });
   }
@@ -621,15 +658,15 @@ export class App {
    * the next Back would seem to ignore.
    */
   private restoreSheet(): void {
-    const saved = history.state as { sheet?: unknown; details?: unknown; game?: unknown } | null;
-    if (!saved || typeof saved.sheet !== 'string') {
+    const saved = sheetEntry();
+    if (!saved) {
       return;
     }
+    let choice = this.game;
+    if (saved.game && GAME_IDS.includes(saved.game)) {
+      choice = saved.game;
+    }
     if (saved.sheet === this.gamesSheet.id) {
-      let choice = this.game;
-      if (typeof saved.game === 'string' && (GAME_IDS as readonly string[]).includes(saved.game)) {
-        choice = saved.game as GameId;
-      }
       this.openPicker(choice, false);
       if (saved.details === true) {
         this.gamesSheet.classList.add('show-details');
@@ -637,10 +674,50 @@ export class App {
     } else if (saved.sheet === this.rulesSheet.id) {
       this.showRules(false);
     } else if (saved.sheet === this.settingsSheet.id) {
-      this.refreshSettings();
-      this.showSheet(this.settingsSheet, false);
+      this.pickerChoice = choice;
+      this.overPicker = saved.over === true;
+      let tab: Tab = 'settings';
+      if (saved.tab && TABS.includes(saved.tab)) {
+        tab = saved.tab;
+      }
+      this.openSettings(tab, false);
     } else if (saved.sheet === this.newSheet.id) {
       this.showSheet(this.newSheet, false);
+    }
+  }
+
+  /** Opens the page with Settings, Share and About on one of its tabs, over the table or over the game picker. */
+  private openSettings(tab: Tab = 'settings', push = true): void {
+    if (push) {
+      this.overPicker = this.openSheet === this.gamesSheet;
+    }
+    this.refreshSettings();
+    this.showTab(tab);
+    this.showSheet(this.settingsSheet, push, { tab, over: this.overPicker, game: this.pickerChoice });
+  }
+
+  private showTab(tab: Tab): void {
+    for (const id of TABS) {
+      byId(`tab-${id}`).setAttribute('aria-selected', String(id === tab));
+      byId(`page-${id}`).hidden = id !== tab;
+    }
+    byId('app-body').scrollTo(0, 0);
+  }
+
+  /** The game whose options Settings shows: the one chosen in the picker if opened from there, else the one on the table. */
+  private settingsGame(): GameId {
+    if (this.overPicker) {
+      return this.pickerChoice;
+    }
+    return this.game;
+  }
+
+  /** Hands the app's address to the device's own share menu (messages, email…). */
+  private async sendLink(): Promise<void> {
+    try {
+      await navigator.share({ title: t().appTitle, url: SHARE_URL });
+    } catch {
+      // The menu was closed without choosing anything.
     }
   }
 
@@ -763,7 +840,7 @@ export class App {
   }
 
   private wireSheets(): void {
-    for (const sheet of [this.rulesSheet, this.newSheet, this.settingsSheet]) {
+    for (const sheet of [this.rulesSheet, this.newSheet]) {
       // Tapping outside the panel means "keep playing".
       sheet.addEventListener('click', (e) => {
         if (e.target === sheet && this.sheetReady()) {
@@ -787,6 +864,11 @@ export class App {
         this.settings.levels = { ...this.settings.levels, [this.pickerChoice]: level };
         saveSettings(this.settings);
         this.refreshDetails(this.gamesInProgress().has(this.pickerChoice));
+        return;
+      }
+      const tab = target.closest<HTMLElement>('[data-open-tab]')?.dataset.openTab;
+      if (tab) {
+        this.openSettings(tab as Tab);
         return;
       }
       const action = target.closest<HTMLElement>('[data-action]')?.dataset.action;
@@ -816,14 +898,20 @@ export class App {
     });
     // The Android Back button closes an open sheet instead of leaving the app.
     window.addEventListener('popstate', () => {
+      const entry = sheetEntry();
       // In the picker on a phone, Back goes from a game's details to the list first.
-      if (this.openSheet === this.gamesSheet && this.gamesSheet.classList.contains('show-details') && history.state?.sheet) {
-        this.gamesSheet.classList.remove('show-details');
+      if (this.openSheet === this.gamesSheet && entry?.sheet === this.gamesSheet.id) {
+        this.gamesSheet.classList.toggle('show-details', entry.details === true);
         return;
       }
       if (this.openSheet) {
         this.openSheet.hidden = true;
         this.openSheet = null;
+      }
+      // From Settings, Back may lead to the picker it was opened over.
+      this.restoreSheet();
+      if (!this.openSheet) {
+        this.renewUntouched();
       }
     });
   }
@@ -842,21 +930,33 @@ export class App {
     return performance.now() - this.sheetOpenedAt > SHEET_GUARD_MS;
   }
 
-  /** Opens a sheet, adding a history entry for Back to close it (unless a refresh kept the entry). */
-  private showSheet(sheet: HTMLElement, push = true): void {
+  /**
+   * Opens a sheet, adding a history entry for Back to close it (unless a refresh kept the entry). One at a
+   * time, except that Settings can take the game picker's place until it closes.
+   */
+  private showSheet(sheet: HTMLElement, push = true, details: Partial<SheetEntry> = {}): void {
     if (this.openSheet) {
-      return;
+      if (this.openSheet !== this.gamesSheet || sheet !== this.settingsSheet) {
+        return;
+      }
+      this.openSheet.hidden = true;
     }
     sheet.hidden = false;
     this.openSheet = sheet;
     this.sheetOpenedAt = performance.now();
     if (push) {
-      history.pushState({ sheet: sheet.id }, '');
+      history.pushState({ ...details, sheet: sheet.id }, '');
     }
   }
 
   private hideSheet(): void {
     if (!this.openSheet) {
+      return;
+    }
+    if (this.openSheet === this.settingsSheet && sheetEntry()?.over) {
+      // The popstate handler above brings the picker back. A second tap meanwhile must not close that too.
+      this.sheetOpenedAt = performance.now();
+      history.back();
       return;
     }
     this.openSheet.hidden = true;
@@ -872,6 +972,10 @@ export class App {
   private wireSettings(): void {
     const sheet = this.settingsSheet;
     const input = byId<HTMLInputElement>('photo-input');
+    byId('share-code').innerHTML = qrSvg();
+    byId('share-address').textContent = SHARE_ADDRESS;
+    // Only where the device has a share menu.
+    byId('share-send').hidden = !('share' in navigator);
 
     sheet.addEventListener('click', (e) => {
       const target = e.target as Element;
@@ -885,6 +989,17 @@ export class App {
       }
       if (action === 'photo') {
         input.click();
+        return;
+      }
+      if (action === 'send') {
+        void this.sendLink();
+        return;
+      }
+      const tab = target.closest<HTMLElement>('[data-tab]')?.dataset.tab;
+      if (tab) {
+        this.showTab(tab as Tab);
+        // So that a refresh opens the same tab. Back still closes the page, whichever tabs were looked at.
+        history.replaceState({ ...history.state, tab }, '');
         return;
       }
       const backChoice = target.closest<HTMLElement>('[data-back]');
@@ -936,6 +1051,7 @@ export class App {
 
   /** Stores one settings choice. Deal settings wait for the next new game; the rest apply now. */
   private applyChoice(key: string, value: string): void {
+    const game = this.settingsGame();
     switch (key) {
       case 'klondikeDraw':
         if (value === '1' || value === '3') {
@@ -953,8 +1069,8 @@ export class App {
         }
         break;
       case 'level':
-        if (isOwnGame(this.game) && OWN_GAMES[this.game].levels.includes(value)) {
-          this.settings.levels = { ...this.settings.levels, [this.game]: value };
+        if (isOwnGame(game) && OWN_GAMES[game].levels.includes(value)) {
+          this.settings.levels = { ...this.settings.levels, [game]: value };
         }
         break;
       case 'sound':
@@ -987,6 +1103,7 @@ export class App {
   }
 
   private settingValue(key: string): string {
+    const game = this.settingsGame();
     switch (key) {
       case 'klondikeDraw':
         return String(this.settings.klondikeDraw);
@@ -995,8 +1112,8 @@ export class App {
       case 'spiderColumns':
         return String(this.settings.spiderColumns);
       case 'level':
-        if (isOwnGame(this.game)) {
-          return this.levelOf(this.game);
+        if (isOwnGame(game)) {
+          return this.levelOf(game);
         }
         return '';
       case 'anyCardToEmpty':
@@ -1043,28 +1160,30 @@ export class App {
     }
     this.settingsSheet.querySelector('.photo-btn')!.textContent = photoLabel;
 
-    // Only the options for the game on the table, plus the ones every game shares.
+    // One game's own options, under its name. The card is left out for a game that has none.
+    const id = this.settingsGame();
+    let hasOptions = false;
     this.settingsSheet.querySelectorAll<HTMLElement>('section[data-for]').forEach((section) => {
-      const forGames = (section.dataset.for ?? '').split(' ');
-      section.hidden = !forGames.includes(this.game);
+      const shown = (section.dataset.for ?? '').split(' ').includes(id);
+      section.hidden = !shown;
+      hasOptions ||= shown;
     });
     // Levels, for a game that has more than one.
     const levelSection = byId('level-section');
-    const levels = isOwnGame(this.game) ? OWN_GAMES[this.game].levels : [];
-    levelSection.hidden = levels.length < 2;
-    if (isOwnGame(this.game) && levels.length >= 2) {
-      byId('level-title').textContent = words.games[this.game].name;
-      const id = this.game;
-      byId('level-choices').innerHTML = levels
+    levelSection.hidden = true;
+    if (isOwnGame(id) && OWN_GAMES[id].levels.length >= 2) {
+      levelSection.hidden = false;
+      hasOptions = true;
+      byId('level-choices').innerHTML = OWN_GAMES[id].levels
         .map((level) => `<button type="button" data-value="${level}">${levelLabel(id, level)}</button>`)
         .join('');
     }
+    byId('game-settings').hidden = !hasOptions;
+    byId('game-settings-head').innerHTML = `${gameIcon(id)}<h3>${words.games[id].name}</h3>`;
 
-    // The card backs don't matter in a game with no cards.
-    this.settingsSheet.querySelectorAll<HTMLElement>('section[data-not-for]').forEach((section) => {
-      const notFor = (section.dataset.notFor ?? '').split(' ');
-      section.hidden = notFor.includes(this.game);
-    });
+    // A word search that has been started keeps its words when the language changes (an untouched one is dealt again).
+    const table = this.current;
+    byId('language-note').hidden = inLanguage(table.state) || table.history.length === 0;
 
     this.settingsSheet.querySelectorAll<HTMLElement>('[data-setting]').forEach((group) => {
       const value = this.settingValue(group.dataset.setting ?? '');
@@ -1075,7 +1194,7 @@ export class App {
       });
     });
 
-    // Small print at the foot of Settings, so you can tell whether a device has the latest version.
+    // On the About page, so you can tell whether a device has the latest version.
     const built = new Date(`${__BUILD_DATE__}T12:00:00Z`).toLocaleDateString(currentLanguage(), {
       day: 'numeric',
       month: 'short',

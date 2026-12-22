@@ -111,9 +111,22 @@ export interface Strings {
   sounds: string;
   soundOn: string;
   soundOff: string;
-  /** Small print at the foot of Settings, before the version number. */
+  /** On the About page, before the version number. */
   version: string;
-  /** "About this app", under the version: what it is, that nothing leaves the tablet, and the licences. */
+  /** Over the settings that every game shares, beside the ones for a single game. */
+  everyGame: string;
+  /** Under Language, when the word search on the table was started in another language. */
+  languageNote: string;
+  /** The Share page: a QR code for another phone or tablet to scan, how to use it, and a button to send the link. */
+  share: string;
+  shareTitle: string;
+  shareOpen: string;
+  shareScan: string;
+  shareKeep: string;
+  shareSend: string;
+  /** The QR code's name for screen readers. */
+  shareCode: string;
+  /** The About page: what the app is, that nothing leaves the tablet, and the licences. */
   about: string;
   aboutMade: string;
   aboutPrivate: string;
@@ -189,7 +202,16 @@ const EN: Strings = {
   soundOn: 'On',
   soundOff: 'Off',
   version: 'Version',
-  about: 'About this app',
+  everyGame: 'For every game',
+  languageNote: 'This word search keeps its words until you start a new game.',
+  share: 'Share',
+  shareTitle: 'Play on another phone or tablet',
+  shareOpen: 'Open the camera on the other phone or tablet.',
+  shareScan: 'Point it at this square, then tap the link that comes up.',
+  shareKeep: 'To keep it like an app, open the browser’s menu and tap Add to Home screen.',
+  shareSend: 'Send the link',
+  shareCode: 'QR code with the app’s address',
+  about: 'About',
   aboutMade: 'Farmhouse Games was made for one special player. It has no adverts and nothing to buy.',
   aboutPrivate: 'Nothing leaves this tablet: your games, scores and photo stay here, and it works without the internet.',
   aboutMadeFor: 'The cards, pictures, sounds and words were all made for this app.',
@@ -275,7 +297,16 @@ const PT_BR: Strings = {
   soundOn: 'Ligados',
   soundOff: 'Desligados',
   version: 'Versão',
-  about: 'Sobre o aplicativo',
+  everyGame: 'Para todos os jogos',
+  languageNote: 'Este caça-palavras mantém as palavras até você começar um novo jogo.',
+  share: 'Compartilhar',
+  shareTitle: 'Jogue em outro celular ou tablet',
+  shareOpen: 'Abra a câmera do outro celular ou tablet.',
+  shareScan: 'Aponte para este quadrado e toque no link que aparecer.',
+  shareKeep: 'Para guardar como aplicativo, abra o menu do navegador e toque em Adicionar à tela inicial.',
+  shareSend: 'Enviar o link',
+  shareCode: 'Código QR com o endereço do aplicativo',
+  about: 'Sobre',
   aboutMade: 'Este aplicativo foi feito para uma jogadora muito especial. Não tem anúncios nem nada para comprar.',
   aboutPrivate: 'Nada sai deste tablet: seus jogos, pontuações e foto ficam aqui, e ele funciona sem internet.',
   aboutMadeFor: 'As cartas, as imagens, os sons e as palavras foram todos feitos para este aplicativo.',
@@ -361,7 +392,16 @@ const IT: Strings = {
   soundOn: 'Sì',
   soundOff: 'No',
   version: 'Versione',
-  about: 'Informazioni sull’app',
+  everyGame: 'Per tutti i giochi',
+  languageNote: 'Questo cerca parole mantiene le sue parole finché non inizi una nuova partita.',
+  share: 'Condividi',
+  shareTitle: 'Gioca su un altro telefono o tablet',
+  shareOpen: 'Apri la fotocamera dell’altro telefono o tablet.',
+  shareScan: 'Inquadra questo quadrato, poi tocca il link che appare.',
+  shareKeep: 'Per tenerla come app, apri il menu del browser e tocca Aggiungi a schermata Home.',
+  shareSend: 'Invia il link',
+  shareCode: 'Codice QR con l’indirizzo dell’app',
+  about: 'Info',
   aboutMade: 'Quest’app è stata fatta per una giocatrice speciale. Non ha pubblicità e non c’è niente da comprare.',
   aboutPrivate: 'Niente esce da questo tablet: le tue partite, i punteggi e la foto restano qui, e funziona senza internet.',
   aboutMadeFor: 'Le carte, le immagini, i suoni e le parole sono stati fatti tutti per quest’app.',
@@ -447,7 +487,16 @@ const RO: Strings = {
   soundOn: 'Pornite',
   soundOff: 'Oprite',
   version: 'Versiunea',
-  about: 'Despre aplicație',
+  everyGame: 'Pentru toate jocurile',
+  languageNote: 'Acest joc își păstrează cuvintele până când începi un joc nou.',
+  share: 'Distribuie',
+  shareTitle: 'Joacă pe alt telefon sau pe altă tabletă',
+  shareOpen: 'Deschide camera pe celălalt telefon sau pe cealaltă tabletă.',
+  shareScan: 'Îndreapt-o spre acest pătrat, apoi atinge linkul care apare.',
+  shareKeep: 'Ca s-o păstrezi ca aplicație, deschide meniul browserului și atinge Adaugă pe ecranul de pornire.',
+  shareSend: 'Trimite linkul',
+  shareCode: 'Cod QR cu adresa aplicației',
+  about: 'Despre',
   aboutMade: 'Această aplicație a fost făcută pentru o jucătoare specială. Nu are reclame și nimic de cumpărat.',
   aboutPrivate: 'Nimic nu pleacă de pe această tabletă: jocurile, scorurile și fotografia ta rămân aici, iar aplicația merge fără internet.',
   aboutMadeFor: 'Cărțile, imaginile, sunetele și cuvintele au fost făcute toate pentru această aplicație.',
@@ -538,6 +587,15 @@ const FR: Strings = {
   soundOn: 'Activés',
   soundOff: 'Désactivés',
   version: 'Version',
+  everyGame: 'Pour tous les jeux',
+  languageNote: 'Cette grille garde ses mots jusqu’à votre prochaine partie.',
+  share: 'Partager',
+  shareTitle: 'Jouer sur un autre téléphone ou une autre tablette',
+  shareOpen: 'Ouvrez l’appareil photo de l’autre téléphone ou tablette.',
+  shareScan: 'Visez ce carré, puis touchez le lien qui apparaît.',
+  shareKeep: 'Pour la garder comme une application, ouvrez le menu du navigateur et touchez Ajouter à l’écran d’accueil.',
+  shareSend: 'Envoyer le lien',
+  shareCode: 'Code QR avec l’adresse de l’application',
   about: 'À propos',
   aboutMade: 'Cette application a été faite pour une joueuse bien spéciale. Pas de publicité, rien à acheter.',
   aboutPrivate: 'Rien ne quitte cette tablette : vos parties, vos scores et votre photo restent ici, et elle marche sans internet.',
