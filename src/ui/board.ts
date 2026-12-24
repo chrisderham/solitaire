@@ -384,7 +384,7 @@ export class Board {
     this.badgeEl.hidden = !badge;
     if (badge) {
       this.badgeEl.textContent = badge.text;
-      this.badgeEl.style.transform = `translate(${badge.x}px, ${badge.y}px) translate(-70%, -70%)`;
+      this.badgeEl.style.transform = `translate(${badge.x}px, ${badge.y}px) translate(-30%, -70%)`;
     }
   }
 

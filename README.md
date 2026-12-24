@@ -29,7 +29,9 @@ back. The **Rules** button beside the game button explains the current game in a
 
 - **Klondike**: turn 1 (default) or turn 3, unlimited passes through the deck, any card back down from
   a foundation, and an automatic, animated finish once every card is face up. At the end of the deck, a tap on the
-  empty pile turns the cards back over, ready to draw again (Pyramid works the same way).
+  empty pile turns the cards back over, ready to draw again (Pyramid works the same way). The deck is on the right, here
+  and in Spider, so a right hand doesn't cover the cards it turns over. A tap on the turned-over card sends it down to a
+  column if one takes it, and up to the piles marked A only if none does; a tap on a card in a column tries up first.
 - **Spider**: 8 columns (default) or 10, with 1 (default), 2 or 4 suits. Completed King-to-Ace runs fly off by
   themselves. Dealing is allowed even with an empty column.
 - **FreeCell**: four free cells; moves of several cards are allowed when there's room to make them one at a time.
@@ -177,7 +179,7 @@ back. The **Rules** button beside the game button explains the current game in a
 - **Each game has its own save**, so switching between games never loses any of them.
 - **Card backs**: a red barn, a tractor, a sheep, a Friesian cow, a hen and a gingham cloth, or a photo
   ("Choose a photo…" in Settings; it is cropped to the card's shape and kept on the tablet).
-- **Version**: the About page shows the version and the day it was built, e.g. "Version 1.8.0 · 22 Dec 2026",
+- **Version**: the About page shows the version and the day it was built, e.g. "Version 1.8.1 · 24 Dec 2026",
   so you can tell whether a device has picked up the latest update. The version comes from `package.json`:
   bump it when you publish a change.
 - **Shuffling**: a Fisher–Yates shuffle driven by a seeded generator (mulberry32), with a fresh random seed for

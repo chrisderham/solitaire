@@ -254,9 +254,40 @@ describe('layoutGame keeps every card on the table', () => {
     const stock = layout.piles.find((p) => p.ref.kind === 'stock')!.slot!;
     const column = layout.piles.find((p) => p.ref.kind === 'tableau')!.slot!;
     expect(column.y).toBe(stock.y);
-    expect(column.x).toBeGreaterThan(stock.x + stock.w);
+    const foundation = layout.piles.find((p) => p.ref.kind === 'foundation')!.slot!;
+    expect(column.x).toBeGreaterThan(foundation.x + foundation.w);
     // The classic arrangement would give cards about 59px wide here.
     expect(layout.cardW).toBeGreaterThanOrEqual(68);
+  });
+
+  it('puts the Klondike and Spider stock to the right of everything else on every screen', () => {
+    for (const screen of SCREENS) {
+      for (const state of [newKlondike(1), newSpider(1), newSpider(1, 4, 10)]) {
+        const layout = layoutGame(state, screen.w, screen.h);
+        const stock = layout.piles.find((p) => p.ref.kind === 'stock')!.slot!;
+        for (const area of layout.piles) {
+          if (area.slot) {
+            expect(area.slot.x, screen.name).toBeLessThanOrEqual(stock.x);
+          }
+        }
+      }
+    }
+  });
+
+  it('keeps the card to play beside the Klondike stock, clear of it and of the piles marked A', () => {
+    for (const screen of SCREENS) {
+      for (const count of [1, 2, 3, 5]) {
+        const waste = column(0, count, klondikeCard).map((card) => klondikeCard(card.id + 100, true));
+        const layout = layoutGame({ ...newKlondike(4, 3), waste }, screen.w, screen.h);
+        const others = layout.piles.filter((p) => p.ref.kind === 'stock' || p.ref.kind === 'foundation');
+        for (const card of waste) {
+          const spot = layout.cards.get(card.id)!;
+          for (const area of others) {
+            expect(overlap({ x: spot.x, y: spot.y, w: layout.cardW, h: layout.cardH }, area.slot!), `${screen.name} ${count}`).toBe(0);
+          }
+        }
+      }
+    }
   });
 
   it('never overlaps a card from one column with the next', () => {

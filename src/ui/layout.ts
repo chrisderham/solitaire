@@ -51,7 +51,7 @@ export interface Layout {
   cardH: number;
   cards: Map<number, CardSpot>;
   piles: PileArea[];
-  /** Badge over the Spider stock saying how many deals are left. */
+  /** Badge over the bottom left corner of the Spider stock saying how many deals are left. */
   badge: { x: number; y: number; text: string } | null;
   /** Where the cards fly in from when a new game is dealt. */
   dealFrom: { x: number; y: number };
@@ -313,15 +313,20 @@ function stockLabel(stock: Pile, waste: Pile, turnsOver: boolean): string {
 }
 
 function layoutKlondike(state: KlondikeState, width: number, height: number, options: PlayOptions): Layout {
-  const f = columnFrame(width, height, 7, KLONDIKE_DEPTH, 2, 4);
-  const stock = f.left[0];
+  // The stock is on the right so that a right-handed player's hand doesn't cover the cards it turns
+  // over. In a side strip it goes on top, which leaves room for the waste to fan out below it.
+  const f = columnFrame(width, height, 7, KLONDIKE_DEPTH, 4, 2);
+  let [waste, stock] = f.right;
+  if (f.side) {
+    [stock, waste] = f.right;
+  }
   const layout = emptyLayout(f.cw, f.ch, stock);
 
   placeStock(layout, state.stock, stock);
   layout.piles.push({ ref: { kind: 'stock', index: 0 }, slot: stock, drop: null, label: stockLabel(state.stock, state.waste, true) });
 
-  // Waste: with draw 3 the top three cards fan out (rightwards, or downwards in a side strip).
-  const waste = f.left[1];
+  // Waste: with draw 3 the top three cards fan out. Along the top row the card to play is always
+  // right beside the stock with the others showing to its left; in a side strip they run downwards.
   let fanCount = 1;
   if (state.drawCount === 3) {
     fanCount = 3;
@@ -334,13 +339,14 @@ function layoutKlondike(state: KlondikeState, width: number, height: number, opt
     stepY = Math.round(f.ch * 0.18);
   }
   const wasteRef: PileRef = { kind: 'waste', index: 0 };
+  const fanX = waste.x - Math.max(0, state.waste.length - 1 - firstFanned) * stepX;
   state.waste.forEach((card, index) => {
     const fanned = Math.max(0, index - firstFanned);
-    layout.cards.set(card.id, { x: waste.x + fanned * stepX, y: waste.y + fanned * stepY, z: 1 + index, up: true, ref: wasteRef, index });
+    layout.cards.set(card.id, { x: fanX + fanned * stepX, y: waste.y + fanned * stepY, z: 1 + index, up: true, ref: wasteRef, index });
   });
   layout.piles.push({ ref: wasteRef, slot: null, drop: null, label: '' });
 
-  placeFoundations(layout, f, state.foundations, f.right);
+  placeFoundations(layout, f, state.foundations, f.left);
   placeColumns(layout, f, state.tableau, emptyColumnLabel(options), true);
   return layout;
 }
@@ -425,10 +431,11 @@ function layoutMaze(state: MazeState, width: number, height: number): Layout {
 
 function layoutSpider(state: SpiderState, width: number, height: number): Layout {
   const f = columnFrame(width, height, state.columns, SPIDER_DEPTH, 1, 1);
-  const stock = f.left[0];
+  const stock = f.right[0];
   const layout = emptyLayout(f.cw, f.ch, stock);
 
-  // Stock: one slightly offset stack per deal left, so she can see how many deals remain.
+  // Stock, on the right as in Klondike: one stack per deal left, each a little further left than the
+  // one below it (or further down, in a side strip), so she can see how many deals remain.
   let groupX = Math.round(f.cw * 0.1);
   let groupY = 0;
   if (f.side) {
@@ -438,26 +445,26 @@ function layoutSpider(state: SpiderState, width: number, height: number): Layout
   const stockRef: PileRef = { kind: 'stock', index: 0 };
   state.stock.forEach((card, index) => {
     const group = Math.floor(index / state.columns);
-    layout.cards.set(card.id, { x: stock.x + group * groupX, y: stock.y + group * groupY, z: 1 + index, up: false, ref: stockRef, index });
+    layout.cards.set(card.id, { x: stock.x - group * groupX, y: stock.y + group * groupY, z: 1 + index, up: false, ref: stockRef, index });
   });
   layout.piles.push({ ref: stockRef, slot: stock, drop: null, label: '' });
   const deals = dealsLeft(state);
   if (deals > 0) {
     const last = deals - 1;
-    layout.badge = { x: stock.x + last * groupX + f.cw, y: stock.y + last * groupY + f.ch, text: String(deals) };
+    layout.badge = { x: stock.x - last * groupX, y: stock.y + last * groupY + f.ch, text: String(deals) };
   }
 
-  // Completed runs, King showing: along the top row, or down the right-hand strip.
+  // Completed runs, King showing: along the top row, or down the left-hand strip.
   state.done.forEach((run, i) => {
     let x: number;
     let y: number;
     if (f.side) {
       const stepY = Math.min(Math.round(f.ch * 0.3), (f.bottom - f.ch - f.pad) / (RUNS_TO_WIN - 1));
-      x = f.right[0].x;
+      x = f.left[0].x;
       y = Math.round(f.pad + i * stepY);
     } else {
-      const firstX = f.columnX[2];
-      const lastX = f.columnX[state.columns - 1];
+      const firstX = f.columnX[0];
+      const lastX = f.columnX[state.columns - 3];
       x = Math.round(firstX + (i * (lastX - firstX)) / (RUNS_TO_WIN - 1));
       y = f.pad;
     }

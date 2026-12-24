@@ -223,9 +223,10 @@ export function foundationFor(state: KlondikeState, card: Card): number {
 }
 
 /**
- * Tap-to-move. Tapping the stock draws. Tapping a card sends it (and the cards on it) to the
- * best legal place: a foundation first for a single card, then a column with cards in it, then
- * an empty column. Returns null when there is nowhere to go, so the screen can shake the card.
+ * Tap-to-move. Tapping the stock draws. Tapping a card in a column sends it up to a foundation if
+ * it is on its own and fits there, and otherwise (with the cards on it) to another column. The
+ * waste card goes the other way round: down to a column if it can, and up only when no column
+ * takes it. Returns null when there is nowhere to go, so the screen can shake the card.
  */
 export function tap(
   state: KlondikeState,
@@ -245,16 +246,30 @@ export function tap(
   if (!canPickUp(state, ref, at)) {
     return null;
   }
-  const moving = pile.slice(at);
-  const card = moving[0];
-
-  if (moving.length === 1 && ref.kind !== 'foundation') {
-    const f = foundationFor(state, card);
-    if (f >= 0) {
-      return move(state, ref, at, { kind: 'foundation', index: f });
-    }
+  if (ref.kind === 'foundation') {
+    return tapToColumn(state, ref, at, options);
   }
+  if (ref.kind === 'waste') {
+    return tapToColumn(state, ref, at, options) ?? tapToFoundation(state, ref, at);
+  }
+  return tapToFoundation(state, ref, at) ?? tapToColumn(state, ref, at, options);
+}
 
+/** Sends a card up to its foundation. Null when it doesn't fit yet, or has other cards on it. */
+function tapToFoundation(state: KlondikeState, ref: PileRef, at: number): KlondikeState | null {
+  const pile = pileOf(state, ref);
+  if (at !== pile.length - 1) {
+    return null;
+  }
+  const f = foundationFor(state, pile[at]);
+  if (f < 0) {
+    return null;
+  }
+  return move(state, ref, at, { kind: 'foundation', index: f });
+}
+
+/** Sends a card (and the cards on it) to a column with cards in it that takes it, or else to an empty one. */
+function tapToColumn(state: KlondikeState, ref: PileRef, at: number, options: PlayOptions): KlondikeState | null {
   const fromColumn = ref.kind === 'tableau' ? ref.index : -1;
   const order = rotatedOrder(TABLEAU_COLUMNS, fromColumn);
   for (const col of order) {

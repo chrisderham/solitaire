@@ -449,6 +449,30 @@ describe('tap', () => {
     expect(ids(next.tableau[1])).toEqual([c(7, 'S').id, c(6, 'H').id]);
     expect(ids(next.waste)).toEqual([c(2, 'D').id]);
   });
+
+  it('sends the waste card down to a column before up to a foundation, and a second tap sends it up', () => {
+    const state = build({
+      foundations: { 0: [c(1, 'S')] },
+      waste: [c(2, 'S')],
+      tableau: { 1: [c(3, 'H')] },
+    });
+    const down = tap(state, WASTE, 0)!;
+    expect(ids(down.tableau[1])).toEqual([c(3, 'H').id, c(2, 'S').id]);
+    expect(ids(down.foundations[0])).toEqual([c(1, 'S').id]);
+    const up = tap(down, T(1), 1)!;
+    expect(ids(up.foundations[0])).toEqual([c(1, 'S').id, c(2, 'S').id]);
+  });
+
+  it('sends the waste card up when no column takes it', () => {
+    const state = build({
+      foundations: { 0: [c(1, 'S')] },
+      waste: [c(2, 'S')],
+      tableau: { 1: [c(9, 'H')] },
+    });
+    const next = tap(state, WASTE, 0)!;
+    expect(ids(next.foundations[0])).toEqual([c(1, 'S').id, c(2, 'S').id]);
+    expect(next.waste).toEqual([]);
+  });
 });
 
 describe('auto finish', () => {
