@@ -166,7 +166,7 @@ export class Board {
       }
     }
 
-    // Mahjong: tiles that can't be picked up yet are shaded a little.
+    // Mahjong: tiles that can't be picked up yet are dark grey.
     for (const card of all) {
       this.cardEls.get(card.id)?.classList.toggle('blocked', !!layout.cards.get(card.id)?.blocked);
     }

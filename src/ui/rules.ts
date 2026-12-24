@@ -71,7 +71,7 @@ const EN: RuleBook = {
   mahjong: [
     'Goal: clear every tile.',
     'Tap a free tile, then another free tile with the same picture, to remove them both.',
-    'A tile is free when nothing sits on top of it and its left or right side is open. Shaded tiles aren’t free yet.',
+    'A tile is free when nothing sits on top of it and its left or right side is open. The dark grey tiles aren’t free yet.',
     'Stuck? Press Shuffle to mix up the tiles that are left. Every game can still be cleared.',
     'Undo takes back a pair or a shuffle.',
   ],

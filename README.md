@@ -50,7 +50,7 @@ back. The **Rules** button beside the game button explains the current game in a
   the card you found to move it into a space where it fits, or drag it. There is always a move. The layout is always
   9 across, as dealt, on every screen.
 - **Mahjong**: 72 farm tiles (18 pictures) stacked four layers high. Tap a free tile, then another free tile with the
-  same picture. Free means nothing on top and an open left or right side; tiles that aren't free are shaded.
+  same picture. Free means nothing on top and an open left or right side; tiles that aren't free are dark grey.
   Every deal can be cleared, and if she gets stuck a **Shuffle** button rearranges what's left so it can still be
   cleared (Undo takes it back). The tiles keep their places if those can still be cleared; if not (say the last two
   sit one on top of the other) they move to places that can. A screen held sideways gets a wide stack (12 tiles across, 5 down) and one held
@@ -192,7 +192,7 @@ back. The **Rules** button beside the game button explains the current game in a
 - **Each game has its own save**, so switching between games never loses any of them.
 - **Card backs**: a red barn, a tractor, a sheep, a Friesian cow, a hen and a gingham cloth, or a photo
   ("Choose a photo…" in Settings; it is cropped to the card's shape and kept on the tablet).
-- **Version**: the About page shows the version and the day it was built, e.g. "Version 1.9.0 · 24 Dec 2026",
+- **Version**: the About page shows the version and the day it was built, e.g. "Version 1.9.1 · 24 Dec 2026",
   so you can tell whether a device has picked up the latest update. The version comes from `package.json`:
   bump it when you publish a change.
 - **Shuffling**: a Fisher–Yates shuffle driven by a seeded generator (mulberry32), with a fresh random seed for

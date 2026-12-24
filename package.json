@@ -1,7 +1,7 @@
 {
   "name": "farmhouse-solitaire",
   "private": true,
-  "version": "1.9.0",
+  "version": "1.9.1",
   "description": "Ad-free Klondike and Spider solitaire, built as an installable web app.",
   "type": "module",
   "scripts": {
