@@ -11,10 +11,9 @@ import { playSound } from './sound';
 import { loadJigsawGuide, saveJigsawGuide } from './storage';
 import type { GameView, ViewHost } from './views';
 import { JIGSAW_WORDS } from './words/jigsaw';
+import { DRAG_PX } from './tap';
 import './jigsaw.css';
 
-/** A finger that moves further than this is dragging, not tapping. */
-const SLOP_PX = 9;
 /** A piece under a finger is held this much above it (in pieces), so it can be seen. */
 const LIFT = 0.42;
 const MOST_LIFT_PX = 44;
@@ -479,7 +478,7 @@ export class JigsawView implements GameView<JigsawState> {
     }
     const { x, y } = this.point(e);
     if (!press.dragging) {
-      if (Math.hypot(x - press.startX, y - press.startY) <= SLOP_PX) {
+      if (Math.hypot(x - press.startX, y - press.startY) <= DRAG_PX) {
         return;
       }
       press.dragging = true;
@@ -508,11 +507,21 @@ export class JigsawView implements GameView<JigsawState> {
       this.arrange(false);
       return;
     }
-    if (press.dragging) {
+    if (press.dragging && this.neverLeft(press.piece, e)) {
+      // A shaky tap, not a drag: the piece is picked up all the same.
+      this.arrange(false);
+      this.choose(press.piece);
+    } else if (press.dragging) {
       this.drop(press);
     } else {
       this.tap(press);
     }
+  }
+
+  /** Whether a finger that slid was let go still over the place in the tray where its piece lies. */
+  private neverLeft(piece: number, e: PointerEvent): boolean {
+    const { x, y } = this.point(e);
+    return placeOf(this.state as JigsawState, piece).in === 'tray' && this.pieceAt(x, y) === piece;
   }
 
   private drop(press: Press): void {

@@ -5,6 +5,7 @@ import { HOLES, PEG, SIZE, isHole, jump, jumpsFrom, moves, pegCount, type PegSta
 import { wordsOf } from './i18n';
 import { PEG_WORDS } from './words/peg';
 import type { GameView, ViewHost } from './views';
+import { DRAG_PX } from './tap';
 import './peg.css';
 
 /** The padding round the table (.peg in peg.css). */
@@ -19,8 +20,6 @@ const SPAN = SIZE + 2 * FRAME;
 export const BESIDE_WIDTH = 190;
 /** A hole never needs to be bigger than this. */
 const MAX_CELL = 96;
-/** A finger that moves further than this is dragging, not tapping. */
-const SLOP_PX = 10;
 /** How long a jump takes, in step with peg.css. */
 const JUMP_MS = 250;
 
@@ -258,7 +257,7 @@ export class PegView implements GameView<PegState> {
     const dx = e.clientX - press.x;
     const dy = e.clientY - press.y;
     if (!press.dragging) {
-      if (Math.hypot(dx, dy) <= SLOP_PX) {
+      if (Math.hypot(dx, dy) <= DRAG_PX) {
         return;
       }
       if (state.board[press.hole] !== PEG || jumpsFrom(state, press.hole).length === 0) {

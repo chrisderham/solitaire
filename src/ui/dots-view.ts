@@ -20,6 +20,7 @@ import {
 import { wordsOf } from './i18n';
 import { DOTS_WORDS } from './words/dots';
 import type { GameView, ViewHost } from './views';
+import { stillTap } from './tap';
 import './dots.css';
 
 /** The padding round the table (.dots-view in dots.css). */
@@ -32,8 +33,6 @@ export const BESIDE_WIDTH = 190;
 const MARGIN = 0.5;
 /** A step (post to post) never needs to be bigger than this. */
 const MAX_STEP = 170;
-/** A finger that moves further than this is not tapping. */
-const SLOP_PX = 14;
 const POP_MS = 320;
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -153,6 +152,7 @@ export class DotsView implements GameView<DotsState> {
     this.svg.addEventListener('pointermove', (e) => this.onMove(e));
     this.svg.addEventListener('pointerup', (e) => this.onUp(e));
     this.svg.addEventListener('pointercancel', () => this.cancelPress());
+    this.svg.addEventListener('pointerleave', () => this.cancelPress());
     this.svg.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
@@ -447,7 +447,7 @@ export class DotsView implements GameView<DotsState> {
     if (!press || e.pointerId !== press.pointerId) {
       return;
     }
-    if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > SLOP_PX) {
+    if (!stillTap(press, e, this.rails[press.rail])) {
       this.cancelPress();
     }
   }
@@ -458,10 +458,9 @@ export class DotsView implements GameView<DotsState> {
       return;
     }
     this.cancelPress();
-    if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > SLOP_PX) {
-      return;
+    if (stillTap(press, e, this.rails[press.rail])) {
+      this.tap(press.rail);
     }
-    this.tap(press.rail);
   }
 
   private cancelPress(): void {

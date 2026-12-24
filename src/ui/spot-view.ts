@@ -10,6 +10,7 @@ import { sceneSvg } from './scene-art';
 import { playSound } from './sound';
 import type { GameView, ViewHost } from './views';
 import { SPOT_WORDS } from './words/spot';
+import { stillTap } from './tap';
 import './spot.css';
 
 /** Space kept round everything, between the pictures, and for the row under them. */
@@ -17,8 +18,6 @@ export const SPOT_PAD = 8;
 export const SPOT_GAP = 12;
 export const SPOT_BAR = 54;
 
-/** A finger that moves further than this is not a tap. */
-const SLOP_PX = 14;
 /** How long the cross for a wrong tap, and the glow of a hint, stay. */
 const CROSS_MS = 800;
 const GLOW_MS = 3200;
@@ -201,7 +200,7 @@ export class SpotView implements GameView<SpotState> {
       return;
     }
     this.press = null;
-    if (this.host.busy() || Math.hypot(e.clientX - press.x, e.clientY - press.y) > SLOP_PX) {
+    if (this.host.busy() || !stillTap(press, e)) {
       return;
     }
     const box = this.picEls[press.pic].getBoundingClientRect();

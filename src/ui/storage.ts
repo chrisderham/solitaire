@@ -7,6 +7,7 @@ import type { DrawCount } from '../core/klondike';
 import type { ColumnCount, SuitCount } from '../core/spider';
 import type { BackId } from './backs';
 import { LANGUAGES, guessLanguage, type Language } from './i18n';
+import { dayNumber, readRecent, type RecentGame } from './recent';
 
 const PREFIX = 'farmhouse-solitaire:';
 const SETTINGS_KEY = `${PREFIX}settings`;
@@ -31,14 +32,11 @@ export interface Settings {
   levels: Partial<Record<GameId, string>>;
   language: Language;
   lastGame: GameId;
-  /** The games played lately, the latest first, for the picker's first tab. */
-  recent: readonly GameId[];
+  /** The games played, the latest first, for the picker's first tab. recent.ts says which of them are still listed. */
+  recent: readonly RecentGame[];
   /** The picture for new jigsaws: a different farm scene each time, one of them, or the player's own photo. */
   jigsawPicture: PictureChoice;
 }
-
-/** How many games the picker remembers as played lately. */
-export const RECENT_GAMES = 8;
 
 export function defaultSettings(): Settings {
   return {
@@ -109,21 +107,12 @@ export function loadSettings(): Settings {
       levels: readLevels(data),
       language: pick<Language>(data.language, LANGUAGES, defaults.language),
       lastGame: pick<GameId>(data.lastGame, GAME_IDS, defaults.lastGame),
-      recent: readRecent(data.recent),
+      recent: readRecent(data.recent, dayNumber(new Date())),
       jigsawPicture: pick<PictureChoice>(data.jigsawPicture, PICTURE_CHOICES, defaults.jigsawPicture),
     };
   } catch {
     return defaults;
   }
-}
-
-/** The games played lately, without repeats or games this version doesn't know. */
-function readRecent(value: unknown): GameId[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-  const known = value.filter((id): id is GameId => (GAME_IDS as readonly unknown[]).includes(id));
-  return [...new Set(known)].slice(0, RECENT_GAMES);
 }
 
 /** Levels by game. Saves from before there was more than one game with levels have only `minesLevel`. */

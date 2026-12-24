@@ -14,6 +14,7 @@ import {
 import { wordsOf } from './i18n';
 import { TRACTOR_WORDS } from './words/tractor';
 import type { GameView, ViewHost } from './views';
+import { DRAG_PX } from './tap';
 import './tractor.css';
 
 /** The padding round the table (.tractor-view in tractor.css). */
@@ -28,8 +29,6 @@ const SPAN = SIZE + 2 * FRAME;
 export const BESIDE_WIDTH = 190;
 /** A square never needs to be bigger than this. */
 const MAX_CELL = 96;
-/** A finger that moves further than this is dragging, not tapping. */
-const SLOP_PX = 14;
 /** How long the Hint glow and arrow stay. */
 const HINT_MS = 2000;
 
@@ -176,6 +175,8 @@ const GATE_SVG =
 interface Press {
   pointerId: number;
   piece: number;
+  /** The square the finger went down on. */
+  square: { row: number; col: number };
   x: number;
   y: number;
   /** The piece's own row (up and down) or column (across) when the finger went down. */
@@ -466,6 +467,7 @@ export class TractorView implements GameView<TractorState> {
     this.press = {
       pointerId: e.pointerId,
       piece,
+      square,
       x: e.clientX,
       y: e.clientY,
       start,
@@ -491,7 +493,7 @@ export class TractorView implements GameView<TractorState> {
     const dx = e.clientX - press.x;
     const dy = e.clientY - press.y;
     if (!press.dragging) {
-      if (Math.hypot(dx, dy) <= SLOP_PX) {
+      if (Math.hypot(dx, dy) <= DRAG_PX) {
         return;
       }
       if (press.below === 0 && press.above === 0) {
@@ -534,7 +536,9 @@ export class TractorView implements GameView<TractorState> {
       const piece = state.pieces[press.piece];
       const target = press.start + Math.round(press.offset);
       if (target === press.start) {
+        // It didn't get as far as the next square: a tap that slid.
         car.style.transform = '';
+        this.tap(state, press.square.row, press.square.col);
         return;
       }
       if (piece.across) {
@@ -544,10 +548,7 @@ export class TractorView implements GameView<TractorState> {
       }
       return;
     }
-    const square = this.squareAt(e);
-    if (square) {
-      this.tap(state, square.row, square.col);
-    }
+    this.tap(state, press.square.row, press.square.col);
   }
 
   private cancelPress(): void {

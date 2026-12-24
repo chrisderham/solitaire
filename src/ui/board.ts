@@ -7,6 +7,7 @@ import { cardLabel, currentLanguage, t } from './i18n';
 import { layoutGame, overlap, type Box, type Layout } from './layout';
 import { suitIcon } from './suits';
 import { tileIcon } from './tiles';
+import { DRAG_PX, TAP_PX, stillTap } from './tap';
 
 export interface BoardHost {
   /** True while an animation that must not be interrupted is running. */
@@ -28,8 +29,6 @@ export interface ShowOptions {
   stagger?: number;
 }
 
-/** Finger travel, in CSS pixels, before a touch counts as a drag rather than a tap. */
-const DRAG_THRESHOLD = 14;
 export const MOVE_MS = 260;
 const FLIP_MS = 220;
 
@@ -41,7 +40,10 @@ interface Gesture {
   index: number;
   cardUp: boolean;
   slotRef: PileRef | null;
-  moved: boolean;
+  /** The card or the empty space under the finger. */
+  el: HTMLElement;
+  /** The furthest the finger has been from where it went down, even if it came back. */
+  furthest: number;
   dragging: boolean;
   dragIds: number[];
   origins: { x: number; y: number }[];
@@ -421,6 +423,10 @@ export class Board {
     const target = e.target as Element;
     const cardEl = target.closest('.card') as HTMLElement | null;
     const slotEl = target.closest('.slot') as HTMLElement | null;
+    const el = cardEl ?? slotEl;
+    if (!el) {
+      return; // Empty table: nothing happens.
+    }
     const gesture: Gesture = {
       pointerId: e.pointerId,
       startX: e.clientX,
@@ -429,7 +435,8 @@ export class Board {
       index: -1,
       cardUp: false,
       slotRef: null,
-      moved: false,
+      el,
+      furthest: 0,
       dragging: false,
       dragIds: [],
       origins: [],
@@ -448,8 +455,6 @@ export class Board {
       }
     } else if (slotEl) {
       gesture.slotRef = { kind: slotEl.dataset.kind as PileRef['kind'], index: Number(slotEl.dataset.index) };
-    } else {
-      return; // Empty table: nothing happens.
     }
     this.gesture = gesture;
     try {
@@ -466,11 +471,12 @@ export class Board {
     }
     const dx = e.clientX - g.startX;
     const dy = e.clientY - g.startY;
+    const slide = Math.hypot(dx, dy);
+    g.furthest = Math.max(g.furthest, slide);
     if (!g.dragging) {
-      if (Math.hypot(dx, dy) < DRAG_THRESHOLD) {
+      if (slide < DRAG_PX) {
         return;
       }
-      g.moved = true;
       if (!g.ref || this.host.busy() || !rulesFor(this.state).canPickUp(this.state, g.ref, g.index)) {
         return; // A swipe over something that can't be picked up does nothing.
       }
@@ -510,11 +516,20 @@ export class Board {
       return;
     }
     this.gesture = null;
-    if (g.dragging) {
-      this.finishDrag(g, e.clientX - g.startX, e.clientY - g.startY);
-      return;
+    if (g.dragging && this.state && this.layout) {
+      // On a phone the cards are so narrow that a short slide already reaches the next column.
+      if (g.furthest > Math.min(TAP_PX, this.layout.cardW / 2)) {
+        const moved = this.finishDrag(g, e.clientX - g.startX, e.clientY - g.startY);
+        if (moved || g.furthest > TAP_PX) {
+          return;
+        }
+      } else {
+        this.endDrag(g);
+        this.show(this.state);
+      }
+      // The card is back in its place: this was a tap that slid a little, and took the card along.
     }
-    if (g.moved || this.host.busy()) {
+    if (this.host.busy() || !stillTap({ x: g.startX, y: g.startY }, e, g.el)) {
       return;
     }
     if (g.ref) {
@@ -551,7 +566,8 @@ export class Board {
     }
   }
 
-  private finishDrag(g: Gesture, dx: number, dy: number): void {
+  /** Drops the cards on whatever they mostly cover, or puts them back. Whether they moved. */
+  private finishDrag(g: Gesture, dx: number, dy: number): boolean {
     const layout = this.layout as Layout;
     const from = g.ref as PileRef;
     const lead: Box = { x: g.origins[0].x + dx, y: g.origins[0].y + dy, w: layout.cardW, h: layout.cardH };
@@ -566,6 +582,7 @@ export class Board {
     if (!moved && this.state) {
       this.show(this.state);
     }
+    return moved;
   }
 }
 

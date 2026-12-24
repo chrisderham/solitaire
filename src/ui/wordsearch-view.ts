@@ -282,7 +282,9 @@ export class WordSearchView implements GameView<WordSearchState> {
       this.drawBands();
       return;
     }
-    if (drag.end !== drag.start) {
+    // No word has only two letters: a slide to the next one is a tap that slipped.
+    const line = this.state && lineBetween(this.state.size, drag.start, drag.end);
+    if (line && line.length > 2) {
       // A drag along the letters.
       this.tapped = null;
       this.tryLine(drag.start, drag.end);

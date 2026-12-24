@@ -18,6 +18,7 @@ import {
 import { wordsOf } from './i18n';
 import { BACKGAMMON_WORDS } from './words/backgammon';
 import type { GameView, ViewHost } from './views';
+import { stillTap } from './tap';
 import './backgammon.css';
 
 /** The padding round the table (.bg-view in backgammon.css) and the gap between the board and the status. */
@@ -30,8 +31,6 @@ const BOARD_H = 11.2;
 export const BESIDE_WIDTH = 210;
 /** A unit never needs to be bigger than this. */
 const MAX_U = 80;
-/** A finger that moves further than this is not tapping. */
-const SLOP_PX = 14;
 /** How long a checker takes to settle, in step with backgammon.css. */
 const DROP_MS = 220;
 
@@ -180,6 +179,9 @@ export class BackgammonView implements GameView<BackgammonState> {
     this.boardEl.addEventListener('pointermove', (e) => this.onMove(e));
     this.boardEl.addEventListener('pointerup', (e) => this.onUp(e));
     this.boardEl.addEventListener('pointercancel', () => {
+      this.press = null;
+    });
+    this.boardEl.addEventListener('pointerleave', () => {
       this.press = null;
     });
     this.boardEl.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -545,7 +547,7 @@ export class BackgammonView implements GameView<BackgammonState> {
 
   private onMove(e: PointerEvent): void {
     const press = this.press;
-    if (press && e.pointerId === press.pointerId && Math.hypot(e.clientX - press.x, e.clientY - press.y) > SLOP_PX) {
+    if (press && e.pointerId === press.pointerId && !stillTap(press, e) && this.spotAt(e) !== press.spot) {
       // Dragged, not tapped: let go of it.
       this.press = null;
     }
@@ -560,9 +562,8 @@ export class BackgammonView implements GameView<BackgammonState> {
     if (this.host.busy() || !this.state) {
       return;
     }
-    const spot = this.spotAt(e);
-    if (spot !== null && spot === press.spot) {
-      this.tap(spot);
+    if (press.spot !== null && (stillTap(press, e) || this.spotAt(e) === press.spot)) {
+      this.tap(press.spot);
     }
   }
 

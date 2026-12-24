@@ -7,6 +7,7 @@ import { wordsOf } from './i18n';
 import { tileIcon } from './tiles';
 import type { GameView, ViewHost } from './views';
 import { PAIRS_WORDS } from './words/pairs';
+import { stillTap } from './tap';
 import './pairs.css';
 
 /** Space kept round the cards (.pairs padding in pairs.css). */
@@ -18,8 +19,6 @@ export const MAX_CARD_WIDTH = 150;
 /** The label's room when it sits under the cards (its height plus the gap) or beside them (its width plus the gap). */
 export const PAIRS_LABEL = { below: 44, beside: 150 };
 
-/** A finger that moves further than this is not a tap. */
-const SLOP_PX = 12;
 
 export interface PairsFit {
   /** Card width and height in px. */
@@ -96,6 +95,7 @@ export class PairsView implements GameView<PairsState> {
     this.gridEl.addEventListener('pointermove', (e) => this.onMove(e));
     this.gridEl.addEventListener('pointerup', (e) => this.onUp(e));
     this.gridEl.addEventListener('pointercancel', () => this.cancelPress());
+    this.gridEl.addEventListener('pointerleave', () => this.cancelPress());
     this.gridEl.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
@@ -207,7 +207,7 @@ export class PairsView implements GameView<PairsState> {
 
   private onMove(e: PointerEvent): void {
     const press = this.press;
-    if (press && e.pointerId === press.pointerId && Math.hypot(e.clientX - press.x, e.clientY - press.y) > SLOP_PX) {
+    if (press && e.pointerId === press.pointerId && !stillTap(press, e, this.cardEls[press.card])) {
       this.cancelPress();
     }
   }

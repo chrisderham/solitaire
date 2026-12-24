@@ -23,6 +23,7 @@ import {
 import { wordsOf } from './i18n';
 import { MORRIS_WORDS, type MorrisWords } from './words/morris';
 import type { GameView, ViewHost } from './views';
+import { DRAG_PX, stillTap } from './tap';
 import './morris.css';
 
 /** The padding round the table (.morris-view in morris.css). */
@@ -44,8 +45,6 @@ const CAP_GAP = 2;
 /** The biggest and the sideways size of a counter waiting in a tray. */
 const MAX_T = 44;
 const SIDE_T = 40;
-/** A finger that moves further than this is dragging, not tapping. */
-const SLOP_PX = 14;
 /** How long a slide or a fade takes, in step with morris.css. */
 const SLIDE_MS = 250;
 
@@ -466,7 +465,7 @@ export class MorrisView implements GameView<MorrisState> {
     const dx = e.clientX - press.x;
     const dy = e.clientY - press.y;
     if (!press.dragging) {
-      if (Math.hypot(dx, dy) <= SLOP_PX) {
+      if (Math.hypot(dx, dy) <= DRAG_PX) {
         return;
       }
       if (movesFor(state, press.point).length === 0) {
@@ -505,8 +504,10 @@ export class MorrisView implements GameView<MorrisState> {
         this.doMove(press.point, target);
         this.skipSlide = false;
       } else {
-        // Dropped somewhere it can't go: put it down.
-        this.selected = null;
+        // Let go where it was, it is picked up, as by a tap. Dropped somewhere it can't go, it is put down.
+        if (target !== press.point && !stillTap(press, e)) {
+          this.selected = null;
+        }
         this.draw(state);
       }
       return;

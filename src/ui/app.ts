@@ -20,13 +20,13 @@ import { PHOTO_SIZES, choosePhoto, jigsawPhoto, photoToJigsaw, setPictureChoice 
 import { OWN_GAMES, deadEndText, inLanguage, isAsChosen, isOwnGame, levelLabel, playedOn, type OwnGameId } from './own-games';
 import { isUpright, type GameView } from './views';
 import { LANGUAGES, currentLanguage, setLanguage, t, translatePage, wordsOf, type Language } from './i18n';
+import { adopt, dayNumber, isRecent, played, type RecentGame } from './recent';
 import { rulesText } from './rules';
 import { sceneSvg } from './scene-art';
 import { SHARE_ADDRESS, SHARE_URL, qrSvg } from './share';
 import { playSound, setSoundOn, type SoundName } from './sound';
 import {
   PICTURE_CHOICES,
-  RECENT_GAMES,
   loadGame,
   loadPhoto,
   loadSettings,
@@ -319,6 +319,7 @@ export class App {
     saved.state = next;
     this.draw(next, { instant: true });
     if (save) {
+      this.markPlayed();
       this.save();
     }
     // A game that runs on its own clock (Corn Maze) can be won on one of these steps.
@@ -337,7 +338,6 @@ export class App {
     }
     this.game = id;
     this.settings.lastGame = id;
-    this.settings.recent = [id, ...this.settings.recent.filter((other) => other !== id)].slice(0, RECENT_GAMES);
     saveSettings(this.settings);
     this.select(null);
 
@@ -410,9 +410,22 @@ export class App {
     this.select(null);
     this.draw(next, options);
     playSound(sound);
+    this.markPlayed();
     this.save();
     this.updateUndo();
     void this.settle();
+  }
+
+  /** Notes that the game on the table was played today, for the picker's Recent tab. */
+  private markPlayed(): void {
+    this.remember(played(this.settings.recent, this.game, dayNumber(new Date())));
+  }
+
+  private remember(recent: readonly RecentGame[]): void {
+    if (recent !== this.settings.recent) {
+      this.settings.recent = recent;
+      saveSettings(this.settings);
+    }
   }
 
   /**
@@ -784,9 +797,12 @@ export class App {
     return started;
   }
 
-  /** The games played lately, the latest first, then any others that were started and not finished. */
+  /** The game on the table, then the others played lately, the latest first. */
   private recentGames(started: ReadonlySet<GameId>): GameId[] {
-    return [...new Set([...this.settings.recent, ...started])].slice(0, RECENT_LISTED);
+    const day = dayNumber(new Date());
+    this.remember(adopt(this.settings.recent, started, day));
+    const lately = this.settings.recent.filter((game) => isRecent(game, day)).map((game) => game.id);
+    return [...new Set([this.game, ...lately])].slice(0, RECENT_LISTED);
   }
 
   private firstPickerTab(): PickerTab {

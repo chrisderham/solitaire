@@ -22,6 +22,7 @@ import {
 import { wordsOf } from './i18n';
 import { DOMINOES_WORDS } from './words/dominoes';
 import type { GameView, ViewHost } from './views';
+import { stillTap } from './tap';
 import './dominoes.css';
 
 /** The padding round the table (.dom-view in dominoes.css) and the gap between its sections. */
@@ -41,8 +42,6 @@ const MAX_LINE_TILE = 56;
 const MIN_LINE_TILE = 12;
 /** The line should have room for four rows of tiles this tall when the screen allows. */
 const WANTED_LINE_TILE = 26;
-/** A finger that moves further than this is not tapping. */
-const SLOP_PX = 14;
 /** How long a tile takes to slide into place, in step with dominoes.css. */
 const SLIDE_MS = 220;
 
@@ -286,6 +285,9 @@ export class DominoesView implements GameView<DominoesState> {
     this.el.addEventListener('pointermove', (e) => this.onMove(e));
     this.el.addEventListener('pointerup', (e) => this.onUp(e));
     this.el.addEventListener('pointercancel', () => {
+      this.press = null;
+    });
+    this.el.addEventListener('pointerleave', () => {
       this.press = null;
     });
     this.el.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -648,7 +650,7 @@ export class DominoesView implements GameView<DominoesState> {
 
   private onMove(e: PointerEvent): void {
     const press = this.press;
-    if (press && e.pointerId === press.pointerId && Math.hypot(e.clientX - press.x, e.clientY - press.y) > SLOP_PX) {
+    if (press && e.pointerId === press.pointerId && !stillTap(press, e) && this.spotAt(e) !== press.spot) {
       // Dragged, not tapped: let go of it.
       this.press = null;
     }
@@ -663,9 +665,8 @@ export class DominoesView implements GameView<DominoesState> {
     if (this.host.busy() || !this.state) {
       return;
     }
-    const spot = this.spotAt(e);
-    if (spot !== null && spot === press.spot) {
-      this.tap(spot);
+    if (press.spot !== null && (stillTap(press, e) || this.spotAt(e) === press.spot)) {
+      this.tap(press.spot);
     }
   }
 

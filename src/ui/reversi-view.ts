@@ -18,6 +18,7 @@ import {
 import { wordsOf } from './i18n';
 import { REVERSI_WORDS } from './words/reversi';
 import type { GameView, ViewHost } from './views';
+import { stillTap } from './tap';
 import './reversi.css';
 
 /** The padding round the table (.reversi-view in reversi.css). */
@@ -32,8 +33,6 @@ const SPAN = SIZE + 2 * FRAME;
 export const BESIDE_WIDTH = 200;
 /** A square never needs to be bigger than this. */
 const MAX_CELL = 96;
-/** A finger that moves further than this is not tapping. */
-const SLOP_PX = 14;
 /** How long a disc takes to turn over, in step with reversi.css, and the pause between neighbours. */
 const FLIP_MS = 250;
 const STAGGER_MS = 45;
@@ -332,7 +331,7 @@ export class ReversiView implements GameView<ReversiState> {
     if (!press || e.pointerId !== press.pointerId) {
       return;
     }
-    if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > SLOP_PX) {
+    if (!stillTap(press, e) && this.squareAt(e) !== press.square) {
       // Dragged, not tapped: let go of it.
       this.press = null;
     }
@@ -344,7 +343,7 @@ export class ReversiView implements GameView<ReversiState> {
       return;
     }
     this.press = null;
-    if (!this.state || this.host.busy() || this.squareAt(e) !== press.square) {
+    if (!this.state || this.host.busy() || (!stillTap(press, e) && this.squareAt(e) !== press.square)) {
       return;
     }
     this.tap(press.square);

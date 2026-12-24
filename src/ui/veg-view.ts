@@ -12,6 +12,7 @@ import { playSound } from './sound';
 import { VEG_ART } from './veg-art';
 import { isUpright, type GameView, type ViewHost } from './views';
 import { VEG_WORDS } from './words/veg';
+import { TAP_PX } from './tap';
 import './veg.css';
 
 /** Space kept round everything (.veg padding in veg.css). */
@@ -393,7 +394,9 @@ export class VegView implements GameView<VegState> {
     }
     const dx = e.clientX - press.x;
     const dy = e.clientY - press.y;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < SLIDE * this.cell) {
+    // On a phone the squares are small, so a slide has to cover more of one before it is not a tap.
+    const reach = Math.max(SLIDE * this.cell, Math.min(TAP_PX, 0.65 * this.cell));
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < reach) {
       return;
     }
     press.used = true;

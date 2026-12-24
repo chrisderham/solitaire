@@ -5,13 +5,12 @@ import { COVERED, DUG, FLAGGED, MOLE, isLost, isWon, molesLeft, tapSquare, toggl
 import { t } from './i18n';
 import { MINES_BAR, fitMines } from './layout';
 import type { GameView, ViewHost } from './views';
+import { stillTap } from './tap';
 
 /** The gap between the field and the bar under it (.mines gap in styles.css). */
 const BAR_GAP = 10;
 /** Press and hold a square this long to flag it. */
 const HOLD_MS = 420;
-/** A finger that moves further than this is not a tap. */
-const SLOP_PX = 12;
 
 interface Press {
   pointerId: number;
@@ -67,6 +66,7 @@ export class MinesView implements GameView<MinesState> {
     this.fieldEl.addEventListener('pointermove', (e) => this.onMove(e));
     this.fieldEl.addEventListener('pointerup', (e) => this.onUp(e));
     this.fieldEl.addEventListener('pointercancel', () => this.cancelPress());
+    this.fieldEl.addEventListener('pointerleave', () => this.cancelPress());
     this.fieldEl.addEventListener('contextmenu', (e) => this.onContextMenu(e));
     for (const button of this.modeButtons) {
       button.addEventListener('click', () => {
@@ -231,7 +231,7 @@ export class MinesView implements GameView<MinesState> {
 
   private onMove(e: PointerEvent): void {
     const press = this.press;
-    if (press && e.pointerId === press.pointerId && Math.hypot(e.clientX - press.x, e.clientY - press.y) > SLOP_PX) {
+    if (press && e.pointerId === press.pointerId && !stillTap(press, e, this.squares[press.cell])) {
       this.cancelPress();
     }
   }

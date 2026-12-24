@@ -21,11 +21,13 @@ and a Klondike game using a photo as the card back.
 ## What's in it
 
 The **game button** at the top left opens the game picker: a whole page with the games in tabs. **Recent** comes first,
-with the games played lately and any others started and not finished; then Cards, Tiles, Puzzles and Board. Each game has
-its own picture and an "In progress" mark while it is started and not finished. (Until two games have been played, the
-picker opens on the current game's own tab.) Tapping one shows its details on the right: a big **Play** (or **Continue**) button, its levels, and its
-rules. On a phone the list and the details take turns, with an **All games** button (and the Back button) to go
-back. The **Rules** button beside the game button explains the current game in a few short lines
+with the games played lately: one tried on a single day drops off after a week, one played on more days a month after the
+last time (`src/ui/recent.ts`). An unfinished game can drop off too; it is still marked on its own tab. Then come Cards,
+Tiles, Puzzles and Board. Each game has its own picture and an "In progress" mark while it is started and not finished.
+(Until two games have been played, the picker opens on the current game's own tab.) Tapping one shows its details on the
+right: a big **Play** (or **Continue**) button, its levels, and its rules. On a phone the list and the details take
+turns, with an **All games** button (and the Back button) to go back.
+The **Rules** button beside the game button explains the current game in a few short lines
 (`src/ui/rules.ts`).
 
 - **Klondike**: turn 1 (default) or turn 3, unlimited passes through the deck, any card back down from
@@ -122,8 +124,8 @@ back. The **Rules** button beside the game button explains the current game in a
   keeps the best score for each level and has no Undo.
 - **Jigsaw**: a picture cut into 12, 24 or 48 pieces: one of six farm scenes (a different one each time, or one she
   picks) or **her own photo**, which is cropped to 4:3 (or 3:4 if it is tall), kept on the tablet and never sent anywhere.
-  Every piece is in sight in a tray beside or under the board, the right way up. Drag a piece, or tap it and then tap where
-  it goes. Near its own place it clicks in and stays; anywhere else it just lies there. **Show picture** shows the finished
+  Every piece is in sight in a tray beside or under the board, the right way up. Tap a piece and then tap where
+  it goes, or drag it there; a shaky tap that slides a little still picks the piece up. Near its own place it clicks in and stays; anywhere else it just lies there. **Show picture** shows the finished
   picture faintly on the board; **Choose picture** opens Settings. The knobs are cut from the deal's seed
   (`src/ui/jigsaw-cut.ts`), so no two jigsaws have the same pieces. The finished picture stays in view for a moment before
   the win screen.
@@ -184,15 +186,20 @@ back. The **Rules** button beside the game button explains the current game in a
   the link. The code is kept ready-made in `src/ui/share.ts`, so it works offline and doesn't rely on TinyURL.
 - **Phones**: on a phone held sideways, the stock and foundations move to strips at the sides so the cards are
   bigger.
+- **Shaky fingers**: every game can be played by tapping alone, and a tap may slide. It counts if the finger slid no
+  further than about 5 mm (28 px), or is still over the thing it pressed; sliding right off changes your mind. Buttons too,
+  though a browser gives them no click for such a tap. The rule is in `src/ui/tap.ts`; where a slide also means something
+  (Veg Patch, Nonograms, Four in a Row), small squares on a phone allow a little less.
 - **Harmless presses**: tapping a card moves it to the best place, and a short shake means it has nowhere to go.
-  Drags need 14 px of movement, so a tap is never mistaken for one. Taps on the empty table do nothing.
+  A card follows the finger after 14 px, but a short drag that lands nowhere is still a tap. Taps on the empty table do
+  nothing.
   A double tap can't move two cards. Undo (the big yellow button) is unlimited. Every move is saved at once, so
   Home, Back or a flat battery loses nothing. The Back button closes a sheet rather than leaving the app.
   **New game** is the only way to lose a game, and it asks first: tapping outside the question means "keep playing".
 - **Each game has its own save**, so switching between games never loses any of them.
 - **Card backs**: a red barn, a tractor, a sheep, a Friesian cow, a hen and a gingham cloth, or a photo
   ("Choose a photo…" in Settings; it is cropped to the card's shape and kept on the tablet).
-- **Version**: the About page shows the version and the day it was built, e.g. "Version 1.9.1 · 24 Dec 2026",
+- **Version**: the About page shows the version and the day it was built, e.g. "Version 1.9.2 · 24 Dec 2026",
   so you can tell whether a device has picked up the latest update. The version comes from `package.json`:
   bump it when you publish a change.
 - **Shuffling**: a Fisher–Yates shuffle driven by a seeded generator (mulberry32), with a fresh random seed for
@@ -275,7 +282,7 @@ All of these are one-line constants:
 
 - **Card size against column length:** `KLONDIKE_DEPTH` / `SPIDER_DEPTH` in `src/ui/layout.ts`. Smaller means
   bigger cards, but long columns squeeze sooner. Fan spacing is in `fanOffsets` in the same file.
-- **Touch feel:** `DRAG_THRESHOLD` (14 px) in `src/ui/board.ts`. The double-tap guard (320 ms), the
+- **Touch feel:** `DRAG_PX` (14) and `TAP_PX` (28) in `src/ui/tap.ts`. The double-tap guard (320 ms), the
   new-game sheet guard (450 ms) and the win-screen guard (1.5 s) are at the top of `src/ui/app.ts`.
 - **Speed:** move animation `MOVE_MS` (260 ms) in `board.ts`; auto-finish step (110 ms) and Spider run removal
   (450 ms) in `app.ts`.

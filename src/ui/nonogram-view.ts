@@ -20,6 +20,7 @@ import {
 import { wordsOf } from './i18n';
 import { NONOGRAM_WORDS } from './words/nonogram';
 import type { GameView, ViewHost } from './views';
+import { TAP_PX, slid } from './tap';
 import './nonogram.css';
 
 /** The gap between the puzzle and the bar under it (.nonogram gap in nonogram.css). */
@@ -97,6 +98,9 @@ export function fitNonogram(
 
 interface Stroke {
   pointerId: number;
+  /** Where the finger went down. */
+  x: number;
+  y: number;
   start: number;
   /** The square under the finger now. */
   current: number;
@@ -395,7 +399,7 @@ export class NonogramView implements GameView<NonogramState> {
     if (state.marks[start] === this.mode) {
       mark = EMPTY;
     }
-    this.stroke = { pointerId: e.pointerId, start, current: start, dir: null, mark };
+    this.stroke = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, start, current: start, dir: null, mark };
     try {
       this.cellsEl.setPointerCapture(e.pointerId);
     } catch {
@@ -422,6 +426,11 @@ export class NonogramView implements GameView<NonogramState> {
       return;
     }
     const n = sizeOf(state);
+    // A tap that slides over the edge marks only its own square: it takes most of a square to start a line.
+    const side = this.cellsEl.getBoundingClientRect().width / n;
+    if (!stroke.dir && slid(stroke, e) <= Math.min(TAP_PX, side * 0.8)) {
+      return;
+    }
     if (!stroke.dir && current !== stroke.start) {
       const dRow = Math.abs(Math.floor(current / n) - Math.floor(stroke.start / n));
       const dCol = Math.abs((current % n) - (stroke.start % n));

@@ -6,6 +6,7 @@ import { wordsOf } from './i18n';
 import { PATHS_WORDS } from './words/paths';
 import { tileIcon } from './tiles';
 import type { GameView, ViewHost } from './views';
+import { stillTap } from './tap';
 import './paths.css';
 
 /** Room kept round the board inside the table. */
@@ -15,8 +16,6 @@ const MIN_RATIO = 0.72;
 const MAX_RATIO = 0.95;
 /** The joining line stays on screen this long. */
 const LINE_MS = 350;
-/** A finger that moves further than this is not a tap. */
-const SLOP_PX = 12;
 
 export interface PathsFit {
   /** Width and height of one square, margin squares included. */
@@ -89,6 +88,7 @@ export class PathsView implements GameView<PathsState> {
     this.boardEl.addEventListener('pointermove', (e) => this.onMove(e));
     this.boardEl.addEventListener('pointerup', (e) => this.onUp(e));
     this.boardEl.addEventListener('pointercancel', () => this.cancelPress());
+    this.boardEl.addEventListener('pointerleave', () => this.cancelPress());
     this.boardEl.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
@@ -222,7 +222,7 @@ export class PathsView implements GameView<PathsState> {
 
   private onMove(e: PointerEvent): void {
     const press = this.press;
-    if (press && e.pointerId === press.pointerId && Math.hypot(e.clientX - press.x, e.clientY - press.y) > SLOP_PX) {
+    if (press && e.pointerId === press.pointerId && !stillTap(press, e, this.tiles[press.cell])) {
       this.cancelPress();
     }
   }

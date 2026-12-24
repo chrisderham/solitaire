@@ -20,6 +20,7 @@ import {
 import { wordsOf } from './i18n';
 import { FOUR_ROW_WORDS } from './words/fourrow';
 import type { GameView, ViewHost } from './views';
+import { TAP_PX, slid } from './tap';
 import './fourrow.css';
 
 /** The padding round the table (.fourrow-view in fourrow.css). */
@@ -37,8 +38,6 @@ const SPAN_H = ROWS + 2 * FRAME + ARROWS;
 export const BESIDE_WIDTH = 190;
 /** A space never needs to be bigger than this. */
 const MAX_CELL = 110;
-/** A finger that moves further than this is dragging, not tapping. */
-const SLOP_PX = 14;
 /** How long a counter takes to drop, in step with fourrow.css. */
 const DROP_MS = 320;
 
@@ -64,6 +63,8 @@ interface Press {
   pointerId: number;
   x: number;
   y: number;
+  /** The column the finger went down on. */
+  col: number;
   dragging: boolean;
 }
 
@@ -337,7 +338,7 @@ export class FourRowView implements GameView<FourRowState> {
     if (col < 0) {
       return;
     }
-    this.press = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, dragging: false };
+    this.press = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, col, dragging: false };
     this.hot = col;
     this.drawHot();
     try {
@@ -363,9 +364,12 @@ export class FourRowView implements GameView<FourRowState> {
     if (e.pointerId !== press.pointerId) {
       return;
     }
-    if (!press.dragging && Math.hypot(e.clientX - press.x, e.clientY - press.y) > SLOP_PX) {
-      press.dragging = true;
+    // A tap near a column's edge may slide into the next one: it stays with the first until it is clearly a drag.
+    const reach = Math.min(TAP_PX, this.gridEl.getBoundingClientRect().width / COLUMNS / 2);
+    if (!press.dragging && slid(press, e) <= reach) {
+      return;
     }
+    press.dragging = true;
     const col = this.columnAt(e);
     if (col !== this.hot) {
       this.hot = col;
@@ -379,7 +383,10 @@ export class FourRowView implements GameView<FourRowState> {
       return;
     }
     this.press = null;
-    const col = this.columnAt(e);
+    let col = press.col;
+    if (press.dragging) {
+      col = this.columnAt(e);
+    }
     this.hot = -1;
     this.drawHot();
     if (this.host.busy() || !this.state || col < 0) {
