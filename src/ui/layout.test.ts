@@ -260,9 +260,9 @@ describe('layoutGame keeps every card on the table', () => {
     expect(layout.cardW).toBeGreaterThanOrEqual(68);
   });
 
-  it('puts the Klondike and Spider stock to the right of everything else on every screen', () => {
+  it('puts the stock to the right of every other pile, in every game that has one, on every screen', () => {
     for (const screen of SCREENS) {
-      for (const state of [newKlondike(1), newSpider(1), newSpider(1, 4, 10)]) {
+      for (const state of [newKlondike(1), newSpider(1), newSpider(1, 4, 10), newGolf(1), newPyramid(1), newTriPeaks(1)]) {
         const layout = layoutGame(state, screen.w, screen.h);
         const stock = layout.piles.find((p) => p.ref.kind === 'stock')!.slot!;
         for (const area of layout.piles) {

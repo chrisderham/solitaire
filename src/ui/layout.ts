@@ -374,12 +374,15 @@ function layoutFreeCell(state: FreeCellState, width: number, height: number): La
 }
 
 function layoutGolf(state: GolfState, width: number, height: number): Layout {
-  const f = columnFrame(width, height, 7, GOLF_DEPTH, 2, 0);
-  const stock = f.left[0];
+  const f = columnFrame(width, height, 7, GOLF_DEPTH, 0, 2);
+  // On the right, and on top in a side strip, as in Klondike.
+  let [waste, stock] = f.right;
+  if (f.side) {
+    [stock, waste] = f.right;
+  }
   const layout = emptyLayout(f.cw, f.ch, stock);
   placeStock(layout, state.stock, stock);
   layout.piles.push({ ref: { kind: 'stock', index: 0 }, slot: stock, drop: null, label: '' });
-  const waste = f.left[1];
   const wasteRef: PileRef = { kind: 'waste', index: 0 };
   placeStack(layout, state.waste, wasteRef, waste.x, waste.y, 1);
   layout.piles.push({ ref: wasteRef, slot: waste, drop: grow(waste, f.gap), label: '' });
@@ -508,9 +511,9 @@ function layoutPyramid(state: PyramidState, width: number, height: number): Layo
   const innerH = height - 2 * pad;
   const pyramidUnitsW = PYRAMID_ROWS + (PYRAMID_ROWS - 1) * NEIGHBOUR_GAP;
   const pyramidUnitsH = (PYRAMID_ROWS - 1) * ROW_STEP + 1;
-  // Beside: stock and waste in a strip on the left, the done pile on the right.
+  // Beside: the done pile on the left, stock and waste in a strip on the right (as in Klondike).
   const besideCw = fitCard(innerW, innerH, pyramidUnitsW + 2 * (1 + 0.4), pyramidUnitsH);
-  // Below: stock, waste and done in a row under the pyramid.
+  // Below: done, waste and stock in a row under the pyramid.
   const belowCw = fitCard(innerW, innerH, pyramidUnitsW, pyramidUnitsH + 0.3 + 1);
   const beside = besideCw >= belowCw;
   const cw = Math.max(30, Math.floor(Math.max(besideCw, belowCw)));
@@ -529,17 +532,18 @@ function layoutPyramid(state: PyramidState, width: number, height: number): Layo
     const total = cw + sep + pyramidW + sep + cw;
     const x0 = Math.round((width - total) / 2);
     left = x0 + cw + sep;
-    stockBox = cardBox(x0, pad, cw, ch);
-    wasteBox = cardBox(x0, pad + ch + Math.round(ch * STRIP_ROW_GAP), cw, ch);
-    doneBox = cardBox(x0 + total - cw, pad, cw, ch);
+    const stripX = x0 + total - cw;
+    stockBox = cardBox(stripX, pad, cw, ch);
+    wasteBox = cardBox(stripX, pad + ch + Math.round(ch * STRIP_ROW_GAP), cw, ch);
+    doneBox = cardBox(x0, pad, cw, ch);
   } else {
     left = Math.round((width - pyramidW) / 2);
     const gap = Math.round(cw * 0.3);
     const x0 = Math.round((width - (3 * cw + 2 * gap)) / 2);
     const y = pad + pyramidH + Math.round(ch * 0.3);
-    stockBox = cardBox(x0, y, cw, ch);
+    doneBox = cardBox(x0, y, cw, ch);
     wasteBox = cardBox(x0 + cw + gap, y, cw, ch);
-    doneBox = cardBox(x0 + 2 * (cw + gap), y, cw, ch);
+    stockBox = cardBox(x0 + 2 * (cw + gap), y, cw, ch);
   }
   const layout = emptyLayout(cw, ch, stockBox);
 
@@ -586,7 +590,7 @@ function layoutTriPeaks(state: TriPeaksState, width: number, height: number): La
   const innerH = height - 2 * pad;
   const peaksUnitsW = 10 + 9 * NEIGHBOUR_GAP;
   const peaksUnitsH = 3 * ROW_STEP + 1;
-  // Below: stock and waste side by side under the peaks. Beside: stacked in a strip on the left.
+  // Below: waste and stock side by side under the peaks. Beside: stacked in a strip on the right.
   const belowCw = fitCard(innerW, innerH, peaksUnitsW, peaksUnitsH + 0.3 + 1);
   const besideCw = fitCard(innerW, innerH, peaksUnitsW + 1 + 0.4, peaksUnitsH);
   const beside = besideCw > belowCw * SWITCH_GAIN;
@@ -605,17 +609,17 @@ function layoutTriPeaks(state: TriPeaksState, width: number, height: number): La
   let wasteBox: Box;
   if (beside) {
     const sep = Math.round(cw * 0.4);
-    const x0 = Math.round((width - (cw + sep + peaksW)) / 2);
-    left = x0 + cw + sep;
-    stockBox = cardBox(x0, pad, cw, ch);
-    wasteBox = cardBox(x0, pad + ch + Math.round(ch * STRIP_ROW_GAP), cw, ch);
+    left = Math.round((width - (peaksW + sep + cw)) / 2);
+    const stripX = left + peaksW + sep;
+    stockBox = cardBox(stripX, pad, cw, ch);
+    wasteBox = cardBox(stripX, pad + ch + Math.round(ch * STRIP_ROW_GAP), cw, ch);
   } else {
     left = Math.round((width - peaksW) / 2);
     const y = pad + 3 * rowDy + ch + Math.round(ch * 0.3);
     const middle = Math.round(width / 2);
     const gap = Math.round(cw * 0.15);
-    stockBox = cardBox(middle - gap - cw, y, cw, ch);
-    wasteBox = cardBox(middle + gap, y, cw, ch);
+    wasteBox = cardBox(middle - gap - cw, y, cw, ch);
+    stockBox = cardBox(middle + gap, y, cw, ch);
   }
   const layout = emptyLayout(cw, ch, stockBox);
 
