@@ -21,6 +21,8 @@ import { LEVELS as PATHS_LEVELS, newPaths, turned as turnedPaths, type PathsLeve
 import { LEVELS as PEG_LEVELS, newPeg, type PegLevel, type PegState } from '../core/peg';
 import { LEVELS as REVERSI_LEVELS, newReversi, type ReversiLevel, type ReversiState } from '../core/reversi';
 import { LEVELS as CORN_LEVELS, isWon as cornWon, newCorn, type CornLevel, type CornState } from '../core/corn';
+import { LEVELS as JIGSAW_LEVELS, newJigsaw, type JigsawLevel, type JigsawState } from '../core/jigsaw';
+import { LEVELS as SPOT_LEVELS, newSpot, type SpotLevel, type SpotState } from '../core/spot';
 import { LEVELS as SHEEPDOG_LEVELS, newSheepdog, type SheepdogLevel, type SheepdogState } from '../core/sheepdog';
 import { LEVELS as SUDOKU_LEVELS, newSudoku, type SudokuLevel, type SudokuState } from '../core/sudoku';
 import { LEVELS as TRACTOR_LEVELS, newTractor, type TractorLevel, type TractorState } from '../core/tractor';
@@ -33,6 +35,8 @@ import { DominoesView } from './dominoes-view';
 import { DotsView } from './dots-view';
 import { FourRowView } from './fourrow-view';
 import { WORD_BOOKS, currentLanguage, t, wordsOf, type BookGame, type Language } from './i18n';
+import { asChosen, dealPicture, dealScene } from './jigsaw-picture';
+import { JigsawView } from './jigsaw-view';
 import { MinesView } from './mines-view';
 import { NoughtsView } from './noughts-view';
 import { MorrisView } from './morris-view';
@@ -43,6 +47,7 @@ import { PegView } from './peg-view';
 import { ReversiView } from './reversi-view';
 import { SheepdogView } from './sheepdog-view';
 import { CornView } from './corn-view';
+import { SpotView } from './spot-view';
 import { SudokuView } from './sudoku-view';
 import { TractorView } from './tractor-view';
 import { VegView } from './veg-view';
@@ -61,6 +66,8 @@ export interface OwnGame<S extends GameState> {
   started?(state: S): boolean;
   /** Word Search is dealt in one language, so it says whether that is still the one in use. */
   inLanguage?(state: S): boolean;
+  /** The Jigsaw is cut from one picture, so it says whether that is still the one chosen. */
+  asChosen?(state: S): boolean;
   view(table: HTMLElement, host: ViewHost): GameView<S>;
 }
 
@@ -192,6 +199,22 @@ const dominoes: OwnGame<DominoesState> = {
   view: (table, host) => new DominoesView(table, host),
 };
 
+const jigsaw: OwnGame<JigsawState> = {
+  levels: JIGSAW_LEVELS,
+  fresh: (seed, level) => {
+    const { picture, tall } = dealPicture(seed);
+    return newJigsaw(seed, pick<JigsawLevel>(JIGSAW_LEVELS, level), picture, tall);
+  },
+  asChosen,
+  view: (table, host) => new JigsawView(table, host),
+};
+
+const spot: OwnGame<SpotState> = {
+  levels: SPOT_LEVELS,
+  fresh: (seed, level) => newSpot(seed, pick<SpotLevel>(SPOT_LEVELS, level), dealScene('spot', seed)),
+  view: (table, host) => new SpotView(table, host),
+};
+
 export const OWN_GAMES = {
   mines,
   paths,
@@ -205,6 +228,8 @@ export const OWN_GAMES = {
   bales,
   sheepdog,
   corn,
+  jigsaw,
+  spot,
   fourrow,
   reversi,
   dots,
@@ -235,6 +260,15 @@ export function inLanguage(state: GameState): boolean {
   }
   const own = OWN_GAMES[state.game] as { inLanguage?(state: GameState): boolean };
   return own.inLanguage?.(state) ?? true;
+}
+
+/** False when something chosen in Settings has changed since a game was dealt (only the Jigsaw's picture so far). */
+export function isAsChosen(state: GameState): boolean {
+  if (!isOwnGame(state.game)) {
+    return true;
+  }
+  const own = OWN_GAMES[state.game] as { asChosen?(state: GameState): boolean };
+  return own.asChosen?.(state) ?? true;
 }
 
 /** A level's name in the current language. */

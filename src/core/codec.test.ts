@@ -38,6 +38,8 @@ import {
   settle as settleBackgammon,
 } from './backgammon';
 import { carryOn as carryOnCorn, newCorn, step as stepCorn } from './corn';
+import { lay as layPiece, newJigsaw } from './jigsaw';
+import { find as findDifference, newSpot } from './spot';
 import { newVeg, possibleMove, settle as settleVeg, swap as swapVeg } from './veg';
 
 /** A mid-game Klondike: a few draws and every tap that happens to be legal. */
@@ -797,5 +799,21 @@ describe('Tractor Jam, Sheepdog and the board games saves', () => {
     const saved = JSON.parse(JSON.stringify(encodeState(newFourRow(37, 'easy')))) as Record<string, unknown>;
     saved.g = 'v';
     expect(() => decodeState(saved)).toThrow();
+  });
+});
+
+describe('Jigsaw and Spot the Difference saves', () => {
+  it('round-trips a jigsaw under way', () => {
+    const state = layPiece(layPiece(newJigsaw(12, 'hard', 'photo', true), 0, 0, 0)!, 5, 2.5, 3)!;
+    const saved = JSON.parse(JSON.stringify(encodeState(state))) as Record<string, unknown>;
+    expect(saved.g).toBe('ji');
+    expect(decodeState(saved)).toEqual(state);
+  });
+
+  it('round-trips a spot the difference under way', () => {
+    const state = findDifference(newSpot(12, 'medium', 'snow'), 3)!;
+    const saved = JSON.parse(JSON.stringify(encodeState(state))) as Record<string, unknown>;
+    expect(saved.g).toBe('sp');
+    expect(decodeState(saved)).toEqual(state);
   });
 });

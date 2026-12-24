@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#1d5c37" />
-    <meta name="description" content="Card patience games (Klondike, Spider, FreeCell, Yukon, Pyramid, TriPeaks, Golf, Maze), tile games (Mahjong patience, Tile Paths, Pairs, Veg Patch), puzzles (Sudoku, Nonograms, Word Search, Mole Hunt, Peg Solitaire, Tractor Jam, Hay Bales, Sheepdog, Corn Maze) and board games against the computer (Four in a Row, Reversi, Dots and Boxes, Nine Men's Morris, Backgammon, Noughts and Crosses, Dominoes). No adverts, no pop-ups." />
+    <meta name="description" content="Card patience games (Klondike, Spider, FreeCell, Yukon, Pyramid, TriPeaks, Golf, Maze), tile games (Mahjong patience, Tile Paths, Pairs, Veg Patch), puzzles (Sudoku, Nonograms, Word Search, Mole Hunt, Peg Solitaire, Tractor Jam, Hay Bales, Sheepdog, Corn Maze, Jigsaw, Spot the Difference) and board games against the computer (Four in a Row, Reversi, Dots and Boxes, Nine Men's Morris, Backgammon, Noughts and Crosses, Dominoes). No adverts, no pop-ups." />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Farm Games" />
@@ -55,8 +55,9 @@
       </div>
     </div>
 
-    <!-- The game picker: a whole page, the games listed on the left and the chosen one's details
-         on the right. On a phone the list and the details take turns. Filled in by app.ts. -->
+    <!-- The game picker: a whole page, the games on the left in tabs (the ones played lately first, then each
+         kind) and the chosen one's details on the right. On a phone the list and the details take turns.
+         Filled in by app.ts. -->
     <div id="games-sheet" class="games-page" role="dialog" aria-modal="true" aria-labelledby="games-title" hidden>
       <header class="games-bar">
         <button type="button" class="games-back" data-action="list">
@@ -78,7 +79,10 @@
         </button>
       </header>
       <div class="games-body">
-        <nav class="game-list" id="game-list" aria-labelledby="games-title"></nav>
+        <div class="games-side">
+          <div class="games-tabs" id="games-tabs" role="tablist" aria-labelledby="games-title"></div>
+          <div class="game-list" id="game-list" role="tabpanel"></div>
+        </div>
         <section class="game-details" id="game-details" aria-live="polite"></section>
       </div>
     </div>
@@ -156,6 +160,16 @@
               <div class="choice" data-setting="level" id="level-choices"></div>
               <p class="note" data-i18n="nextGameNote">Starts with your next new game.</p>
             </section>
+            <!-- The Jigsaw's picture: a farm scene or the player's own photo, filled in by app.ts. -->
+            <section data-for="jigsaw">
+              <h4 id="jigsaw-pictures-title">Picture</h4>
+              <div class="pictures" id="jigsaw-pictures"></div>
+              <input type="file" accept="image/*" id="jigsaw-photo-input" hidden />
+              <button type="button" class="photo-btn" id="jigsaw-photo-btn" data-action="jigsaw-photo">Choose a photo…</button>
+              <p class="note" id="jigsaw-photo-note" hidden></p>
+              <p class="note" id="jigsaw-photo-stays"></p>
+              <p class="note" data-i18n="nextGameNote">Starts with your next new game.</p>
+            </section>
             <section data-for="klondike yukon">
               <h4 data-i18n="emptyColumns">Empty columns</h4>
               <div class="choice" data-setting="anyCardToEmpty">
@@ -188,7 +202,7 @@
               <h4 data-i18n="backTitle">Back of the cards</h4>
               <div class="backs" id="back-choices"></div>
               <input type="file" accept="image/*" id="photo-input" hidden />
-              <button type="button" class="photo-btn" data-action="photo">Choose a photo…</button>
+              <button type="button" class="photo-btn" id="photo-btn" data-action="photo">Choose a photo…</button>
               <p class="note" id="photo-note" hidden></p>
             </section>
           </div>

@@ -23,6 +23,8 @@ import { decodePeg, encodePeg } from './peg';
 import type { PyramidState } from './pyramid';
 import { decodeReversi, encodeReversi } from './reversi';
 import { decodeCorn, encodeCorn } from './corn';
+import { decodeJigsaw, encodeJigsaw } from './jigsaw';
+import { decodeSpot, encodeSpot } from './spot';
 import { decodeSheepdog, encodeSheepdog } from './sheepdog';
 import { decodeSudoku, encodeSudoku } from './sudoku';
 import { spiderCard, CARDS_IN_SPIDER, type ColumnCount, type SpiderState, type SuitCount } from './spider';
@@ -132,7 +134,7 @@ interface EncodedMines {
  * Dominoes 'do'.
  */
 interface EncodedOwn {
-  g: 'h' | 'r' | 'u' | 'g' | 'e' | 'w' | 'b' | 'j' | 'd' | 'c' | 'v' | 'x' | 'l' | 'q' | 'i' | 'a' | 'nc' | 'do';
+  g: 'h' | 'r' | 'u' | 'g' | 'e' | 'w' | 'b' | 'j' | 'd' | 'c' | 'v' | 'x' | 'l' | 'q' | 'i' | 'a' | 'nc' | 'do' | 'ji' | 'sp';
   seed: number;
   [key: string]: unknown;
 }
@@ -323,6 +325,10 @@ export function encodeState(state: GameState): EncodedState {
       return { ...encodeDominoes(state), g: 'do', seed: state.seed };
     case 'corn':
       return { ...encodeCorn(state), g: 'a', seed: state.seed };
+    case 'jigsaw':
+      return { ...encodeJigsaw(state), g: 'ji', seed: state.seed };
+    case 'spot':
+      return { ...encodeSpot(state), g: 'sp', seed: state.seed };
   }
 }
 
@@ -587,6 +593,12 @@ export function decodeState(data: unknown): GameState {
   }
   if (raw.g === 'a') {
     return decodeCorn(raw, seed);
+  }
+  if (raw.g === 'ji') {
+    return decodeJigsaw(raw, seed);
+  }
+  if (raw.g === 'sp') {
+    return decodeSpot(raw, seed);
   }
 
   throw new Error('Saved game is of an unknown kind');

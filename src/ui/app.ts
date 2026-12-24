@@ -3,7 +3,7 @@
 
 import { randomSeed, type PileRef, type PlayOptions } from '../core/cards';
 import { newFreeCell } from '../core/freecell';
-import { GAME_GROUPS, GAME_IDS, rulesFor, type GameGroup, type GameId, type GameState, type Rules } from '../core/game';
+import { GAME_GROUPS, GAME_IDS, groupOf, rulesFor, type GameGroup, type GameId, type GameState, type Rules } from '../core/game';
 import { newGolf } from '../core/golf';
 import { newKlondike } from '../core/klondike';
 import { newMahjong } from '../core/mahjong';
@@ -14,16 +14,32 @@ import { newTriPeaks } from '../core/tripeaks';
 import { newYukon } from '../core/yukon';
 import { BACK_DESIGNS, backUrl, photoToBack, svgUrl, type BackId } from './backs';
 import { Board, MOVE_MS, type ShowOptions } from './board';
-import { gameIcon } from './game-icons';
+import { gameIcon, pickerTabIcon, type PickerTab } from './game-icons';
 import { bestMahjongShape } from './layout';
-import { OWN_GAMES, deadEndText, inLanguage, isOwnGame, levelLabel, playedOn, type OwnGameId } from './own-games';
+import { PHOTO_SIZES, choosePhoto, jigsawPhoto, photoToJigsaw, setPictureChoice } from './jigsaw-picture';
+import { OWN_GAMES, deadEndText, inLanguage, isAsChosen, isOwnGame, levelLabel, playedOn, type OwnGameId } from './own-games';
 import { isUpright, type GameView } from './views';
-import { LANGUAGES, currentLanguage, setLanguage, t, translatePage, type Language } from './i18n';
+import { LANGUAGES, currentLanguage, setLanguage, t, translatePage, wordsOf, type Language } from './i18n';
 import { rulesText } from './rules';
+import { sceneSvg } from './scene-art';
 import { SHARE_ADDRESS, SHARE_URL, qrSvg } from './share';
 import { playSound, setSoundOn, type SoundName } from './sound';
-import { loadGame, loadPhoto, loadSettings, peekGame, saveGame, savePhoto, saveSettings, type SavedGame, type Settings } from './storage';
+import {
+  PICTURE_CHOICES,
+  RECENT_GAMES,
+  loadGame,
+  loadPhoto,
+  loadSettings,
+  peekGame,
+  saveGame,
+  savePhoto,
+  saveSettings,
+  type PictureChoice,
+  type SavedGame,
+  type Settings,
+} from './storage';
 import { WIN_SCENE } from './win';
+import { JIGSAW_WORDS } from './words/jigsaw';
 
 /** A second tap on a card this soon after a tap-move is treated as part of a double tap and ignored. */
 const DOUBLE_TAP_GUARD_MS = 320;
@@ -32,6 +48,9 @@ const STOCK_TAP_GUARD_MS = 150;
 const SHEET_GUARD_MS = 450;
 /** The win screen ignores taps for this long, so taps meant for the last cards don't deal a new game. */
 const WIN_GUARD_MS = 1500;
+/** The win screen comes this long after the last move. The Jigsaw waits longer, so the finished picture can be seen. */
+const WIN_WAIT_MS = 500;
+const JIGSAW_WIN_WAIT_MS = 2600;
 /** Default pace of automatic steps (Klondike, FreeCell and Yukon finishing by themselves). */
 const SETTLE_PACE = { first: MOVE_MS, between: 110 };
 
@@ -46,6 +65,11 @@ function settleSoundOf(rules: Rules<GameState>, step: GameState): SoundName | nu
 /** Below this width the game picker shows its list and a game's details one at a time. */
 const NARROW_PICKER = '(max-width: 720px)';
 
+/** The picker's tabs: the games played lately, then each kind of game. */
+const PICKER_TABS: readonly PickerTab[] = ['recent', ...(Object.keys(GAME_GROUPS) as GameGroup[])];
+/** The most games on the picker's Recent tab, counting older ones that were started and not finished. */
+const RECENT_LISTED = 10;
+
 /** The three tabs of the page that Settings opens. */
 const TABS = ['settings', 'share', 'about'] as const;
 type Tab = (typeof TABS)[number];
@@ -55,8 +79,9 @@ interface SheetEntry {
   sheet: string;
   /** The picker on a phone, showing a game's details in place of the list. */
   details?: boolean;
-  /** The game chosen in the picker. */
+  /** The game chosen in the picker, and the tab its list is on. */
   game?: GameId;
+  list?: PickerTab;
   /** The Settings page's tab, and whether it was opened over the picker rather than the table. */
   tab?: Tab;
   over?: boolean;
@@ -100,6 +125,7 @@ export class App {
   private winShownAt = 0;
   /** The game whose details the game picker is showing. */
   private pickerChoice: GameId = this.settings.lastGame;
+  private pickerTab: PickerTab = 'recent';
   /** True while Settings, Share and About lie over the game picker, so closing them goes back to it. */
   private overPicker = false;
 
@@ -127,6 +153,7 @@ export class App {
       play: <S extends GameState>(game: S['game'], action: (state: S) => S | null) => this.play(game, action),
       step: <S extends GameState>(game: S['game'], action: (state: S) => S | null, save: boolean) => this.step(game, action, save),
       newGame: () => this.newGame(),
+      openSettings: () => this.openSettings(),
     };
     for (const id of Object.keys(OWN_GAMES) as OwnGameId[]) {
       const own = OWN_GAMES[id] as unknown as { view(table: HTMLElement, host: unknown): GameView<GameState> };
@@ -137,6 +164,7 @@ export class App {
   start(): void {
     byId('win-scene').innerHTML = WIN_SCENE;
     setSoundOn(this.settings.sound);
+    setPictureChoice(this.settings.jigsawPicture);
     this.applyLanguage();
     this.board.playOptions = this.playOptions();
     this.wireToolbar();
@@ -229,6 +257,8 @@ export class App {
       case 'dominoes':
       case 'veg':
       case 'corn':
+      case 'jigsaw':
+      case 'spot':
         return OWN_GAMES[id].fresh(seed, this.levelOf(id), isUpright(byId('board')));
     }
   }
@@ -307,6 +337,7 @@ export class App {
     }
     this.game = id;
     this.settings.lastGame = id;
+    this.settings.recent = [id, ...this.settings.recent.filter((other) => other !== id)].slice(0, RECENT_GAMES);
     saveSettings(this.settings);
     this.select(null);
 
@@ -333,19 +364,19 @@ export class App {
     void this.settle();
   }
 
-  /** An untouched game at another level, or with words in another language, than the one chosen since: it is dealt again. */
+  /** An untouched game at another level, in another language or with another picture than the one chosen since: it is dealt again. */
   private outOfDate(id: GameId, saved: SavedGame): boolean {
     if (!isOwnGame(id) || saved.history.length > 0 || playedOn(saved.state)) {
       return false;
     }
-    if (!inLanguage(saved.state)) {
+    if (!inLanguage(saved.state) || !isAsChosen(saved.state)) {
       return true;
     }
     const level = (saved.state as { level?: string }).level;
     return level !== undefined && level !== this.levelOf(id);
   }
 
-  /** Back at the table after a change of level or language: a game not yet touched is dealt again to match. */
+  /** Back at the table after a change of level, language or picture: a game not yet touched is dealt again to match. */
   private renewUntouched(): void {
     if (!this.animating && this.outOfDate(this.game, this.current)) {
       this.newGame();
@@ -643,9 +674,13 @@ export class App {
     });
   }
 
-  /** Opens the game picker on the game being played (or, after a refresh, the one chosen), with the list showing. */
-  private openPicker(choice: GameId = this.game, push = true): void {
+  /**
+   * Opens the game picker on the game being played (or, after a refresh, the one chosen), with the list showing:
+   * the games played lately, or that game's own kind until there are a few of those.
+   */
+  private openPicker(choice: GameId = this.game, push = true, tab?: PickerTab): void {
     this.pickerChoice = choice;
+    this.pickerTab = tab ?? this.firstPickerTab();
     this.gamesSheet.classList.remove('show-details');
     this.refreshGames();
     this.showSheet(this.gamesSheet, push);
@@ -667,7 +702,11 @@ export class App {
       choice = saved.game;
     }
     if (saved.sheet === this.gamesSheet.id) {
-      this.openPicker(choice, false);
+      let list: PickerTab | undefined;
+      if (saved.list && PICKER_TABS.includes(saved.list)) {
+        list = saved.list;
+      }
+      this.openPicker(choice, false, list);
       if (saved.details === true) {
         this.gamesSheet.classList.add('show-details');
       }
@@ -745,26 +784,62 @@ export class App {
     return started;
   }
 
-  /** Fills the game picker: the list, by section, and the chosen game's details. */
+  /** The games played lately, the latest first, then any others that were started and not finished. */
+  private recentGames(started: ReadonlySet<GameId>): GameId[] {
+    return [...new Set([...this.settings.recent, ...started])].slice(0, RECENT_LISTED);
+  }
+
+  private firstPickerTab(): PickerTab {
+    if (this.recentGames(this.gamesInProgress()).length > 1) {
+      return 'recent';
+    }
+    return groupOf(this.game);
+  }
+
+  /** Fills the game picker: the tabs, the games on the open one, and the chosen game's details. */
   private refreshGames(): void {
     const words = t();
     const started = this.gamesInProgress();
-    byId('game-list').innerHTML = (Object.keys(GAME_GROUPS) as GameGroup[])
-      .map((group) => {
-        const rows = GAME_GROUPS[group]
-          .map((id) => {
-            const chosen = id === this.pickerChoice;
-            let mark = '';
-            if (started.has(id)) {
-              mark = `<span class="game-row-mark">${words.inProgress}</span>`;
-            }
-            return `<button type="button" class="game-row${chosen ? ' chosen' : ''}" data-game="${id}" aria-pressed="${chosen}">${gameIcon(id)}<span class="game-row-text"><span class="game-row-name">${words.games[id].name}</span>${mark}</span></button>`;
-          })
-          .join('');
-        return `<h3 class="game-group">${words.groups[group]}</h3><div class="game-group-rows">${rows}</div>`;
-      })
-      .join('');
+    byId('games-tabs').innerHTML = PICKER_TABS.map(
+      (tab) =>
+        `<button type="button" role="tab" data-list="${tab}" aria-controls="game-list" aria-selected="${tab === this.pickerTab}">${pickerTabIcon(tab)}<span>${words.groups[tab]}</span></button>`,
+    ).join('');
+    this.refreshList(started);
     this.refreshDetails(started.has(this.pickerChoice));
+  }
+
+  /** The games on the open tab. */
+  private refreshList(started: ReadonlySet<GameId>): void {
+    const words = t();
+    let ids: readonly GameId[];
+    if (this.pickerTab === 'recent') {
+      ids = this.recentGames(started);
+    } else {
+      ids = GAME_GROUPS[this.pickerTab];
+    }
+    const rows = ids.map((id) => {
+      const chosen = id === this.pickerChoice;
+      let mark = '';
+      if (started.has(id)) {
+        mark = `<span class="game-row-mark">${words.inProgress}</span>`;
+      }
+      return `<button type="button" class="game-row${chosen ? ' chosen' : ''}" data-game="${id}" aria-pressed="${chosen}">${gameIcon(id)}<span class="game-row-text"><span class="game-row-name">${words.games[id].name}</span>${mark}</span></button>`;
+    });
+    const list = byId('game-list');
+    list.innerHTML = `<div class="game-rows">${rows.join('')}</div>`;
+    list.setAttribute('aria-label', words.groups[this.pickerTab]);
+  }
+
+  /** A tap on one of the picker's tabs. The game chosen stays chosen, and its details stay beside the list. */
+  private choosePickerTab(tab: PickerTab): void {
+    this.pickerTab = tab;
+    for (const button of byId('games-tabs').querySelectorAll<HTMLElement>('[data-list]')) {
+      button.setAttribute('aria-selected', String(button.dataset.list === tab));
+    }
+    this.refreshList(this.gamesInProgress());
+    byId('game-list').scrollTo(0, 0);
+    // So that a refresh, or closing Settings, comes back to this tab.
+    history.replaceState({ ...history.state, list: tab }, '');
   }
 
   /** The chosen game's picture, Play button, levels and rules. */
@@ -807,7 +882,7 @@ export class App {
     if (window.matchMedia(NARROW_PICKER).matches && !this.gamesSheet.classList.contains('show-details')) {
       this.gamesSheet.classList.add('show-details');
       // So that the Android Back button goes back to the list rather than closing the picker.
-      history.pushState({ sheet: this.gamesSheet.id, details: true, game: id }, '');
+      history.pushState({ sheet: this.gamesSheet.id, details: true, game: id, list: this.pickerTab }, '');
     } else if (history.state?.sheet === this.gamesSheet.id) {
       // So that a refresh opens the picker on this game again.
       history.replaceState({ ...history.state, game: id }, '');
@@ -864,6 +939,11 @@ export class App {
         this.settings.levels = { ...this.settings.levels, [this.pickerChoice]: level };
         saveSettings(this.settings);
         this.refreshDetails(this.gamesInProgress().has(this.pickerChoice));
+        return;
+      }
+      const list = target.closest<HTMLElement>('[data-list]')?.dataset.list;
+      if (list) {
+        this.choosePickerTab(list as PickerTab);
         return;
       }
       const tab = target.closest<HTMLElement>('[data-open-tab]')?.dataset.openTab;
@@ -972,6 +1052,7 @@ export class App {
   private wireSettings(): void {
     const sheet = this.settingsSheet;
     const input = byId<HTMLInputElement>('photo-input');
+    const jigsawInput = byId<HTMLInputElement>('jigsaw-photo-input');
     byId('share-code').innerHTML = qrSvg();
     byId('share-address').textContent = SHARE_ADDRESS;
     // Only where the device has a share menu.
@@ -989,6 +1070,10 @@ export class App {
       }
       if (action === 'photo') {
         input.click();
+        return;
+      }
+      if (action === 'jigsaw-photo') {
+        jigsawInput.click();
         return;
       }
       if (action === 'send') {
@@ -1015,12 +1100,29 @@ export class App {
         this.refreshSettings();
         return;
       }
+      const picture = target.closest<HTMLElement>('[data-picture]')?.dataset.picture;
+      if (picture) {
+        if (picture === 'photo' && !jigsawPhoto('chosen')) {
+          jigsawInput.click();
+          return;
+        }
+        this.choosePicture(picture as PictureChoice);
+        return;
+      }
       const choice = target.closest<HTMLElement>('[data-value]');
       const group = choice?.closest<HTMLElement>('[data-setting]');
       if (choice && group) {
         this.applyChoice(group.dataset.setting ?? '', choice.dataset.value ?? '');
         saveSettings(this.settings);
         this.refreshSettings();
+      }
+    });
+
+    jigsawInput.addEventListener('change', () => {
+      const file = jigsawInput.files?.[0];
+      jigsawInput.value = '';
+      if (file) {
+        void this.useJigsawPhoto(file);
       }
     });
 
@@ -1158,7 +1260,8 @@ export class App {
     if (this.photo) {
       photoLabel = words.chooseOtherPhoto;
     }
-    this.settingsSheet.querySelector('.photo-btn')!.textContent = photoLabel;
+    byId('photo-btn').textContent = photoLabel;
+    this.refreshPictures();
 
     // One game's own options, under its name. The card is left out for a game that has none.
     const id = this.settingsGame();
@@ -1203,6 +1306,63 @@ export class App {
     byId('version').textContent = `${words.version} ${__APP_VERSION__} · ${built}`;
   }
 
+  /** The pictures a jigsaw can be made from, in Settings. */
+  private refreshPictures(): void {
+    const words = wordsOf(JIGSAW_WORDS);
+    const photo = jigsawPhoto('chosen');
+    byId('jigsaw-pictures-title').textContent = words.picture;
+    byId('jigsaw-photo-stays').textContent = words.photoStays;
+    if (this.settingsGame() !== 'jigsaw') {
+      // Six farm scenes are a lot to draw for a page about another game.
+      byId('jigsaw-pictures').replaceChildren();
+      return;
+    }
+    byId('jigsaw-pictures').innerHTML = PICTURE_CHOICES.map((id) => {
+      const selected = id === this.settings.jigsawPicture;
+      let inside = '<span class="no-photo" aria-hidden="true">?</span>';
+      if (id === 'photo') {
+        inside = '<span class="no-photo" aria-hidden="true">+</span>';
+        if (photo) {
+          inside = `<img src="${photo.url}" alt="" draggable="false" />`;
+        }
+      } else if (id !== 'any') {
+        inside = `<img src="${svgUrl(sceneSvg(id))}" alt="" draggable="false" />`;
+      }
+      return `<button type="button" class="back-choice${selected ? ' selected' : ''}" data-picture="${id}" aria-pressed="${selected}">
+          <span class="picture-frame">${inside}</span><span class="back-name">${words.pictures[id]}</span></button>`;
+    }).join('');
+    let label = t().choosePhoto;
+    if (photo) {
+      label = t().chooseOtherPhoto;
+    }
+    byId('jigsaw-photo-btn').textContent = label;
+  }
+
+  private choosePicture(picture: PictureChoice): void {
+    this.settings.jigsawPicture = picture;
+    setPictureChoice(picture);
+    saveSettings(this.settings);
+    this.refreshPictures();
+  }
+
+  /** Keeps a photo for the Jigsaw: smaller if the tablet is short of room, and says so if it can't be used at all. */
+  private async useJigsawPhoto(file: File): Promise<void> {
+    const note = byId('jigsaw-photo-note');
+    note.hidden = true;
+    try {
+      for (const size of PHOTO_SIZES) {
+        if (choosePhoto(await photoToJigsaw(file, size))) {
+          this.choosePicture('photo');
+          return;
+        }
+      }
+    } catch {
+      // Not a picture this device can read.
+    }
+    note.textContent = t().photoError;
+    note.hidden = false;
+  }
+
   private applyBack(): void {
     let back = this.settings.back;
     if (back === 'photo' && !this.photo) {
@@ -1223,13 +1383,17 @@ export class App {
     if (!this.winEl.hidden) {
       return;
     }
+    let pause = WIN_WAIT_MS;
+    if (this.game === 'jigsaw') {
+      pause = JIGSAW_WIN_WAIT_MS;
+    }
     window.setTimeout(() => {
       if (this.rules(this.current.state).isWon(this.current.state)) {
         this.winEl.hidden = false;
         this.winShownAt = performance.now();
         playSound('win');
       }
-    }, 500);
+    }, pause);
   }
 
   private hideWin(): void {

@@ -1,7 +1,7 @@
 // A small picture for each game, for the game picker. Drawn as SVG so they stay sharp at any size;
 // the farm pictures on the tile games come from the tile symbols already in the page (tiles.ts).
 
-import { GAME_GROUPS, type GameGroup, type GameId } from '../core/game';
+import { groupOf, type GameGroup, type GameId } from '../core/game';
 import { backgammonArt } from './icons/backgammon';
 import { dominoesArt } from './icons/dominoes';
 import { dotsArt } from './icons/dots';
@@ -13,11 +13,13 @@ import { sheepdogArt } from './icons/sheepdog';
 import { tractorArt } from './icons/tractor';
 import { vegArt } from './icons/veg';
 import { cornArt } from './icons/corn';
+import { jigsawArt } from './icons/jigsaw';
+import { spotArt } from './icons/spot';
 
 const INK = '#1d2a20';
 const PAPER = '#fffdf6';
 
-/** One colour per picker section, so the sections are easy to tell apart. */
+/** One colour per kind of game, so they are easy to tell apart. */
 const GROUP_COLOURS: Record<GameGroup, string> = {
   cards: '#2e7d4f',
   tiles: '#b5652e',
@@ -276,6 +278,8 @@ const ART: Record<GameId, () => string> = {
   veg: vegArt,
   sheepdog: sheepdogArt,
   corn: cornArt,
+  jigsaw: jigsawArt,
+  spot: spotArt,
   fourrow: fourRowArt,
   reversi: reversiArt,
   dots: dotsArt,
@@ -285,16 +289,24 @@ const ART: Record<GameId, () => string> = {
   dominoes: dominoesArt,
 };
 
-function groupOf(id: GameId): GameGroup {
-  for (const group of Object.keys(GAME_GROUPS) as GameGroup[]) {
-    if (GAME_GROUPS[group].includes(id)) {
-      return group;
-    }
-  }
-  return 'cards';
+/** The picker's tabs: the games played lately, then the kinds of game. */
+export type PickerTab = 'recent' | GameGroup;
+
+/** Line drawings for the tabs, on a 24 x 24 grid. */
+const TAB_ART: Record<PickerTab, string> = {
+  recent: '<circle cx="12" cy="12" r="9"/><path d="M12 6.8V12l3.6 2.4"/>',
+  cards: '<rect x="3.2" y="5.6" width="10.5" height="14.6" rx="2" transform="rotate(-9 8.4 13)"/><path d="M13 4.4l5.6.9a2 2 0 0 1 1.7 2.3l-1.6 10a2 2 0 0 1-2 1.7"/>',
+  tiles: '<rect x="3.5" y="3.5" width="7.4" height="7.4" rx="1.6"/><rect x="13.1" y="3.5" width="7.4" height="7.4" rx="1.6"/><rect x="3.5" y="13.1" width="7.4" height="7.4" rx="1.6"/><rect x="13.1" y="13.1" width="7.4" height="7.4" rx="1.6"/>',
+  puzzles:
+    '<path d="M4 8.2h4.3c-1-3 .2-4.7 2-4.7s3 1.7 2 4.7H16.5v4.2c3-1 4.7.2 4.7 2s-1.7 3-4.7 2v4.2H4z"/>',
+  board: '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M12 3.5v17M3.5 12h17"/><circle cx="7.7" cy="7.7" r="1.7" fill="currentColor"/><circle cx="16.3" cy="16.3" r="1.7" fill="currentColor"/>',
+};
+
+export function pickerTabIcon(tab: PickerTab): string {
+  return `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ART[tab]}</svg>`;
 }
 
-/** The game's picture: a rounded square in its section's colour. */
+/** The game's picture: a rounded square in its kind's colour. */
 export function gameIcon(id: GameId): string {
   const colour = GROUP_COLOURS[groupOf(id)];
   return `<svg class="game-icon" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="${colour}"/>${ART[id]()}</svg>`;

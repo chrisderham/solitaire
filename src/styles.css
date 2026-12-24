@@ -606,6 +606,35 @@ button:focus-visible {
   background: #dff0dc;
 }
 
+/* The Jigsaw's pictures: wide ones, as many across as fit. */
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 10px;
+}
+
+.picture-frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 4px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.picture-frame img {
+  position: absolute;
+  inset: 4px;
+  display: block;
+  width: calc(100% - 8px);
+  height: calc(100% - 8px);
+  object-fit: cover;
+  border-radius: 5px;
+  pointer-events: none;
+}
+
 .back-frame {
   display: block;
   width: 80px;
@@ -769,25 +798,60 @@ button:focus-visible {
   grid-template-columns: minmax(300px, 5fr) 6fr;
 }
 
-.game-list {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
-  padding: 4px 16px 24px max(16px, env(safe-area-inset-left));
+.games-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
   border-right: 2px solid #e2dac4;
   background: #f3eedf;
 }
 
-.game-group {
-  margin: 12px 4px 6px;
-  color: #6b6450;
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+/* The tabs over the list, each a picture over a word. */
+.games-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 4px;
+  margin: 12px 16px 4px max(16px, env(safe-area-inset-left));
+  padding: 4px;
+  border-radius: 18px;
+  background: #e2dac4;
 }
 
-.game-group-rows {
+.games-tabs button {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 60px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: #4b4636;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.games-tabs button[aria-selected='true'] {
+  background: #2e7d32;
+  color: #fff;
+}
+
+.game-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 10px 16px 24px max(16px, env(safe-area-inset-left));
+}
+
+.game-rows {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
   gap: 8px;
@@ -911,14 +975,14 @@ button:focus-visible {
   .games-body {
     grid-template-columns: 1fr;
   }
-  .game-list {
+  .games-side {
     border-right: 0;
   }
   .game-details {
     display: none;
     padding: 18px max(18px, env(safe-area-inset-right)) 28px max(18px, env(safe-area-inset-left));
   }
-  .games-page.show-details .game-list {
+  .games-page.show-details .games-side {
     display: none;
   }
   .games-page.show-details .game-details {
@@ -951,6 +1015,9 @@ button:focus-visible {
 
 /* Tablets held upright: Settings and Share are just their icons, so the title keeps its room. */
 @media (max-width: 980px) {
+  .games-tabs button {
+    font-size: 14px;
+  }
   .games-tool span {
     display: none;
   }
@@ -969,6 +1036,15 @@ button:focus-visible {
   .games-bar h2 {
     font-size: 21px;
     line-height: 1.15;
+  }
+  .games-tabs {
+    gap: 2px;
+    margin: 10px 10px 2px;
+    padding: 3px;
+  }
+  .games-tabs button {
+    padding: 2px;
+    font-size: 13px;
   }
   .games-close span {
     display: none;
@@ -1002,6 +1078,18 @@ button:focus-visible {
   .games-tool,
   .games-close {
     min-height: 44px;
+  }
+  .games-tabs {
+    margin-top: 6px;
+  }
+  .games-tabs button {
+    min-height: 44px;
+    gap: 0;
+    font-size: 12px;
+  }
+  .games-tabs button svg {
+    width: 20px;
+    height: 20px;
   }
   .game-row {
     min-height: 58px;

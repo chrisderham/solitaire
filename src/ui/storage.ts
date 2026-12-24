@@ -2,6 +2,7 @@
 
 import { decodeState, encodeState, type EncodedState } from '../core/codec';
 import { GAME_IDS, type GameId, type GameState } from '../core/game';
+import { PICTURES, type JigsawPicture } from '../core/jigsaw';
 import type { DrawCount } from '../core/klondike';
 import type { ColumnCount, SuitCount } from '../core/spider';
 import type { BackId } from './backs';
@@ -13,6 +14,9 @@ const PHOTO_KEY = `${PREFIX}photo`;
 
 /** Undo steps kept across restarts, per game. Undo is unlimited while the app stays open. */
 export const SAVED_HISTORY = 400;
+
+export type PictureChoice = JigsawPicture | 'any';
+export const PICTURE_CHOICES: readonly PictureChoice[] = ['any', ...PICTURES];
 
 export interface Settings {
   back: BackId;
@@ -27,7 +31,14 @@ export interface Settings {
   levels: Partial<Record<GameId, string>>;
   language: Language;
   lastGame: GameId;
+  /** The games played lately, the latest first, for the picker's first tab. */
+  recent: readonly GameId[];
+  /** The picture for new jigsaws: a different farm scene each time, one of them, or the player's own photo. */
+  jigsawPicture: PictureChoice;
 }
+
+/** How many games the picker remembers as played lately. */
+export const RECENT_GAMES = 8;
 
 export function defaultSettings(): Settings {
   return {
@@ -40,6 +51,8 @@ export function defaultSettings(): Settings {
     levels: {},
     language: guessLanguage(),
     lastGame: 'klondike',
+    recent: [],
+    jigsawPicture: 'any',
   };
 }
 
@@ -96,10 +109,21 @@ export function loadSettings(): Settings {
       levels: readLevels(data),
       language: pick<Language>(data.language, LANGUAGES, defaults.language),
       lastGame: pick<GameId>(data.lastGame, GAME_IDS, defaults.lastGame),
+      recent: readRecent(data.recent),
+      jigsawPicture: pick<PictureChoice>(data.jigsawPicture, PICTURE_CHOICES, defaults.jigsawPicture),
     };
   } catch {
     return defaults;
   }
+}
+
+/** The games played lately, without repeats or games this version doesn't know. */
+function readRecent(value: unknown): GameId[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const known = value.filter((id): id is GameId => (GAME_IDS as readonly unknown[]).includes(id));
+  return [...new Set(known)].slice(0, RECENT_GAMES);
 }
 
 /** Levels by game. Saves from before there was more than one game with levels have only `minesLevel`. */
@@ -241,4 +265,50 @@ export function loadPhoto(): string | null {
 
 export function savePhoto(dataUrl: string): boolean {
   return write(PHOTO_KEY, dataUrl);
+}
+
+/** The player's own photo for the Jigsaw, cropped to 4:3, or 3:4 when it is taller than it is wide. */
+export interface JigsawPhoto {
+  readonly url: string;
+  readonly tall: boolean;
+}
+
+/** The photo chosen for new jigsaws, and the one the jigsaw on the table was cut from (so choosing another doesn't change it). */
+export type PhotoUse = 'chosen' | 'table';
+const JIGSAW_PHOTO_KEYS: Record<PhotoUse, string> = {
+  chosen: `${PREFIX}jigsaw-photo`,
+  table: `${PREFIX}jigsaw-photo-table`,
+};
+
+export function loadJigsawPhoto(use: PhotoUse): JigsawPhoto | null {
+  const saved = read(JIGSAW_PHOTO_KEYS[use]);
+  const parts = /^(tall|wide):(data:image\/.+)$/s.exec(saved ?? '');
+  if (!parts) {
+    return null;
+  }
+  return { tall: parts[1] === 'tall', url: parts[2] };
+}
+
+/** False when there is no room for it. */
+export function saveJigsawPhoto(use: PhotoUse, photo: JigsawPhoto): boolean {
+  let shape = 'wide';
+  if (photo.tall) {
+    shape = 'tall';
+  }
+  return write(JIGSAW_PHOTO_KEYS[use], `${shape}:${photo.url}`);
+}
+
+const JIGSAW_GUIDE_KEY = `${PREFIX}jigsaw-guide`;
+
+/** Whether the Jigsaw shows its picture faintly on the board. It does until it is switched off. */
+export function loadJigsawGuide(): boolean {
+  return read(JIGSAW_GUIDE_KEY) !== 'off';
+}
+
+export function saveJigsawGuide(shown: boolean): void {
+  let value = 'off';
+  if (shown) {
+    value = 'on';
+  }
+  write(JIGSAW_GUIDE_KEY, value);
 }

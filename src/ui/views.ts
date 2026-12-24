@@ -1,5 +1,5 @@
 // Games without cards (Mole Hunt, Tile Paths, Pairs, Sudoku, Nonograms, Peg Solitaire, Word Search,
-// Tractor Jam, Hay Bales, Sheepdog, Corn Maze and the board games) draw themselves with a view of their own,
+// Tractor Jam, Hay Bales, Sheepdog, Corn Maze, Jigsaw, Spot the Difference and the board games) draw themselves with a view of their own,
 // laid over the card table in place of the cards. The app still owns the game: every move goes
 // through `ViewHost.play`, so undo, saving, the win screen and New game work exactly as they do for
 // the card games. Hay Bales's falling shapes and the steps of Sheepdog and Corn Maze go through
@@ -26,6 +26,8 @@ export interface ViewHost {
   step<S extends GameState>(game: S['game'], action: (state: S) => S | null, save: boolean): boolean;
   /** Deals a new game of the game on the table straight away, without asking. */
   newGame(): void;
+  /** Opens Settings, where the Jigsaw's picture is chosen. */
+  openSettings(): void;
 }
 
 export interface GameView<S extends GameState> {

@@ -22,6 +22,8 @@ import { SUDOKU_WORDS } from './words/sudoku';
 import { TRACTOR_WORDS } from './words/tractor';
 import { VEG_WORDS } from './words/veg';
 import { CORN_WORDS } from './words/corn';
+import { JIGSAW_WORDS } from './words/jigsaw';
+import { SPOT_WORDS } from './words/spot';
 import type { GameWords } from './words/types';
 import { WORD_SEARCH_WORDS } from './words/wordsearch';
 
@@ -51,6 +53,8 @@ export const WORD_BOOKS = {
   veg: VEG_WORDS,
   sheepdog: SHEEPDOG_WORDS,
   corn: CORN_WORDS,
+  jigsaw: JIGSAW_WORDS,
+  spot: SPOT_WORDS,
   fourrow: FOUR_ROW_WORDS,
   reversi: REVERSI_WORDS,
   dots: DOTS_WORDS,
@@ -77,8 +81,8 @@ export interface Strings {
   newGame: string;
   settings: string;
   chooseGame: string;
-  /** The game picker's sections. */
-  groups: { cards: string; tiles: string; puzzles: string; board: string };
+  /** The game picker's tabs: the games played lately, then each kind. Short, so all five fit across a phone. */
+  groups: { recent: string; cards: string; tiles: string; puzzles: string; board: string };
   /** Beside a game in the picker that has been started and not finished. */
   inProgress: string;
   play: string;
@@ -170,7 +174,7 @@ const EN: Strings = {
   newGame: 'New game',
   settings: 'Settings',
   chooseGame: 'Choose a game',
-  groups: { cards: 'Card games', tiles: 'Tile games', puzzles: 'Puzzles', board: 'Board games' },
+  groups: { recent: 'Recent', cards: 'Cards', tiles: 'Tiles', puzzles: 'Puzzles', board: 'Board' },
   inProgress: 'In progress',
   play: 'Play',
   continueGame: 'Continue',
@@ -265,7 +269,7 @@ const PT_BR: Strings = {
   newGame: 'Novo jogo',
   settings: 'Configurações',
   chooseGame: 'Escolha um jogo',
-  groups: { cards: 'Jogos de cartas', tiles: 'Jogos de peças', puzzles: 'Quebra-cabeças', board: 'Jogos de tabuleiro' },
+  groups: { recent: 'Recentes', cards: 'Cartas', tiles: 'Peças', puzzles: 'Desafios', board: 'Tabuleiro' },
   inProgress: 'Em andamento',
   play: 'Jogar',
   continueGame: 'Continuar',
@@ -360,7 +364,7 @@ const IT: Strings = {
   newGame: 'Nuova partita',
   settings: 'Impostazioni',
   chooseGame: 'Scegli un gioco',
-  groups: { cards: 'Giochi di carte', tiles: 'Giochi di tessere', puzzles: 'Rompicapi', board: 'Giochi da tavolo' },
+  groups: { recent: 'Recenti', cards: 'Carte', tiles: 'Tessere', puzzles: 'Rompicapi', board: 'Da tavolo' },
   inProgress: 'In corso',
   play: 'Gioca',
   continueGame: 'Continua',
@@ -455,7 +459,7 @@ const RO: Strings = {
   newGame: 'Joc nou',
   settings: 'Setări',
   chooseGame: 'Alege un joc',
-  groups: { cards: 'Jocuri de cărți', tiles: 'Jocuri cu piese', puzzles: 'Jocuri de logică', board: 'Jocuri de masă' },
+  groups: { recent: 'Recente', cards: 'Cărți', tiles: 'Piese', puzzles: 'Logică', board: 'De masă' },
   inProgress: 'În desfășurare',
   play: 'Joacă',
   continueGame: 'Continuă',
@@ -555,7 +559,7 @@ const FR: Strings = {
   newGame: 'Nouvelle partie',
   settings: 'Réglages',
   chooseGame: 'Choisissez un jeu',
-  groups: { cards: 'Jeux de cartes', tiles: 'Jeux de tuiles', puzzles: 'Casse-tête', board: 'Jeux de plateau' },
+  groups: { recent: 'Récents', cards: 'Cartes', tiles: 'Tuiles', puzzles: 'Casse-tête', board: 'Plateau' },
   inProgress: 'En cours',
   play: 'Jouer',
   continueGame: 'Continuer',

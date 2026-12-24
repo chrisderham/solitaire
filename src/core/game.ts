@@ -26,10 +26,14 @@ import * as sudoku from './sudoku';
 import * as tractor from './tractor';
 import * as tripeaks from './tripeaks';
 import * as corn from './corn';
+import * as jigsaw from './jigsaw';
+import * as spot from './spot';
 import * as veg from './veg';
 import * as wordsearch from './wordsearch';
 import * as yukon from './yukon';
 import type { CornState } from './corn';
+import type { JigsawState } from './jigsaw';
+import type { SpotState } from './spot';
 import type { DominoesState } from './dominoes';
 import type { DotsState } from './dots';
 import type { FourRowState } from './fourrow';
@@ -86,6 +90,8 @@ export const GAME_IDS = [
   'dominoes',
   'veg',
   'corn',
+  'jigsaw',
+  'spot',
 ] as const;
 export type GameId = (typeof GAME_IDS)[number];
 export type GameState =
@@ -116,16 +122,27 @@ export type GameState =
   | NoughtsState
   | DominoesState
   | VegState
-  | CornState;
+  | CornState
+  | JigsawState
+  | SpotState;
 
-/** The game picker's sections, in order. Every game is in exactly one. */
+/** The kinds of game, in the order of the picker's tabs. Every game is in exactly one. */
 export type GameGroup = 'cards' | 'tiles' | 'puzzles' | 'board';
 export const GAME_GROUPS: Record<GameGroup, readonly GameId[]> = {
   cards: ['klondike', 'spider', 'freecell', 'yukon', 'pyramid', 'tripeaks', 'golf', 'maze'],
   tiles: ['mahjong', 'paths', 'pairs', 'veg'],
-  puzzles: ['sudoku', 'nonogram', 'wordsearch', 'mines', 'peg', 'tractor', 'bales', 'sheepdog', 'corn'],
+  puzzles: ['jigsaw', 'spot', 'sudoku', 'nonogram', 'wordsearch', 'mines', 'peg', 'tractor', 'bales', 'sheepdog', 'corn'],
   board: ['fourrow', 'reversi', 'dots', 'morris', 'backgammon', 'noughts', 'dominoes'],
 };
+
+export function groupOf(id: GameId): GameGroup {
+  for (const group of Object.keys(GAME_GROUPS) as GameGroup[]) {
+    if (GAME_GROUPS[group].includes(id)) {
+      return group;
+    }
+  }
+  return 'cards';
+}
 
 export type SettleSound = 'place' | 'flip' | 'pop' | 'burst';
 
@@ -329,6 +346,9 @@ const sheepdogRules = viewRules<SheepdogState>('sheepdog', () => false);
 /** Corn Maze is won when the last corn is pecked; a catch is not an undoable move, the view carries on from it. */
 const cornRules = viewRules<CornState>('corn', corn.isWon);
 
+const jigsawRules = viewRules<JigsawState>('jigsaw', jigsaw.isWon);
+const spotRules = viewRules<SpotState>('spot', spot.isWon);
+
 /**
  * The board games against the computer: the computer's replies are automatic steps, so each one
  * shows in turn and Undo takes back her move together with the reply. A loss or a draw shows the
@@ -480,6 +500,12 @@ export function rulesFor(state: GameState, options: PlayOptions = DEFAULT_PLAY):
       break;
     case 'corn':
       rules = cornRules;
+      break;
+    case 'jigsaw':
+      rules = jigsawRules;
+      break;
+    case 'spot':
+      rules = spotRules;
       break;
     case 'fourrow':
       rules = fourRowRules;

@@ -2,6 +2,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { GAME_IDS } from '../core/game';
 import { LANGUAGES, setLanguage, t } from './i18n';
 import { RULE_BOOKS, rulesText } from './rules';
+import { JIGSAW_WORDS } from './words/jigsaw';
+import { SPOT_WORDS } from './words/spot';
 
 describe('how to play', () => {
   // setLanguage also sets the page's language and title; these tests run without a page.
@@ -40,6 +42,10 @@ describe('how to play', () => {
         for (const word of [words.dig, words.flag, words.undo, words.settings, words.minesEasy, words.minesMedium, words.minesHard]) {
           expect(mines).toContain(word);
         }
+        const jigsaw = book.jigsaw.join(' ');
+        expect(jigsaw).toContain(JIGSAW_WORDS[language].guide);
+        expect(jigsaw).toContain(JIGSAW_WORDS[language].choose);
+        expect(book.spot.join(' ')).toContain(SPOT_WORDS[language].hint);
         expect(rulesText('golf')).toBe(book.golf);
       });
     });

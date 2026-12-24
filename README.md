@@ -1,6 +1,6 @@
 # Farmhouse Games
 
-Eight card patience games, four tile games, nine puzzles and seven board games against the computer for one particular player: no adverts, no pop-ups she can get stuck in,
+Eight card patience games, four tile games, eleven puzzles and seven board games against the computer for one particular player: no adverts, no pop-ups she can get stuck in,
 no network calls, and nothing an accidental press can lose. It is an installable web app (PWA): it
 installs from Chrome on the tablet, opens full screen, works offline and updates itself.
 It speaks English, Brazilian Portuguese, Italian, Romanian and French, and plays gentle sounds (which can be
@@ -20,9 +20,10 @@ and a Klondike game using a photo as the card back.
 
 ## What's in it
 
-The **game button** at the top left opens the game picker: a whole page with the games in three sections (Card
-games, Tile games, Puzzles), each with its own picture and an "In progress" mark for a game started and not
-finished. Tapping one shows its details on the right: a big **Play** (or **Continue**) button, its levels, and its
+The **game button** at the top left opens the game picker: a whole page with the games in tabs. **Recent** comes first,
+with the games played lately and any others started and not finished; then Cards, Tiles, Puzzles and Board. Each game has
+its own picture and an "In progress" mark while it is started and not finished. (Until two games have been played, the
+picker opens on the current game's own tab.) Tapping one shows its details on the right: a big **Play** (or **Continue**) button, its levels, and its
 rules. On a phone the list and the details take turns, with an **All games** button (and the Back button) to go
 back. The **Rules** button beside the game button explains the current game in a few short lines
 (`src/ui/rules.ts`).
@@ -119,6 +120,18 @@ back. The **Rules** button beside the game button explains the current game in a
   (100). Pecking the last kernel wins. Easy: 2 slow foxes (the default); Medium: 3; Hard: 4 quick ones. Each animal
   glides at its own speed on the game's own clock (`TICK_MS`); like Sheepdog it starts paused, pauses itself,
   keeps the best score for each level and has no Undo.
+- **Jigsaw**: a picture cut into 12, 24 or 48 pieces: one of six farm scenes (a different one each time, or one she
+  picks) or **her own photo**, which is cropped to 4:3 (or 3:4 if it is tall), kept on the tablet and never sent anywhere.
+  Every piece is in sight in a tray beside or under the board, the right way up. Drag a piece, or tap it and then tap where
+  it goes. Near its own place it clicks in and stays; anywhere else it just lies there. **Show picture** shows the finished
+  picture faintly on the board; **Choose picture** opens Settings. The knobs are cut from the deal's seed
+  (`src/ui/jigsaw-cut.ts`), so no two jigsaws have the same pieces. The finished picture stays in view for a moment before
+  the win screen.
+- **Spot the Difference**: one of the six farm scenes drawn twice, with 5, 7 or 10 things changed in one picture or the
+  other: gone, moved or swapped, on Medium also smaller, and on Hard also turned round. Never only a colour. Tap a
+  difference in either picture and a ring marks it in both. A wrong tap costs nothing, and **Hint** makes a part of both
+  pictures glow with a difference somewhere in it. The app makes the changes itself from the seed: `src/core/scenes.ts`
+  says what stands where in each scene and what may happen to it, and `src/ui/scene-art.ts` draws it.
 - **Board games against the computer**: Four in a Row, Reversi, Dots and Boxes, Nine Men's Morris, Backgammon, Noughts
   and Crosses and Dominoes. She always goes
   first. The computer's reply comes after a short pause (it is the rules' automatic step, `Rules.settle`, so she
@@ -154,7 +167,7 @@ back. The **Rules** button beside the game button explains the current game in a
     from the boneyard until something does, or passes when it is empty. The first to play every tile wins; if nobody can
     go, the fewer pips in hand wins. The computer only knows its own tiles and what it has seen, and the boneyard order
     comes from the deal, so undoing a draw gives the same tile.
-- **Levels** (Mole Hunt, Pairs, Veg Patch, Sudoku, Nonograms, Word Search, Tractor Jam, Hay Bales, Sheepdog, Corn Maze and the board games): chosen in the game picker or in Settings. A new level starts
+- **Levels** (Mole Hunt, Pairs, Veg Patch, Sudoku, Nonograms, Word Search, Tractor Jam, Hay Bales, Sheepdog, Corn Maze, Jigsaw, Spot the Difference and the board games): chosen in the game picker or in Settings. A new level starts
   with the next new game, or at once if the game hasn't been touched yet.
 - **Sounds**: a soft tock for a move, a swish for dealing, undoing and turning cards over, a low bump for a move
   that isn't allowed, and a little tune for a win. Made in code (`src/ui/sound.ts`), so there are no sound files.
@@ -179,7 +192,7 @@ back. The **Rules** button beside the game button explains the current game in a
 - **Each game has its own save**, so switching between games never loses any of them.
 - **Card backs**: a red barn, a tractor, a sheep, a Friesian cow, a hen and a gingham cloth, or a photo
   ("Choose a photo…" in Settings; it is cropped to the card's shape and kept on the tablet).
-- **Version**: the About page shows the version and the day it was built, e.g. "Version 1.8.2 · 24 Dec 2026",
+- **Version**: the About page shows the version and the day it was built, e.g. "Version 1.9.0 · 24 Dec 2026",
   so you can tell whether a device has picked up the latest update. The version comes from `package.json`:
   bump it when you publish a change.
 - **Shuffling**: a Fisher–Yates shuffle driven by a seeded generator (mulberry32), with a fresh random seed for
@@ -202,7 +215,7 @@ The rules are pure functions in `src/core` (state in, new state out) with seeded
 `src/core/game.ts` gives every game the same `Rules` shape, so the app treats them all alike.
 Everything on screen lives in `src/ui`: translations in `i18n.ts`, Mahjong tile pictures in `tiles.ts`.
 The games without cards (Mole Hunt, Tile Paths, Pairs, Veg Patch, Sudoku, Nonograms, Peg Solitaire, Word Search, Tractor Jam,
-Hay Bales, Sheepdog, Corn Maze, Four in a Row, Reversi, Dots and Boxes, Nine Men's Morris, Backgammon, Noughts and Crosses,
+Hay Bales, Sheepdog, Corn Maze, Jigsaw, Spot the Difference, Four in a Row, Reversi, Dots and Boxes, Nine Men's Morris, Backgammon, Noughts and Crosses,
 Dominoes) each draw themselves with
 their own view (`src/ui/<game>-view.ts`, contract in `src/ui/views.ts`) in place of the cards, and keep their own
 words in `src/ui/words/<game>.ts`; `src/ui/own-games.ts` lists them. Undo, saving, New game, the banners and the
