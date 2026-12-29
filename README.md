@@ -275,13 +275,16 @@ once whether to accept the app's new name.
 squares), loft size and points, and shows no shadow where a shape will land. Keep it that way. Its best scores start
 again from version 1.10, when this changed.
 
-**Counting:** `src/ui/usage.ts` can count openings, games started and won, installs and errors with
+**Counting:** `src/ui/usage.ts` counts openings, games started and how they end, installs and errors with
 [GoatCounter](https://www.goatcounter.com) (free, no cookies, no login for players). The counts are at
 <https://farmhousegames.goatcounter.com>, set by `COUNTER` in that file; empty it to turn counting off for everyone.
 Players can switch it off in Settings. The About page's wording follows the
 switch. If what is sent ever changes, change `aboutCounting` in `src/ui/i18n.ts` to match, in all five languages.
-Openings show as pages (`/installed`, `/browser`), the rest as events (`start-sudoku-easy`, `win-golf`, `install`,
-`error-…`). Only the published site counts, and anything done offline isn't counted.
+Openings show as pages (`/installed`, `/browser`), the rest as events: `install`, `error-…`, and for each game
+`sudoku-easy-start` and then `sudoku-easy-end-win`, `-end-loss`, `-end-draw` or `-end-over` (Hay Bales and Sheepdog,
+which can't be won). The game comes first, so typing `sudoku` in the dashboard's filter lists it all together, and
+`-start` compares the games. Each is counted once a deal, but a loss taken back with Undo and then won counts as both.
+A card game that is stuck or given up has a start and no end. (Version 1.10.1 and before sent `start-…` and `win-…`.) Only the published site counts, and anything done offline isn't counted.
 
 **Licences:** the app's own code, pictures, sounds and word lists were all written for it. The only third-party code
 it ships is Workbox (in the service worker) and vite-plugin-pwa's small register script, both MIT; their notices are

@@ -38,7 +38,7 @@ import {
   type SavedGame,
   type Settings,
 } from './storage';
-import { CAN_COUNT, countGame, reportUrl, setUsageOn } from './usage';
+import { CAN_COUNT, countGame, endingOf, reportUrl, setUsageOn } from './usage';
 import { WIN_SCENE } from './win';
 import { JIGSAW_WORDS } from './words/jigsaw';
 
@@ -335,7 +335,7 @@ export class App {
     if (!playedOn(before) && playedOn(next)) {
       countGame('start', next);
     }
-    this.countWin(before, next);
+    this.countEnding(before, next);
     if (save) {
       this.markPlayed();
       this.save();
@@ -426,7 +426,7 @@ export class App {
     if (game.history.length === 0) {
       countGame('start', game.state);
     }
-    this.countWin(game.state, next);
+    this.countEnding(game.state, next);
     game.history.push(game.state);
     game.state = next;
     this.select(null);
@@ -438,10 +438,11 @@ export class App {
     void this.settle();
   }
 
-  /** Counts a win on the step that makes it, not each time a finished game is looked at again. */
-  private countWin(before: GameState, after: GameState): void {
-    if (this.rules(after).isWon(after) && !this.rules(before).isWon(before)) {
-      countGame('win', after);
+  /** Counts a game's end on the step that makes it, not each time a finished game is looked at again. */
+  private countEnding(before: GameState, after: GameState): void {
+    const ending = endingOf(after, this.rules(after));
+    if (ending && !endingOf(before, this.rules(before))) {
+      countGame(`end-${ending}`, after);
     }
   }
 
@@ -471,7 +472,7 @@ export class App {
       // Let the last move land before the automatic steps start.
       await wait(pace.first);
       while (next) {
-        this.countWin(game.state, next);
+        this.countEnding(game.state, next);
         game.state = next;
         this.draw(next);
         const sound = settleSoundOf(rules, next);

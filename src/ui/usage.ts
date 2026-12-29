@@ -1,4 +1,4 @@
-// Anonymous counting: how often the app is opened, which games are started and won, and errors. The
+// Anonymous counting: how often the app is opened, which games are started and how they end, and errors. The
 // counts go to GoatCounter (goatcounter.com), which works out the kind of device and the country, and
 // keeps no IP address, cookie or name. Nothing here identifies a player: no scores, photos or saved
 // games are sent, and no number that would tell one tablet from another.
@@ -6,7 +6,7 @@
 // It can be switched off in Settings, and nothing at all is sent if COUNTER is empty. Only
 // the published app counts, so trying things out at localhost doesn't. Counts made offline are lost.
 
-import type { GameState } from '../core/game';
+import { isDraw, type GameState, type Rules } from '../core/game';
 import { SHARE_URL } from './share';
 
 /**
@@ -30,6 +30,8 @@ export const CAN_COUNT = COUNTER !== '';
 
 let enabled = false;
 const errorsSent = new Set<string>();
+/** What has been counted for each deal, so that Undo and playing on count nothing twice. */
+const gamesSent = new Set<string>();
 
 export function setUsageOn(on: boolean): void {
   enabled = on;
@@ -80,17 +82,47 @@ export function countOpenings(): void {
   window.addEventListener('appinstalled', () => send('install', true));
 }
 
-/** The name a game is counted under, e.g. "start-sudoku-easy" or "win-golf". */
-export function gameEvent(what: 'start' | 'win', state: GameState): string {
-  const level = (state as { level?: unknown }).level;
-  if (typeof level === 'string') {
-    return `${what}-${state.game}-${level}`;
+/** How a game ended. 'over' is for the games that only ever stop: there is no winning them. */
+export type Ending = 'win' | 'loss' | 'draw' | 'over';
+export type GameMoment = 'start' | `end-${Ending}`;
+
+/** How a game has ended, or null while it can go on. Card games with no moves left are not noticed. */
+export function endingOf(state: GameState, rules: Rules<GameState>): Ending | null {
+  if (rules.isWon(state)) {
+    return 'win';
   }
-  return `${what}-${state.game}`;
+  if ((state.game === 'bales' || state.game === 'sheepdog') && state.over) {
+    return 'over';
+  }
+  if (state.game === 'corn' && state.over) {
+    return 'loss';
+  }
+  if (!rules.deadEnd?.(state)) {
+    return null;
+  }
+  if (isDraw(state)) {
+    return 'draw';
+  }
+  return 'loss';
 }
 
-export function countGame(what: 'start' | 'win', state: GameState): void {
-  send(gameEvent(what, state), true);
+/** The name a game is counted under, the game first so that its counts can be listed together: "sudoku-easy-start", "golf-end-win". */
+export function gameEvent(moment: GameMoment, state: GameState): string {
+  const level = (state as { level?: unknown }).level;
+  if (typeof level === 'string') {
+    return `${state.game}-${level}-${moment}`;
+  }
+  return `${state.game}-${moment}`;
+}
+
+export function countGame(moment: GameMoment, state: GameState): void {
+  const name = gameEvent(moment, state);
+  const once = `${name} ${state.seed}`;
+  if (gamesSent.has(once)) {
+    return;
+  }
+  gamesSent.add(once);
+  send(name, true);
 }
 
 /** An error in one short line, with the place in the code and the version. Pictures and web addresses are left out. */

@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { newGolf } from '../core/golf';
 import { newBales } from '../core/bales';
-import { countUrl, errorEvent, gameEvent, placeOf, reportUrl } from './usage';
+import { newCorn } from '../core/corn';
+import { rulesFor, type GameState } from '../core/game';
+import { newNoughts } from '../core/noughts';
+import { newSheepdog } from '../core/sheepdog';
+import { countUrl, endingOf, errorEvent, gameEvent, placeOf, reportUrl } from './usage';
 
 const COUNTER = 'https://example.goatcounter.com/count';
 
@@ -14,15 +18,38 @@ describe('what is counted', () => {
   });
 
   it('marks an event, and asks for every one to be counted', () => {
-    const url = new URL(countUrl(COUNTER, 'start-golf', true));
+    const url = new URL(countUrl(COUNTER, 'golf-start', true));
     expect([...url.searchParams.keys()].sort()).toEqual(['e', 'ns', 'p', 'rnd']);
     expect(url.searchParams.get('e')).toBe('true');
     expect(url.searchParams.get('ns')).toBe('true');
   });
 
-  it('names a game, with its level if it has levels', () => {
-    expect(gameEvent('win', newGolf(1))).toBe('win-golf');
-    expect(gameEvent('start', newBales(1, 'easy'))).toBe('start-bales-easy');
+  it('names the game first, with its level if it has levels', () => {
+    expect(gameEvent('end-win', newGolf(1))).toBe('golf-end-win');
+    expect(gameEvent('start', newBales(1, 'easy'))).toBe('bales-easy-start');
+  });
+});
+
+describe('how a game ended', () => {
+  const ending = (state: GameState) => endingOf(state, rulesFor(state));
+
+  it('is nothing while the game goes on', () => {
+    for (const state of [newGolf(1), newBales(1, 'easy'), newCorn(1, 'easy'), newNoughts(1, 'easy')]) {
+      expect(ending(state)).toBeNull();
+    }
+  });
+
+  it('tells a loss, a draw and a win apart', () => {
+    const won = { ...newGolf(1), tableau: newGolf(1).tableau.map(() => []) };
+    expect(ending(won)).toBe('win');
+    expect(ending({ ...newNoughts(1, 'easy'), board: 'cccpp.p..' })).toBe('loss');
+    expect(ending({ ...newNoughts(1, 'easy'), board: 'pcppcccpp' })).toBe('draw');
+    expect(ending({ ...newCorn(1, 'easy'), over: true })).toBe('loss');
+  });
+
+  it('calls a game that cannot be won over, not lost', () => {
+    expect(ending({ ...newBales(1, 'easy'), piece: null, over: true })).toBe('over');
+    expect(ending({ ...newSheepdog(1, 'easy'), over: true })).toBe('over');
   });
 });
 
