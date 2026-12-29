@@ -1,4 +1,4 @@
-// Everything is kept in localStorage on the tablet. Nothing is ever sent anywhere.
+// Everything is kept in localStorage on the tablet. None of it is ever sent anywhere (usage.ts sends only anonymous counts).
 
 import { decodeState, encodeState, type EncodedState } from '../core/codec';
 import { GAME_IDS, type GameId, type GameState } from '../core/game';
@@ -28,6 +28,8 @@ export interface Settings {
   anyCardToEmpty: boolean;
   /** Gentle sounds for moves, deals and wins. */
   sound: boolean;
+  /** Anonymous counting of games and errors (usage.ts). */
+  usage: boolean;
   /** The level chosen for each game that has levels (Mole Hunt, Sudoku…). The app checks each one. */
   levels: Partial<Record<GameId, string>>;
   language: Language;
@@ -46,6 +48,7 @@ export function defaultSettings(): Settings {
     spiderColumns: 8,
     anyCardToEmpty: false,
     sound: true,
+    usage: true,
     levels: {},
     language: guessLanguage(),
     lastGame: 'klondike',
@@ -104,6 +107,7 @@ export function loadSettings(): Settings {
       spiderColumns: pick<ColumnCount>(data.spiderColumns, [8, 10], defaults.spiderColumns),
       anyCardToEmpty: pick<boolean>(data.anyCardToEmpty, [true, false], defaults.anyCardToEmpty),
       sound: pick<boolean>(data.sound, [true, false], defaults.sound),
+      usage: pick<boolean>(data.usage, [true, false], defaults.usage),
       levels: readLevels(data),
       language: pick<Language>(data.language, LANGUAGES, defaults.language),
       lastGame: pick<GameId>(data.lastGame, GAME_IDS, defaults.lastGame),

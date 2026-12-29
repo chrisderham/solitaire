@@ -60,15 +60,16 @@ function at(state: BalesState, row: number, col: number): string {
   return state.board[row * COLS + col];
 }
 
-const square = (row: number, col: number): Piece => ({ kind: 1, turn: 0, row, col });
+/** The pair of bales, lying flat with its left one at (row, col). */
+const pair = (row: number, col: number): Piece => ({ kind: 1, turn: 0, row, col });
 
 describe('shapes', () => {
-  it('has four squares in every turn, inside the box', () => {
+  it('has two, three or five squares in every turn, never four, inside the box', () => {
     expect(SHAPES).toHaveLength(KINDS);
     for (let kind = 0; kind < KINDS; kind++) {
       expect(SHAPES[kind]).toHaveLength(4);
       for (const squares of SHAPES[kind]) {
-        expect(squares).toHaveLength(4);
+        expect([2, 3, 5]).toContain(squares.length);
         for (const [row, col] of squares) {
           expect(row).toBeGreaterThanOrEqual(0);
           expect(col).toBeGreaterThanOrEqual(0);
@@ -89,21 +90,21 @@ describe('shapes', () => {
     }
   });
 
-  it('turns the long one from flat to upright', () => {
-    expect(SHAPES[0][0]).toEqual([[1, 0], [1, 1], [1, 2], [1, 3]]);
-    expect(SHAPES[0][1]).toEqual([[0, 2], [1, 2], [2, 2], [3, 2]]);
+  it('turns the row of three from flat to upright', () => {
+    expect(SHAPES[0][0]).toEqual([[1, 0], [1, 1], [1, 2]]);
+    expect(SHAPES[0][1]).toEqual([[0, 1], [1, 1], [2, 1]]);
   });
 });
 
 describe('the sequence of shapes', () => {
-  it('holds each kind once in every bag of seven', () => {
+  it('holds each kind once in every bag of six', () => {
     for (const seed of [0, 1, 42, 123456789]) {
       for (let bag = 0; bag < 20; bag++) {
         const kinds: number[] = [];
         for (let i = 0; i < KINDS; i++) {
           kinds.push(kindOf(seed, bag * KINDS + i));
         }
-        expect(kinds.sort()).toEqual([0, 1, 2, 3, 4, 5, 6]);
+        expect(kinds.sort()).toEqual([0, 1, 2, 3, 4, 5]);
       }
     }
   });
@@ -138,13 +139,13 @@ describe('a new game', () => {
     }
   });
 
-  it('puts the long one a row above its box and the square at column 4', () => {
-    const longOne = Array.from({ length: 100 }, (_, seed) => newBales(seed, 'easy')).find((s) => s.piece?.kind === 0);
-    expect(longOne?.piece?.row).toBe(-1);
-    expect(longOne?.piece?.col).toBe(3);
-    const squareOne = Array.from({ length: 100 }, (_, seed) => newBales(seed, 'easy')).find((s) => s.piece?.kind === 1);
-    expect(squareOne?.piece?.row).toBe(0);
-    expect(squareOne?.piece?.col).toBe(4);
+  it('puts the row of three a row above its box and the pair in the middle', () => {
+    const rowOfThree = Array.from({ length: 100 }, (_, seed) => newBales(seed, 'easy')).find((s) => s.piece?.kind === 0);
+    expect(rowOfThree?.piece?.row).toBe(-1);
+    expect(rowOfThree?.piece?.col).toBe(3);
+    const pairOne = Array.from({ length: 100 }, (_, seed) => newBales(seed, 'easy')).find((s) => s.piece?.kind === 1);
+    expect(pairOne?.piece?.row).toBe(0);
+    expect(pairOne?.piece?.col).toBe(3);
   });
 });
 
@@ -152,18 +153,18 @@ describe('moving', () => {
   const base = newBales(1, 'easy');
 
   it('shifts left and right', () => {
-    const state = withPiece(base, square(5, 4));
-    expect(shift(state, -1)?.piece).toEqual(square(5, 3));
-    expect(shift(state, 1)?.piece).toEqual(square(5, 5));
+    const state = withPiece(base, pair(5, 4));
+    expect(shift(state, -1)?.piece).toEqual(pair(5, 3));
+    expect(shift(state, 1)?.piece).toEqual(pair(5, 5));
   });
 
   it('is stopped by the walls', () => {
-    expect(shift(withPiece(base, square(5, 0)), -1)).toBeNull();
-    expect(shift(withPiece(base, square(5, COLS - 2)), 1)).toBeNull();
+    expect(shift(withPiece(base, pair(5, 0)), -1)).toBeNull();
+    expect(shift(withPiece(base, pair(5, COLS - 2)), 1)).toBeNull();
   });
 
   it('is stopped by other bales', () => {
-    const state = withBales(withPiece(base, square(5, 4)), [[6, 6, '2'], [5, 3, '2']]);
+    const state = withBales(withPiece(base, pair(5, 4)), [[5, 6, '2'], [5, 3, '2']]);
     expect(shift(state, 1)).toBeNull();
     expect(shift(state, -1)).toBeNull();
   });
@@ -176,10 +177,10 @@ describe('moving', () => {
   });
 
   it('does not change the state it was given', () => {
-    const state = withPiece(base, square(5, 4));
+    const state = withPiece(base, pair(5, 4));
     shift(state, 1);
     fall(state);
-    expect(state.piece).toEqual(square(5, 4));
+    expect(state.piece).toEqual(pair(5, 4));
   });
 });
 
@@ -194,16 +195,16 @@ describe('turning', () => {
   });
 
   it('kicks sideways off a wall', () => {
-    // Upright at the left wall (its squares are in column 0); flat it would hang out two columns.
-    const state = withPiece(base, { kind: 0, turn: 1, row: 5, col: -2 });
+    // Upright at the left wall (its squares are in column 0); flat it would hang out one column.
+    const state = withPiece(base, { kind: 0, turn: 1, row: 5, col: -1 });
     expect(fits(state.board, state.piece as Piece)).toBe(true);
     expect(turn(state)?.piece).toEqual({ kind: 0, turn: 2, row: 5, col: 0 });
   });
 
   it('kicks off another bale', () => {
-    // Turning in place would land on the bale at (6, 4); one column right is clear.
-    const state = withBales(withPiece(base, { kind: 2, turn: 0, row: 4, col: 3 }), [[6, 4, '5'], [5, 3, '5']]);
-    // Turned: squares (5,4)(6,4)(6,5)(7,4) rows 4.. col 3.. -> (4,4)(5,4)(5,5)(6,4) blocked at (6,4).
+    // Turning in place would land on the bale at (6, 4); a column to the side is clear.
+    const state = withBales(withPiece(base, { kind: 3, turn: 0, row: 4, col: 3 }), [[6, 4, '5']]);
+    // Turned, its squares are (4,4)(4,5)(5,4)(5,5)(6,4).
     const turned = turn(state);
     expect(turned?.piece?.turn).toBe(1);
     expect(turned?.piece?.col).not.toBe(3);
@@ -211,13 +212,13 @@ describe('turning', () => {
   });
 
   it('tries one row higher when sideways does not help', () => {
-    // A vertical long one in a one-wide well cannot go flat anywhere on its row, but can a row up.
+    // An upright row of three in a one-wide well cannot go flat anywhere on its row, but can a row up.
     let state = withPiece(base, { kind: 0, turn: 1, row: 4, col: 2 });
     const cells: [number, number, string][] = [];
-    // Block the flat position on row 6 (the turned long one lies on box row 2 of row 4) at every nudge.
+    // Block the flat position on row 5 (it lies on the middle row of its box) at every nudge.
     for (let col = 0; col < COLS; col++) {
-      if (col !== 4) {
-        cells.push([6, col, '4']);
+      if (col !== 3) {
+        cells.push([5, col, '4']);
       }
     }
     state = withBales(state, cells);
@@ -234,7 +235,7 @@ describe('turning', () => {
     for (let row = 0; row < ROWS; row++) {
       for (let col = 0; col < COLS; col++) {
         if (!mine.includes(`${row},${col}`)) {
-          cells.push([row, col, '6']);
+          cells.push([row, col, '5']);
         }
       }
     }
@@ -248,27 +249,27 @@ describe('falling and dropping', () => {
   const base = newBales(1, 'easy');
 
   it('falls a row at a time', () => {
-    expect(fall(withPiece(base, square(5, 4)))?.piece).toEqual(square(6, 4));
+    expect(fall(withPiece(base, pair(5, 4)))?.piece).toEqual(pair(6, 4));
   });
 
   it('stops on the floor', () => {
-    const state = withPiece(base, square(ROWS - 2, 4));
+    const state = withPiece(base, pair(ROWS - 1, 4));
     expect(fall(state)).toBeNull();
-    expect(landingRow(state)).toBe(ROWS - 2);
+    expect(landingRow(state)).toBe(ROWS - 1);
   });
 
   it('stops on a bale', () => {
-    const state = withBales(withPiece(base, square(2, 4)), [[10, 5, '0']]);
-    expect(fall(withPiece(state, square(8, 4)))).toBeNull();
+    const state = withBales(withPiece(base, pair(2, 4)), [[9, 5, '0']]);
+    expect(fall(withPiece(state, pair(8, 4)))).toBeNull();
     expect(landingRow(state)).toBe(8);
-    expect(drop(state).piece).toEqual(square(8, 4));
+    expect(drop(state).piece).toEqual(pair(8, 4));
   });
 
   it('drops to the floor on an empty loft, and a dropped piece cannot fall further', () => {
-    const state = withPiece(base, square(0, 4));
-    expect(landingRow(state)).toBe(ROWS - 2);
+    const state = withPiece(base, pair(0, 4));
+    expect(landingRow(state)).toBe(ROWS - 1);
     const dropped = drop(state);
-    expect(dropped.piece?.row).toBe(ROWS - 2);
+    expect(dropped.piece?.row).toBe(ROWS - 1);
     expect(fall(dropped)).toBeNull();
     expect(dropped.board).toBe(state.board);
   });
@@ -284,19 +285,21 @@ describe('placing', () => {
   const base = newBales(1, 'easy');
 
   it('writes the kind of the shape into the loft', () => {
-    const placed = place(withPiece(base, { kind: 4, turn: 0, row: 16, col: 3 }));
+    const placed = place(withPiece(base, { kind: 4, turn: 0, row: 13, col: 3 }));
     expect(placed.piece).toBeNull();
     expect(placed.over).toBe(false);
-    // Kind 4: (0,0)(0,1)(1,1)(1,2) in its box.
-    expect([at(placed, 16, 3), at(placed, 16, 4), at(placed, 17, 4), at(placed, 17, 5)]).toEqual(['4', '4', '4', '4']);
-    expect(placed.board.replace(/\./g, '')).toBe('4444');
+    // Kind 4, the trough: (0,0)(0,2)(1,0)(1,1)(1,2) in its box.
+    expect([at(placed, 13, 3), at(placed, 13, 4), at(placed, 13, 5)]).toEqual(['4', '.', '4']);
+    expect([at(placed, 14, 3), at(placed, 14, 4), at(placed, 14, 5)]).toEqual(['4', '4', '4']);
+    expect(placed.board.replace(/\./g, '')).toBe('44444');
   });
 
   it('ends the game when part of the shape is above the top', () => {
-    const placed = place(withPiece(base, square(-1, 4)));
+    // Upright: one bale on the top row and one above it.
+    const placed = place(withPiece(base, { kind: 1, turn: 1, row: -1, col: 4 }));
     expect(placed.over).toBe(true);
     expect(placed.piece).toBeNull();
-    expect(placed.board.replace(/\./g, '')).toBe('11');
+    expect(placed.board.replace(/\./g, '')).toBe('1');
   });
 });
 
@@ -305,45 +308,45 @@ describe('clearing rows', () => {
 
   it('finds the full rows', () => {
     expect(fullRows(base)).toEqual([]);
-    expect(fullRows(withFullRows(base, [3, 17]))).toEqual([3, 17]);
+    expect(fullRows(withFullRows(base, [3, 14]))).toEqual([3, 14]);
     expect(fullRows(withFullRows(base, [5], [2]))).toEqual([]);
   });
 
   it('clears one row and moves the rows above down', () => {
-    const state = withBales(withFullRows(base, [17]), [[16, 0, '2'], [15, 9, '5']]);
+    const state = withBales(withFullRows(base, [14]), [[13, 0, '2'], [12, 8, '5']]);
     const cleared = clearRows(state);
     expect(fullRows(cleared)).toEqual([]);
     expect(cleared.rows).toBe(1);
-    expect(cleared.score).toBe(100);
-    expect(at(cleared, 17, 0)).toBe('2');
-    expect(at(cleared, 16, 9)).toBe('5');
+    expect(cleared.score).toBe(10);
+    expect(at(cleared, 14, 0)).toBe('2');
+    expect(at(cleared, 13, 8)).toBe('5');
     expect(cleared.board.replace(/\./g, '')).toBe('52');
   });
 
-  it('clears four rows for 800', () => {
-    const state = withBales(withFullRows(base, [14, 15, 16, 17]), [[13, 3, '6']]);
+  it('clears three rows for 90', () => {
+    const state = withBales(withFullRows(base, [12, 13, 14]), [[11, 3, '4']]);
     const cleared = clearRows(state);
-    expect(cleared.rows).toBe(4);
-    expect(cleared.score).toBe(800);
-    expect(at(cleared, 17, 3)).toBe('6');
-    expect(cleared.board.replace(/\./g, '')).toBe('6');
+    expect(cleared.rows).toBe(3);
+    expect(cleared.score).toBe(90);
+    expect(at(cleared, 14, 3)).toBe('4');
+    expect(cleared.board.replace(/\./g, '')).toBe('4');
   });
 
   it('clears rows that are not next to each other', () => {
-    const state = withBales(withFullRows(base, [15, 17]), [[16, 3, '2'], [14, 2, '5']]);
+    const state = withBales(withFullRows(base, [12, 14]), [[13, 3, '2'], [11, 2, '5']]);
     const cleared = clearRows(state);
     expect(cleared.rows).toBe(2);
-    expect(cleared.score).toBe(300);
-    expect(at(cleared, 17, 3)).toBe('2');
-    expect(at(cleared, 16, 2)).toBe('5');
+    expect(cleared.score).toBe(40);
+    expect(at(cleared, 14, 3)).toBe('2');
+    expect(at(cleared, 13, 2)).toBe('5');
     expect(cleared.board.replace(/\./g, '')).toBe('52');
   });
 
   it('multiplies the score by the stage', () => {
-    const state = { ...withFullRows(base, [16, 17]), rows: 20 };
+    const state = { ...withFullRows(base, [13, 14]), rows: 20 };
     expect(stage(state)).toBe(3);
     const cleared = clearRows(state);
-    expect(cleared.score).toBe(900);
+    expect(cleared.score).toBe(120);
     expect(cleared.rows).toBe(22);
   });
 
@@ -378,13 +381,13 @@ describe('spawning and landing', () => {
   });
 
   it('lands: places, clears and spawns', () => {
-    // A square dropped into the last two columns completes two rows.
-    let state = withFullRows(base, [16, 17], [8, 9]);
-    state = withPiece(state, { kind: 1, turn: 0, row: 0, col: 8 });
+    // A pair dropped into the last two columns completes the row.
+    let state = withFullRows(base, [14], [7, 8]);
+    state = withPiece(state, { kind: 1, turn: 0, row: 0, col: 7 });
     state = drop(state);
     const landed = land(state);
-    expect(landed.rows).toBe(2);
-    expect(landed.score).toBe(300);
+    expect(landed.rows).toBe(1);
+    expect(landed.score).toBe(10);
     expect(landed.board).toBe('.'.repeat(ROWS * COLS));
     expect(landed.count).toBe(1);
     expect(landed.piece?.kind).toBe(kindOf(5, 1));
@@ -392,7 +395,7 @@ describe('spawning and landing', () => {
   });
 
   it('ends the game when a shape lands above the top', () => {
-    const landed = land(withPiece(base, square(-1, 4)));
+    const landed = land(withPiece(base, pair(-1, 4)));
     expect(landed.over).toBe(true);
     expect(landed.piece).toBeNull();
     expect(landed.count).toBe(0);
@@ -469,8 +472,10 @@ describe('saving', () => {
       expect(() => decodeBales(save, 9)).toThrow(Error);
     }
     // A shape sitting on bales.
-    const onBale = withBales(state, [[0, 4, '2'], [1, 4, '2'], [0, 5, '2'], [1, 5, '2']]);
+    const onBale = withFullRows(state, [0, 1, 2]);
     expect(() => decodeBales(encodeBales(onBale), 9)).toThrow(Error);
+    // A game saved before version 1.10, when the loft was 10 wide and 18 high.
+    expect(() => decodeBales({ ...good, b: '.'.repeat(180) }, 9)).toThrow(Error);
     // Over, yet a shape is still falling.
     expect(() => decodeBales({ ...good, o: 1 }, 9)).toThrow(Error);
     expect(decodeBales(good, 9)).toEqual(state);

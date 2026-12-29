@@ -32,7 +32,7 @@ export const BALES_WORDS: Record<Language, BalesWords> = {
     name: 'Hay Bales',
     about: 'Stack the falling hay bales in the loft. A full row is carted away.',
     rules: [
-      'Shapes made of four hay bales drop into the loft one at a time.',
+      'Shapes made of two, three or five hay bales drop into the loft one at a time.',
       'Tap Left or Right to move the falling shape, and Turn to turn it. Hold Down to make it fall faster.',
       'When a row is full from wall to wall, it is carted away and everything above it drops down.',
       'Clearing more rows at once scores more. Every 10 rows, the bales fall a little faster.',
@@ -62,7 +62,7 @@ export const BALES_WORDS: Record<Language, BalesWords> = {
     name: 'Fardos de Feno',
     about: 'Empilhe no palheiro os fardos de feno que caem. Uma fileira cheia é levada embora.',
     rules: [
-      'Formas feitas de quatro fardos de feno caem no palheiro, uma de cada vez.',
+      'Formas feitas de dois, três ou cinco fardos de feno caem no palheiro, uma de cada vez.',
       'Toque em Esquerda ou Direita para mover a forma que cai, e em Girar para virá-la. Segure Descer para ela cair mais depressa.',
       'Quando uma fileira fica cheia de parede a parede, ela é levada embora e tudo o que está acima desce.',
       'Limpar mais fileiras de uma vez vale mais pontos. A cada 10 fileiras, os fardos caem um pouco mais rápido.',
@@ -92,7 +92,7 @@ export const BALES_WORDS: Record<Language, BalesWords> = {
     name: 'Balle di Fieno',
     about: 'Impila nel fienile le balle di fieno che cadono. Una fila piena viene portata via.',
     rules: [
-      'Forme fatte di quattro balle di fieno cadono nel fienile, una alla volta.',
+      'Forme fatte di due, tre o cinque balle di fieno cadono nel fienile, una alla volta.',
       'Tocca Sinistra o Destra per spostare la forma che cade, e Gira per girarla. Tieni premuto Giù per farla cadere più in fretta.',
       'Quando una fila è piena da una parete all’altra, viene portata via e tutto quello che sta sopra scende.',
       'Liberare più file insieme vale più punti. Ogni 10 file, le balle cadono un po’ più in fretta.',
@@ -122,7 +122,7 @@ export const BALES_WORDS: Record<Language, BalesWords> = {
     name: 'Baloți de Fân',
     about: 'Așază în pod baloții de fân care cad. Un rând plin este dus cu căruța.',
     rules: [
-      'Forme din câte patru baloți de fân cad în pod, una câte una.',
+      'Forme din câte doi, trei sau cinci baloți de fân cad în pod, una câte una.',
       'Atinge Stânga sau Dreapta ca să muți forma care cade, și Întoarce ca s-o rotești. Ține apăsat Jos ca să cadă mai repede.',
       'Când un rând e plin de la un perete la altul, este dus cu căruța și tot ce e deasupra coboară.',
       'Mai multe rânduri odată aduc mai multe puncte. La fiecare 10 rânduri, baloții cad puțin mai repede.',
@@ -152,7 +152,7 @@ export const BALES_WORDS: Record<Language, BalesWords> = {
     name: 'Bottes de Foin',
     about: 'Empilez dans le grenier les bottes de foin qui tombent. Une rangée pleine est emportée.',
     rules: [
-      'Des formes de quatre bottes de foin tombent dans le grenier, une à la fois.',
+      'Des formes de deux, trois ou cinq bottes de foin tombent dans le grenier, une à la fois.',
       'Touchez Gauche ou Droite pour déplacer la forme qui tombe, et Tourner pour la faire pivoter. Maintenez Bas pour la faire tomber plus vite.',
       'Quand une rangée est pleine d’un mur à l’autre, elle est emportée et tout ce qui est au-dessus descend.',
       'Plusieurs rangées d’un coup rapportent plus de points. Toutes les 10 rangées, les bottes tombent un peu plus vite.',

@@ -205,6 +205,15 @@
               <button type="button" class="photo-btn" id="photo-btn" data-action="photo">Choose a photo…</button>
               <p class="note" id="photo-note" hidden></p>
             </section>
+            <!-- Left out by app.ts while the app has nowhere to send counts (usage.ts). -->
+            <section id="counting-section" hidden>
+              <h4 data-i18n="counting">Anonymous counting</h4>
+              <div class="choice" data-setting="usage">
+                <button type="button" data-value="1" data-i18n="soundOn">On</button>
+                <button type="button" data-value="0" data-i18n="soundOff">Off</button>
+              </div>
+              <p class="note" data-i18n="countingNote"></p>
+            </section>
           </div>
         </div>
         <div class="share-page" id="page-share" role="tabpanel" aria-labelledby="tab-share" hidden>
@@ -230,8 +239,10 @@
               </div>
             </div>
             <p data-i18n="aboutMade"></p>
-            <p data-i18n="aboutPrivate"></p>
+            <p id="about-private" data-i18n="aboutPrivate"></p>
+            <p id="about-counting" data-i18n="aboutCounting" hidden></p>
             <p data-i18n="aboutMadeFor"></p>
+            <p><a class="report-link" id="report-link" target="_blank" rel="noopener noreferrer" data-i18n="reportProblem">Report a problem</a></p>
           </div>
           <div class="app-card licences">
             <h3 data-i18n="licences">Licences</h3>

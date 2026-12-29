@@ -1327,6 +1327,14 @@ button:focus-visible {
   margin-top: 12px;
 }
 
+/* Tall enough to tap. */
+.report-link {
+  display: inline-block;
+  padding: 12px 0;
+  color: #1d5c37;
+  font-weight: 700;
+}
+
 .licences h3 {
   margin-bottom: 12px;
 }

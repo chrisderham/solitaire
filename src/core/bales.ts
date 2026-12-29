@@ -1,4 +1,6 @@
-// Hay Bales, the falling-block game: shapes of four squares fall into the loft, a full row is cleared.
+// Hay Bales, the falling-block game: shapes of two, three or five squares fall into the loft, a full row is cleared.
+// The shapes, the size of the loft and the scoring are its own on purpose, so that it is not a copy of Tetris: no
+// shapes of four squares, no 10-wide loft, and nothing marking where a shape will land. Please keep it that way.
 // Pure and immutable; the app owns the timing (falling, lock delay, animations) and calls these.
 
 import { mulberry32, shuffle } from './cards';
@@ -6,22 +8,23 @@ import { mulberry32, shuffle } from './cards';
 export type BalesLevel = 'easy' | 'medium' | 'hard';
 export const LEVELS: readonly BalesLevel[] = ['easy', 'medium', 'hard'];
 
-export const COLS = 10;
-export const ROWS = 18;
-export const KINDS = 7;
+export const COLS = 9;
+export const ROWS = 15;
+export const KINDS = 6;
 
 /** The box size of each kind. */
-export const BOX: readonly number[] = [4, 2, 3, 3, 3, 3, 3];
+export const BOX: readonly number[] = [3, 2, 2, 3, 3, 3];
 
 /** The squares of each kind as [row, col] in its box, turn 0. */
 const BASE: readonly (readonly (readonly [number, number])[])[] = [
-  [[1, 0], [1, 1], [1, 2], [1, 3]],
-  [[0, 0], [0, 1], [1, 0], [1, 1]],
-  [[0, 1], [1, 0], [1, 1], [1, 2]],
-  [[0, 1], [0, 2], [1, 0], [1, 1]],
-  [[0, 0], [0, 1], [1, 1], [1, 2]],
-  [[0, 0], [1, 0], [1, 1], [1, 2]],
-  [[0, 2], [1, 0], [1, 1], [1, 2]],
+  // Three in a row, a pair, and a small corner.
+  [[1, 0], [1, 1], [1, 2]],
+  [[0, 0], [0, 1]],
+  [[0, 0], [1, 0], [1, 1]],
+  // Five: a square with one more beside it, a trough, and a big corner.
+  [[0, 0], [0, 1], [1, 0], [1, 1], [1, 2]],
+  [[0, 0], [0, 2], [1, 0], [1, 1], [1, 2]],
+  [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]],
 ];
 
 function sortSquares(squares: readonly (readonly [number, number])[]): (readonly [number, number])[] {
@@ -44,7 +47,7 @@ function buildShapes(): (readonly (readonly (readonly [number, number])[])[])[] 
   return shapes;
 }
 
-/** SHAPES[kind][turn]: the four [row, col] squares of a shape inside its box, for turns 0 to 3 (each a quarter turn clockwise). */
+/** SHAPES[kind][turn]: the [row, col] squares of a shape inside its box, for turns 0 to 3 (each a quarter turn clockwise). */
 export const SHAPES: readonly (readonly (readonly (readonly [number, number])[])[])[] = buildShapes();
 
 export interface Piece {
@@ -59,7 +62,7 @@ export interface BalesState {
   readonly game: 'bales';
   readonly seed: number;
   readonly level: BalesLevel;
-  /** ROWS × COLS characters, row by row from the top: '.' empty, or the kind '0' to '6' of the bale there. */
+  /** ROWS × COLS characters, row by row from the top: '.' empty, or the kind '0' to '5' of the bale there. */
   readonly board: string;
   /** The falling shape; null only once the game is over. */
   readonly piece: Piece | null;
@@ -73,13 +76,13 @@ export interface BalesState {
 
 const EMPTY_BOARD = '.'.repeat(ROWS * COLS);
 
-/** Points for 0 to 4 rows cleared at once, before the stage multiplier. */
-const POINTS: readonly number[] = [0, 100, 300, 500, 800];
+/** Points for 0 to 3 rows cleared at once, before the stage multiplier. */
+const POINTS: readonly number[] = [0, 10, 40, 90];
 
 const BASE_SPEED: Readonly<Record<BalesLevel, number>> = { easy: 900, medium: 650, hard: 420 };
 const FASTEST: Readonly<Record<BalesLevel, number>> = { easy: 250, medium: 150, hard: 100 };
 
-/** The kind of the nth shape: shapes come in shuffled bags of all seven, so none is missing for long. */
+/** The kind of the nth shape: shapes come in shuffled bags of all six, so none is missing for long. */
 export function kindOf(seed: number, n: number): number {
   const bag = Math.floor(n / KINDS);
   const mixed = (seed ^ Math.imul(bag + 1, 0x9e3779b1)) >>> 0;
@@ -232,9 +235,9 @@ export function fullRows(state: BalesState): number[] {
   return full;
 }
 
-/** Takes away the full rows, moves everything above them down, and scores them: [0, 100, 300, 500, 800][rows taken] × stage. */
+/** Takes away the full rows, moves everything above them down, and scores them: [0, 10, 40, 90][rows taken] × stage. */
 export function clearRows(state: BalesState): BalesState {
-  const full = fullRows(state).slice(0, 4);
+  const full = fullRows(state);
   if (full.length === 0) {
     return state;
   }
@@ -316,7 +319,7 @@ export function decodeBales(raw: Record<string, unknown>, seed: number): BalesSt
     throw new Error('Saved Hay Bales game has an unknown level');
   }
   const board = raw.b;
-  if (typeof board !== 'string' || board.length !== ROWS * COLS || !/^[.0-6]+$/.test(board)) {
+  if (typeof board !== 'string' || board.length !== ROWS * COLS || !/^[.0-5]+$/.test(board)) {
     throw new Error('Saved Hay Bales game has a bad loft');
   }
   const count = wholeNumber(raw.n, 'count of shapes');

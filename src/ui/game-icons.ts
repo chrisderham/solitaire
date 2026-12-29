@@ -188,8 +188,8 @@ function balesArt(): string {
   [7, 17, 47].forEach((x, i) => {
     out += bale(x, 37, [blue, blue, red][i]);
   });
-  // The falling shape: three across with one hanging below, about to fill the gaps.
-  out += bale(27, 17, green) + bale(37, 17, green) + bale(37, 27, green) + bale(37, 37, green);
+  // The falling shape: the big corner, three across and three down, about to fill the gap.
+  out += bale(17, 17, green) + bale(27, 17, green) + bale(37, 17, green) + bale(37, 27, green) + bale(37, 37, green);
   return out;
 }
 

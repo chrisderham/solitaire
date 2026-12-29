@@ -12,7 +12,7 @@ export default defineConfig({
     __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
   },
   build: {
-    // Chrome supports modulepreload natively; the polyfill is the only fetch() in the bundle.
+    // Chrome supports modulepreload natively, so the bundle needs no polyfill for it.
     modulePreload: { polyfill: false },
   },
   plugins: [

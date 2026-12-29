@@ -1,7 +1,7 @@
 # Farmhouse Games
 
 Eight card patience games, four tile games, eleven puzzles and seven board games against the computer for one particular player: no adverts, no pop-ups she can get stuck in,
-no network calls, and nothing an accidental press can lose. It is an installable web app (PWA): it
+no logins, and nothing an accidental press can lose. It is an installable web app (PWA): it
 installs from Chrome on the tablet, opens full screen, works offline and updates itself.
 It speaks English, Brazilian Portuguese, Italian, Romanian and French, and plays gentle sounds (which can be
 switched off).
@@ -95,7 +95,7 @@ The **Rules** button beside the game button explains the current game in a few s
   letter and then its last; a found word gets a coloured band and is crossed off the list. Easy (8 × 8, 6 words,
   across and down, the default), Medium (10 × 10, 8 words, adds diagonals) or Hard (12 × 12, 10 words, any
   direction, backwards too). Every word appears exactly once.
-- **Hay Bales**: a falling-block game with a farm look. Shapes of four bales drop into a wooden loft; Left, Right,
+- **Hay Bales**: a falling-block game with a farm look. Shapes of two, three or five bales drop into a wooden loft, 9 wide and 15 high; Left, Right,
   Turn and Down buttons (big, at the thumbs when sideways, in a row underneath when upright; arrow keys and Space on
   a computer). A full row flashes and is carted away. Every 10 rows the bales fall a little faster; the loft filling
   up ends the game, with the best score kept for each level. It starts paused (Play), and pauses itself whenever a
@@ -199,7 +199,7 @@ The **Rules** button beside the game button explains the current game in a few s
 - **Each game has its own save**, so switching between games never loses any of them.
 - **Card backs**: a red barn, a tractor, a sheep, a Friesian cow, a hen and a gingham cloth, or a photo
   ("Choose a photo…" in Settings; it is cropped to the card's shape and kept on the tablet).
-- **Version**: the About page shows the version and the day it was built, e.g. "Version 1.9.2 · 24 Dec 2026",
+- **Version**: the About page shows the version and the day it was built, e.g. "Version 1.10.0 · 29 Dec 2026",
   so you can tell whether a device has picked up the latest update. The version comes from `package.json`:
   bump it when you publish a change.
 - **Shuffling**: a Fisher–Yates shuffle driven by a seeded generator (mulberry32), with a fresh random seed for
@@ -271,10 +271,22 @@ address, the repository and the saves' storage names (`farmhouse-solitaire:…`)
 changing them would lose the installed app or her games. When a renamed version reaches the tablet, Chrome may ask
 once whether to accept the app's new name.
 
+**Hay Bales and Tetris:** the owners of Tetris protect how it looks, so Hay Bales keeps its own shapes (none of four
+squares), loft size and points, and shows no shadow where a shape will land. Keep it that way. Its best scores start
+again from version 1.10, when this changed.
+
+**Counting:** `src/ui/usage.ts` can count openings, games started and won, installs and errors with
+[GoatCounter](https://www.goatcounter.com) (free, no cookies, no login for players). The counts are at
+<https://farmhousegames.goatcounter.com>, set by `COUNTER` in that file; empty it to turn counting off for everyone.
+Players can switch it off in Settings. The About page's wording follows the
+switch. If what is sent ever changes, change `aboutCounting` in `src/ui/i18n.ts` to match, in all five languages.
+Openings show as pages (`/installed`, `/browser`), the rest as events (`start-sudoku-easy`, `win-golf`, `install`,
+`error-…`). Only the published site counts, and anything done offline isn't counted.
+
 **Licences:** the app's own code, pictures, sounds and word lists were all written for it. The only third-party code
 it ships is Workbox (in the service worker) and vite-plugin-pwa's small register script, both MIT; their notices are
 on the About page (in `index.html`). If a library is ever bundled into the app, add its
-notice there too. Nothing is fetched from elsewhere: no fonts, images or scripts from other sites.
+notice there too. No fonts, images or scripts come from other sites.
 
 ## Worth tuning once she's tried it
 

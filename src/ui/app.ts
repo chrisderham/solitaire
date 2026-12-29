@@ -38,6 +38,7 @@ import {
   type SavedGame,
   type Settings,
 } from './storage';
+import { CAN_COUNT, countGame, reportUrl, setUsageOn } from './usage';
 import { WIN_SCENE } from './win';
 import { JIGSAW_WORDS } from './words/jigsaw';
 
@@ -316,8 +317,13 @@ export class App {
     if (!next) {
       return false;
     }
+    const before = saved.state;
     saved.state = next;
     this.draw(next, { instant: true });
+    if (!playedOn(before) && playedOn(next)) {
+      countGame('start', next);
+    }
+    this.countWin(before, next);
     if (save) {
       this.markPlayed();
       this.save();
@@ -405,6 +411,10 @@ export class App {
   /** Applies a move the player made, then any automatic steps that follow from it. */
   private commit(next: GameState, options: ShowOptions = {}, sound: SoundName = 'place'): void {
     const game = this.current;
+    if (game.history.length === 0) {
+      countGame('start', game.state);
+    }
+    this.countWin(game.state, next);
     game.history.push(game.state);
     game.state = next;
     this.select(null);
@@ -414,6 +424,13 @@ export class App {
     this.save();
     this.updateUndo();
     void this.settle();
+  }
+
+  /** Counts a win on the step that makes it, not each time a finished game is looked at again. */
+  private countWin(before: GameState, after: GameState): void {
+    if (this.rules(after).isWon(after) && !this.rules(before).isWon(before)) {
+      countGame('win', after);
+    }
   }
 
   /** Notes that the game on the table was played today, for the picker's Recent tab. */
@@ -442,6 +459,7 @@ export class App {
       // Let the last move land before the automatic steps start.
       await wait(pace.first);
       while (next) {
+        this.countWin(game.state, next);
         game.state = next;
         this.draw(next);
         const sound = settleSoundOf(rules, next);
@@ -1073,6 +1091,8 @@ export class App {
     byId('share-address').textContent = SHARE_ADDRESS;
     // Only where the device has a share menu.
     byId('share-send').hidden = !('share' in navigator);
+    byId<HTMLAnchorElement>('report-link').href = reportUrl();
+    byId('counting-section').hidden = !CAN_COUNT;
 
     sheet.addEventListener('click', (e) => {
       const target = e.target as Element;
@@ -1197,6 +1217,10 @@ export class App {
         // Switching sounds on plays one, so it's clear what they sound like.
         playSound('place');
         break;
+      case 'usage':
+        this.settings.usage = value === '1';
+        setUsageOn(this.settings.usage);
+        break;
       case 'anyCardToEmpty':
         this.settings.anyCardToEmpty = value === '1';
         this.board.playOptions = this.playOptions();
@@ -1244,6 +1268,11 @@ export class App {
           return '1';
         }
         return '0';
+      case 'usage':
+        if (this.settings.usage) {
+          return '1';
+        }
+        return '0';
       case 'language':
         return this.settings.language;
       default:
@@ -1278,6 +1307,11 @@ export class App {
     }
     byId('photo-btn').textContent = photoLabel;
     this.refreshPictures();
+
+    // About says what is true now: with counting off, nothing leaves the tablet.
+    const counting = CAN_COUNT && this.settings.usage;
+    byId('about-counting').hidden = !counting;
+    byId('about-private').hidden = counting;
 
     // One game's own options, under its name. The card is left out for a game that has none.
     const id = this.settingsGame();

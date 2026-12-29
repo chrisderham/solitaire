@@ -9,7 +9,6 @@ import {
   fall,
   fullRows,
   land,
-  landingRow,
   nextKind,
   pieceSquares,
   place,
@@ -47,6 +46,14 @@ const PAD_ROW_H = 86;
 const SIDE_W = 176;
 /** Squares never get bigger than this, so a big tablet doesn't get a giant loft. */
 const MAX_CELL = 44;
+
+/**
+ * Where the best score for a level is kept. The '-2' keeps it apart from scores made before version 1.10, when the
+ * shapes and the points were different and scores ran far higher.
+ */
+function bestKey(level: string): string {
+  return `${level}-2`;
+}
 
 type Control = 'left' | 'right' | 'turn' | 'down';
 type Cover = 'none' | 'start' | 'paused' | 'over';
@@ -86,7 +93,7 @@ export class BalesView implements GameView<BalesState> {
   private readonly nextEl: HTMLElement;
   private readonly pauseBtn: HTMLButtonElement;
   private readonly cellEls: HTMLElement[] = [];
-  /** What each square shows now: '.' empty, 'g' where the falling shape will land, or a kind. */
+  /** What each square shows now: '.' empty, or a kind. */
   private shown: string[] = [];
   private state: BalesState | null = null;
   private running = false;
@@ -368,7 +375,7 @@ export class BalesView implements GameView<BalesState> {
     this.stop();
     this.newBest = state.score > 0 && state.score > this.best(state.level);
     if (this.newBest) {
-      saveBest('bales', state.level, state.score);
+      saveBest('bales', bestKey(state.level), state.score);
       this.bestFor = { level: state.level, score: state.score };
     }
     this.cover = 'over';
@@ -488,7 +495,7 @@ export class BalesView implements GameView<BalesState> {
 
   private best(level: string): number {
     if (this.bestFor?.level !== level) {
-      this.bestFor = { level, score: loadBest('bales', level) };
+      this.bestFor = { level, score: loadBest('bales', bestKey(level)) };
     }
     return this.bestFor.score;
   }
@@ -537,12 +544,6 @@ export class BalesView implements GameView<BalesState> {
     if (this.clearing) {
       squares = this.clearing.board.split('');
     } else if (state.piece) {
-      const ghost = { ...state.piece, row: landingRow(state) };
-      for (const [row, col] of pieceSquares(ghost)) {
-        if (row >= 0 && squares[row * COLS + col] === '.') {
-          squares[row * COLS + col] = 'g';
-        }
-      }
       for (const [row, col] of pieceSquares(state.piece)) {
         if (row >= 0) {
           squares[row * COLS + col] = String(state.piece.kind);
@@ -564,7 +565,7 @@ export class BalesView implements GameView<BalesState> {
     }
   }
 
-  /** The next shape, centred in a box four squares wide and two high. */
+  /** The next shape, centred in a box three squares wide and three high. */
   private drawNext(state: BalesState): void {
     if (state.over) {
       this.nextEl.dataset.kind = '';
@@ -586,8 +587,8 @@ export class BalesView implements GameView<BalesState> {
     this.nextEl.dataset.kind = key;
     this.nextEl.innerHTML = squares
       .map(([row, col]) => {
-        const x = col - left + (4 - width) / 2;
-        const y = row - top + (2 - height) / 2;
+        const x = col - left + (3 - width) / 2;
+        const y = row - top + (3 - height) / 2;
         return `<div class="bale" data-k="${kind}" style="left:calc(var(--mini) * ${x});top:calc(var(--mini) * ${y})"></div>`;
       })
       .join('');
