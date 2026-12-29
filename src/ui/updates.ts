@@ -9,7 +9,8 @@
 //
 // Once a new version has taken over, the page reloads quietly: at once if that happens just after the
 // app was opened and nothing has been touched yet (a quick blink; the game is already saved), and
-// otherwise the next time the app is put away, so nothing ever changes under her finger.
+// otherwise the next time the app is put away, so nothing ever changes under her finger. A sheet left open (the
+// About page, say) comes back open, so it must not stop the reload: it once did, and a phone stayed on an old version.
 
 // How soon after the app is opened a new version may still reload it in front of her.
 const FRESH_MS = 20 * 1000;

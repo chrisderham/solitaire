@@ -264,7 +264,7 @@ an installed app waiting in the background, so tapping the icon often just bring
 never looks for a new version; `src/ui/updates.ts` looks each time the app comes back to the screen (at most once a
 minute) and hourly while it stays open. A new version downloads in a second or two. If she hasn't touched anything
 since opening the app, it reloads straight away (a quick blink); otherwise it waits until she next puts the app away.
-Either way her game carries on where it was.
+Either way her game carries on where it was, and a page such as Settings that was open opens again.
 
 **The name:** it was called Farmhouse Solitaire (icon "Solitaire") until it grew board games and puzzles. The web
 address, the repository and the saves' storage names (`farmhouse-solitaire:…`) keep the old name on purpose:

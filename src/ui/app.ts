@@ -119,6 +119,8 @@ export class App {
   private game: GameId = this.settings.lastGame;
   private readonly board: Board;
   private animating = false;
+  /** True from opening the device's photo chooser until a photo is in use, or none was chosen. */
+  private choosingPhoto = false;
   private lastTapMoveAt = 0;
   private selected: Selection | null = null;
   private openSheet: HTMLElement | null = null;
@@ -196,9 +198,19 @@ export class App {
     });
   }
 
-  /** True when nothing is moving and no sheet is open: a safe moment to reload for an update. */
+  /**
+   * True when a reload for an update would lose nothing. An open sheet is no reason to wait: a refresh opens it
+   * again (restoreSheet), and waiting for it meant that looking at the version on the About page kept the old one.
+   * Choosing a photo is: the device's own chooser puts the app away, and a reload would lose the choice.
+   */
   isIdle(): boolean {
-    return !this.animating && this.openSheet === null;
+    return !this.animating && !this.choosingPhoto;
+  }
+
+  /** Opens the device's photo chooser. */
+  private openChooser(input: HTMLInputElement): void {
+    this.choosingPhoto = true;
+    input.click();
   }
 
   // ---- Games ------------------------------------------------------------------------------
@@ -1067,6 +1079,8 @@ export class App {
     if (!this.openSheet) {
       return;
     }
+    // For a browser too old to say that the photo chooser was closed without a choice.
+    this.choosingPhoto = false;
     if (this.openSheet === this.settingsSheet && sheetEntry()?.over) {
       // The popstate handler above brings the picker back. A second tap meanwhile must not close that too.
       this.sheetOpenedAt = performance.now();
@@ -1105,11 +1119,11 @@ export class App {
         return;
       }
       if (action === 'photo') {
-        input.click();
+        this.openChooser(input);
         return;
       }
       if (action === 'jigsaw-photo') {
-        jigsawInput.click();
+        this.openChooser(jigsawInput);
         return;
       }
       if (action === 'send') {
@@ -1127,7 +1141,7 @@ export class App {
       if (backChoice) {
         const back = backChoice.dataset.back as BackId;
         if (back === 'photo' && !this.photo) {
-          input.click();
+          this.openChooser(input);
           return;
         }
         this.settings.back = back;
@@ -1139,7 +1153,7 @@ export class App {
       const picture = target.closest<HTMLElement>('[data-picture]')?.dataset.picture;
       if (picture) {
         if (picture === 'photo' && !jigsawPhoto('chosen')) {
-          jigsawInput.click();
+          this.openChooser(jigsawInput);
           return;
         }
         this.choosePicture(picture as PictureChoice);
@@ -1154,18 +1168,26 @@ export class App {
       }
     });
 
-    jigsawInput.addEventListener('change', () => {
+    for (const chooser of [input, jigsawInput]) {
+      chooser.addEventListener('cancel', () => {
+        this.choosingPhoto = false;
+      });
+    }
+
+    jigsawInput.addEventListener('change', async () => {
       const file = jigsawInput.files?.[0];
       jigsawInput.value = '';
       if (file) {
-        void this.useJigsawPhoto(file);
+        await this.useJigsawPhoto(file);
       }
+      this.choosingPhoto = false;
     });
 
     input.addEventListener('change', async () => {
       const file = input.files?.[0];
       input.value = '';
       if (!file) {
+        this.choosingPhoto = false;
         return;
       }
       const note = byId('photo-note');
@@ -1183,6 +1205,7 @@ export class App {
         note.textContent = t().photoError;
         note.hidden = false;
       }
+      this.choosingPhoto = false;
       this.refreshSettings();
     });
   }
